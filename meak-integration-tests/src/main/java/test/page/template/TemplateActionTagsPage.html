@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Template Action Tags</title>
+</head>
+<body>
+<span id="action-result">${actionResult}</span>
+<span id="button-clicks">${buttonClicks}</span>
+
+<m:action action="tag-action" id="action-tag">
+    Run action
+    <m:parameter name="value" value="from-action-tag"/>
+</m:action>
+
+<m:button action="button-action" id="action-button-tag">Run button action</m:button>
+<m:button page="/template-target.html" id="page-button-tag">Go to target</m:button>
+</body>
+</html>

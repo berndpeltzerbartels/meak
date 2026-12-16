@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Update Event Test Page</title>
+</head>
+<body>
+<div>
+    <h1>Update Event Test</h1>
+    
+    <div id="container1-wrapper">
+        <h2>Frontlet Container 1</h2>
+        <m:frontlet-container default-frontlet="UpdateEventFrontlet1" container-id="container1"/>
+    </div>
+    
+    <div id="container2-wrapper">
+        <h2>Frontlet Container 2</h2>
+        <m:frontlet-container default-frontlet="UpdateEventFrontlet2" container-id="container2"/>
+    </div>
+    
+    <a m:action="triggerUpdate" id="page-action-link" href="#">Trigger Update from Page</a>
+</div>
+</body>
+</html>

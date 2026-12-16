@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>${totpSetupTitle}</title>
+</head>
+<body>
+<main class="container meak-auth-page totp-setup-container">
+    <div class="form_container meak-auth-card totp-setup-form-container" m:if="${!totpSetupResult.hasQrCode}">
+        <form m:binding="totpSetup" class="meak-auth-form totp-setup-form">
+            <h1 class="meak-auth-title totp-setup-title">${totpSetupTitle}</h1>
+            <p class="meak-auth-intro totp-setup-intro">${totpSetupIntro}</p>
+
+            <div m:if="${totpSetupResult.hasError}" class="error totp-setup-error">${totpSetupResult.error}</div>
+
+            <div class="form-group meak-auth-field totp-setup-field totp-setup-username-field">
+                <label m:binding="username" m:error-class="error" for="totp-setup-username">${totpSetupUsernameLabel}</label>
+                <input m:binding="username" type="text" id="totp-setup-username" name="username" autocomplete="username" class="form-control totp-setup-input totp-setup-username"/>
+                <m:message message-for="username"/>
+            </div>
+
+            <div class="form-group meak-auth-field totp-setup-field totp-setup-password-field">
+                <label m:binding="password" m:error-class="error" for="totp-setup-password">${totpSetupPasswordLabel}</label>
+                <input m:binding="password" type="password" id="totp-setup-password" name="password" autocomplete="current-password" class="form-control totp-setup-input totp-setup-password"/>
+                <m:message message-for="password"/>
+            </div>
+
+            <button m:action="setup" type="submit" id="totp-setup-button" class="btn btn-primary totp-setup-button">${totpSetupButtonLabel}</button>
+        </form>
+    </div>
+
+    <section m:if="${totpSetupResult.hasQrCode}" class="form_container meak-auth-card totp-setup-result">
+        <h1 class="meak-auth-title totp-setup-title">${totpSetupTitle}</h1>
+        <h2 class="totp-setup-qr-title">${totpSetupQrTitle} ${totpSetupResult.userId}</h2>
+        <p class="totp-setup-qr-instructions">${totpSetupQrInstructions}</p>
+        <img src="${totpSetupResult.qrCodeDataUrl}" alt="TOTP QR code" class="totp-setup-qr-code"/>
+    </section>
+
+    <nav class="totp-setup-navigation">
+        <a href="/login.html" class="totp-setup-login-link">${totpSetupLoginLink}</a>
+    </nav>
+</main>
+</body>
+</html>

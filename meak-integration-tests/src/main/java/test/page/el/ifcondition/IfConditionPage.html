@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>ActionAndModel</title>
+</head>
+<body>
+<m:if condition="true">Simple true</m:if>
+<m:if condition="notEmpty('123')">True with function</m:if>
+<m:if condition="notEmpty(data)">True with function and variable</m:if>
+<div id="condition-tag1" m:if="notEmpty(data)">True with function and variable in attribute style</div>
+<div id="condition-tag2" m:if="empty(data)">False with function and variable in attribute style</div>
+<div id="condition-negated-boolean" m:if="${!canUndo}">True with negated boolean in attribute style</div>
+</body>
+</html>

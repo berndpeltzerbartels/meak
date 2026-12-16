@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>ClientStatePage</title>
+</head>
+<body>
+<a m:action="link-action" id="action-link">Test-Action1</a>
+<div>
+    <form m:binding="formData">
+        <button m:action="form-action" id="save-button">Speichern</button>
+    </form>
+
+    <span id="sessionStorageValue">${sessionStorage.data.id}</span>
+</div>
+</body>
+</html>

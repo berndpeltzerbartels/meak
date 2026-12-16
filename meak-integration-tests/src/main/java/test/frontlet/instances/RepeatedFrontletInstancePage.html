@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Repeated Frontlet Instance Page</title>
+</head>
+<body>
+<button id="refresh-items" type="button" m:action="refreshItems">Refresh</button>
+<section>
+    <div class="item-row" m:repeat="item:items">
+        <m:frontlet-container default-frontlet="RepeatedItemFrontlet?itemId=${item}"/>
+    </div>
+</section>
+</body>
+</html>

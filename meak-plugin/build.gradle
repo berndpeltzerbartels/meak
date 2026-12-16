@@ -1,0 +1,163 @@
+plugins {
+    id 'java'
+    id 'java-gradle-plugin'
+    id 'groovy'
+    id 'maven-publish'
+    id 'signing' // <-- 1. Signatur-Plugin aktivieren
+    id 'com.gradle.plugin-publish' version '1.1.0'
+}
+
+group = rootProject.ext.projectGroup
+version = rootProject.ext.projectVersion
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+}
+
+tasks.withType(JavaCompile) {
+    sourceCompatibility = rootProject.ext.javaVersion.toString()
+    targetCompatibility = rootProject.ext.javaVersion.toString()
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(PublishToMavenLocal) {
+    onlyIf { !name.contains('sign') }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(rootProject.ext.javaVersionInt)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+dependencies {
+    implementation gradleApi()
+    implementation localGroovy()
+
+    testImplementation gradleTestKit()
+    testImplementation "org.junit.jupiter:junit-jupiter-api:${rootProject.ext.libraryVersions.junit}"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:${rootProject.ext.libraryVersions.junit}"
+}
+
+test {
+    useJUnitPlatform()
+    dependsOn rootProject.subprojects
+            .findAll { it != project }
+            .collect { it.tasks.matching { task -> task.name == 'publishToMavenLocal' } }
+}
+
+
+gradlePlugin {
+    website = 'https://meak.dev/docs/gradleplugin.html'
+    vcsUrl = 'https://github.com/berndpeltzerbartels/meak.git'
+    plugins {
+        xisPlugin {
+            id = 'dev.meak.plugin'
+            implementationClass = 'dev.meak.plugin.XISPlugin'
+            displayName = 'MEAK Framework Plugin'
+            description = 'Configures MEAK application builds by aligning framework versions, adding annotation processing, and packaging HTML templates alongside Java sources.'
+            tags = ['meak', 'web', 'framework', 'declarative']
+        }
+    }
+}
+
+publishing {
+    publications {
+        withType(MavenPublication).configureEach {
+            pom {
+                name = 'MEAK Framework Plugin'
+                description = 'Gradle plugin for the MEAK declarative web framework.'
+                url = 'https://meak.dev/docs/gradleplugin.html'
+
+                licenses {
+                    license {
+                        name = 'The Apache License, Version 2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = 'bernd'
+                        name = 'Bernd Peltzer-Bartels'
+                    }
+                }
+
+                scm {
+                    connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
+                    developerConnection = 'scm:git:ssh://git@github.com/berndpeltzerbartels/meak.git'
+                    url = 'https://github.com/berndpeltzerbartels/meak'
+                }
+            }
+        }
+    }
+
+    repositories {
+        maven {
+            name = "OSSRH"
+            url = uri("https://s01.oss.sonatype.org/service/local/staging/deploy/maven2")
+            credentials {
+                username = project.findProperty("ossrhUsername") ?: ""
+                password = project.findProperty("ossrhPassword") ?: ""
+            }
+        }
+    }
+}
+
+signing {
+    // Prüft, ob die GPG-Properties gesetzt sind, bevor die Signierung versucht wird.
+    def signingKeyId = findProperty("signing.keyId")
+    def signingKey = findProperty("signing.secretKeyRingFile")
+    def signingPassword = findProperty("signing.password")
+    def skipSigning = findProperty("skipSigning") == "true"
+
+    required = signingKeyId && signingKey && signingPassword && !skipSigning
+    
+    if (required) {
+        useGpgCmd() // Verwendet das gpg Kommandozeilen-Tool, was oft zuverlässiger ist
+        sign publishing.publications
+    }
+}
+
+def mainResourcesDir = sourceSets.main.output.resourcesDir
+
+task writeVersionToFile {
+    def versionValue = project.version.toString()
+    inputs.property("version", versionValue)
+
+    def versionFile = file("$mainResourcesDir/plugin-version.txt")
+    outputs.file(versionFile)
+
+    doLast {
+        versionFile.parentFile.mkdirs()
+        versionFile.text = versionValue
+        println "Plugin version written to: " + versionFile
+    }
+}
+
+task writeXisModulesToFile {
+    def moduleFile = file("$mainResourcesDir/meak-modules.txt")
+    outputs.file(moduleFile)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def modules = rootProject.subprojects
+                .findAll { subproject ->
+                    subproject.name.startsWith('meak-')
+                            && subproject.plugins.hasPlugin('maven-publish')
+                            && subproject.extensions.getByName('publishing').publications.size() > 0
+                }
+                .collect { it.name }
+                .sort()
+
+        moduleFile.parentFile.mkdirs()
+        moduleFile.text = modules.join(System.lineSeparator()) + System.lineSeparator()
+        println "XIS module list written to: " + moduleFile
+    }
+}
+
+classes.dependsOn writeVersionToFile
+classes.dependsOn writeXisModulesToFile

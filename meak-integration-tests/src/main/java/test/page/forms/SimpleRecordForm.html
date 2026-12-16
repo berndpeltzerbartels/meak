@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Record Form Test</title>
+</head>
+<body>
+
+<form m:binding="recordForm">
+    <div>
+        <label for="firstName">First Name</label>
+        <input type="text" m:binding="firstName" id="firstName"/>
+    </div>
+
+    <div>
+        <label for="lastName">Last Name</label>
+        <input type="text" m:binding="lastName" id="lastName"/>
+    </div>
+
+    <div>
+        <button m:action="save" id="saveButton">Save</button>
+    </div>
+</form>
+
+<div id="savedData" m:if="${savedRecord != null}">
+    <h2>Saved Data</h2>
+    <div id="savedFirstName">${savedRecord.firstName}</div>
+    <div id="savedLastName">${savedRecord.lastName}</div>
+    <div id="savedTitle">${savedRecord.title}</div>
+</div>
+
+</body>
+</html>

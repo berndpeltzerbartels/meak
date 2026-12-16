@@ -1,0 +1,8 @@
+<div id="card-${card}" xmlns:m="https://meak.dev/xsd">
+    <span id="card-${card}-value">${cardValue}</span>
+    <span id="card-${card}-version">${cardVersion}</span>
+    <button id="open-card-${card}-modal" m:modal="EditCardModal">
+        <m:parameter name="card" value="${card}"/>
+        Edit card
+    </button>
+</div>

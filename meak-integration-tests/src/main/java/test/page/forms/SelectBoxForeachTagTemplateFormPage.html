@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>SelectBoxForeachTagTemplateForm</title>
+</head>
+<body>
+<m:template>
+    <m:form binding="formData" id="form">
+        <select m:binding="selectedValue" id="selectBox">
+            <m:foreach var="option" array="options">
+                <option value="${option.value}">${option.label}</option>
+            </m:foreach>
+        </select>
+
+        <button m:action="submit" id="submitButton">Submit</button>
+    </m:form>
+</m:template>
+</body>
+</html>

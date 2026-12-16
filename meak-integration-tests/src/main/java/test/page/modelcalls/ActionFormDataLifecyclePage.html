@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Action form data lifecycle</title>
+</head>
+<body>
+<m:form binding="step">
+    <input id="action-form-value" type="text" m:binding="value">
+    <button id="select-step" type="submit" m:action="selectStep">Select step</button>
+</m:form>
+<m:form binding="namedStep">
+    <input id="named-action-form-value" type="text" m:binding="value">
+    <button id="named-action" type="submit" m:action="namedAction">Named action</button>
+</m:form>
+</body>
+</html>

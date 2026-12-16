@@ -1,0 +1,27 @@
+<div xmlns:m="https://meak.dev/xsd">
+    <form m:binding="formObject">
+        <div>
+            <input type="text" m:binding="property1" id="field1"/>
+            <label for="field1">Property 1</label>
+            <div>${validation.messages.property1}</div>
+        </div>
+
+        <div>
+            <input type="text" m:binding="property2" id="field2"/>
+            <label for="field2">Property 2</label>
+            <div>${validation.messages.property2}</div>
+        </div>
+
+        <div>
+            <button m:action="save" id="save">Speichern</button>
+        </div>
+
+        <input type="hidden" m:binding="id" id="objectId"/>
+
+        <div>
+            <ul>
+                <li m:repeat="message:validation.globalMessages">${message}</li>
+            </ul>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Groovy</title>
+</head>
+<body>
+<h1 id="headline">${headline}</h1>
+<p id="saved">${saved}</p>
+
+<form m:binding="form">
+    <input id="name" m:binding="name" m:error-class="error"/>
+    <div m:message-for="name"></div>
+    <input id="amount" m:binding="amount" m:error-class="error"/>
+    <div m:message-for="amount"></div>
+    <button id="save" m:action="save">Save</button>
+</form>
+</body>
+</html>

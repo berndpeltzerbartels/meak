@@ -1,0 +1,641 @@
+plugins {
+    id "java"
+    id "maven-publish"
+}
+
+ext {
+    // Java-Version für alle Projekte
+    javaVersion = JavaVersion.VERSION_17
+    javaVersionInt = 17
+
+    // Zentrale Abhängigkeitsversionen
+    libraryVersions = [
+            junit            : "5.8.2",
+            assertj          : "3.27.7",
+            lombok           : "1.18.34",
+            reflections      : "0.10.2",
+            guava            : "33.1.0-jre",
+            "dom4j"          : "2.1.4",
+            "slf4j"          : "2.0.9",
+            "mockito"        : "5.2.0",
+            "gson"           : "2.10.1",
+            "jackson"        : "2.18.8",
+            "jacksonDatabind": "2.18.8",
+            "springBoot"     : "3.5.14",
+            "netty"          : "4.2.13.Final",
+            "springContext"  : "6.2.14",
+            "groovy"         : "4.0.24",
+            "jakartaInject"  : "2.0.1",
+            "mongodb"        : "5.6.1",
+            "testcontainers" : "1.20.6",
+            "postgresql"     : "42.7.11",
+            "mariadb"        : "3.5.1",
+            "h2"             : "2.2.224",
+            "hikariCP"       : "5.1.0",
+            "zxing"          : "3.5.3",
+            "password4j"     : "1.8.4"
+    ]
+
+    // Zentrale Gruppen- und Versionsdefinition
+    projectGroup = "dev.meak"
+}
+
+allprojects {
+    group = rootProject.ext.projectGroup
+    version = project.projectVersion
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: "java"
+
+    tasks.withType(Jar).matching { it.name in ["jar", "sourcesJar", "javadocJar"] }.configureEach {
+        from(rootProject.file("LICENSE")) {
+            into("META-INF")
+        }
+    }
+
+    tasks.withType(JavaCompile) {
+        sourceCompatibility = rootProject.ext.javaVersion.toString()
+        targetCompatibility = rootProject.ext.javaVersion.toString()
+        options.encoding = "UTF-8"
+    }
+
+    tasks.withType(Javadoc) {
+        options.encoding = "UTF-8"
+        options.addStringOption("charset", "UTF-8")
+        options.addStringOption("docencoding", "UTF-8")
+    }
+
+    def generatedFrameworkComponentsDir = layout.buildDirectory.dir("generated/sources/xisFrameworkComponents/java/main")
+    def generatedFrameworkComponentIndexDir = layout.buildDirectory.dir("generated/resources/xisFrameworkComponents/main")
+    def generateFrameworkComponents = tasks.register("xisGenerateFrameworkComponents", dev.meak.gradle.GenerateFrameworkComponentsTask) {
+        sourceFiles.from(fileTree("src/main/java") {
+            include "**/*.java"
+        })
+        outputDirectory.set(generatedFrameworkComponentsDir)
+        registryIndexOutputDirectory.set(generatedFrameworkComponentIndexDir)
+        projectName.set(project.name)
+    }
+
+    sourceSets.main.java.srcDir(generatedFrameworkComponentsDir)
+    sourceSets.main.resources.srcDir(generatedFrameworkComponentIndexDir)
+    tasks.named("compileJava") {
+        dependsOn generateFrameworkComponents
+    }
+    tasks.named("processResources") {
+        dependsOn generateFrameworkComponents
+    }
+
+    def generatedNativeClassCatalogDir = layout.buildDirectory.dir("generated/resources/xisNativeClassCatalog/main")
+    def generateNativeClassCatalog = tasks.register("xisGenerateNativeClassCatalog", dev.meak.gradle.GenerateNativeClassCatalogTask) {
+        sourceFiles.from(fileTree("src/main/java") {
+            include "**/*.java"
+        })
+        outputDirectory.set(generatedNativeClassCatalogDir)
+        projectName.set(project.name)
+    }
+
+    sourceSets.main.resources.srcDir(generatedNativeClassCatalogDir)
+    tasks.named("processResources") {
+        dependsOn generateNativeClassCatalog
+    }
+    tasks.matching { it.name == "sourcesJar" }.configureEach {
+        dependsOn generateFrameworkComponents
+        dependsOn generateNativeClassCatalog
+    }
+
+}
+
+tasks.register("xisGenerateAllFrameworkComponents") {
+    group = "build"
+    description = "Generates XIS framework component registries for all Java modules."
+    dependsOn subprojects.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+}
+
+tasks.register("xisGenerateAllNativeClassCatalogs") {
+    group = "build"
+    description = "Generates XIS native class catalogs for all Java modules."
+    dependsOn subprojects.collect { it.tasks.named("xisGenerateNativeClassCatalog") }
+}
+
+project(":meak-boot-native") {
+    def generatedBootFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/xisBootFrameworkCatalog/java/main")
+    def generateBootFrameworkCatalog = tasks.register("xisGenerateBootFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
+        outputDirectory.set(generatedBootFrameworkCatalogDir)
+    }
+
+    sourceSets.main.java.srcDir(generatedBootFrameworkCatalogDir)
+    tasks.matching { it.name == "sourcesJar" }.configureEach {
+        dependsOn generateBootFrameworkCatalog
+    }
+    afterEvaluate {
+        def bootFrameworkModules = configurations.runtimeClasspath.allDependencies
+                .withType(org.gradle.api.artifacts.ProjectDependency)
+                .collect { it.dependencyProject }
+                .findAll { it.plugins.hasPlugin("java") }
+                .unique()
+                .sort { left, right -> left.path <=> right.path }
+        if (!bootFrameworkModules.contains(project)) {
+            bootFrameworkModules << project
+        }
+        def bootFrameworkGeneratorTasks = bootFrameworkModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+        generateBootFrameworkCatalog.configure {
+            registrySourceRoots.from(bootFrameworkGeneratorTasks.collect { it.flatMap { task -> task.outputDirectory } })
+        }
+        tasks.named("compileJava") {
+            dependsOn generateBootFrameworkCatalog
+            dependsOn bootFrameworkGeneratorTasks
+        }
+    }
+}
+
+project(":meak-http-controller-native") {
+    def generatedHttpFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/xisHttpFrameworkCatalog/java/main")
+    def generateHttpFrameworkCatalog = tasks.register("xisGenerateHttpFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
+        outputDirectory.set(generatedHttpFrameworkCatalogDir)
+        nativeRuntimePackage.set("dev.meak.http.nativeimage")
+        generatedClassName.set("XisGeneratedHttpFrameworkComponents")
+    }
+
+    sourceSets.main.java.srcDir(generatedHttpFrameworkCatalogDir)
+    tasks.matching { it.name == "sourcesJar" }.configureEach {
+        dependsOn generateHttpFrameworkCatalog
+    }
+    afterEvaluate {
+        def httpFrameworkModules = configurations.runtimeClasspath.allDependencies
+                .withType(org.gradle.api.artifacts.ProjectDependency)
+                .collect { it.dependencyProject }
+                .findAll { it.plugins.hasPlugin("java") }
+                .unique()
+                .sort { left, right -> left.path <=> right.path }
+        if (!httpFrameworkModules.contains(project)) {
+            httpFrameworkModules << project
+        }
+        def httpFrameworkGeneratorTasks = httpFrameworkModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+        generateHttpFrameworkCatalog.configure {
+            registrySourceRoots.from(httpFrameworkGeneratorTasks.collect { it.flatMap { task -> task.outputDirectory } })
+        }
+        tasks.named("compileJava") {
+            dependsOn generateHttpFrameworkCatalog
+            dependsOn httpFrameworkGeneratorTasks
+        }
+    }
+}
+
+subprojects {
+    afterEvaluate {
+        def implementationConfiguration = configurations.findByName("implementation")
+        if (implementationConfiguration == null) {
+            return
+        }
+        def usesXisBootNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
+            if (dependency instanceof org.gradle.api.artifacts.ProjectDependency) {
+                return dependency.dependencyProject.path == ":meak-boot-native"
+            }
+            return dependency.group == "dev.meak" && dependency.name == "meak-boot-native"
+        }
+        def usesXisHttpControllerNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
+            if (dependency instanceof org.gradle.api.artifacts.ProjectDependency) {
+                return dependency.dependencyProject.path == ":meak-http-controller-native"
+            }
+            return dependency.group == "dev.meak" && dependency.name == "meak-http-controller-native"
+        }
+        if (!usesXisBootNative && !usesXisHttpControllerNative) {
+            return
+        }
+
+        def generatedApplicationComponentsDir = layout.buildDirectory.dir("generated/sources/xisApplicationComponents/java/main")
+        def applicationComponentModules = configurations.compileClasspath.allDependencies
+                .withType(org.gradle.api.artifacts.ProjectDependency)
+                .collect { it.dependencyProject }
+                .findAll { it.plugins.hasPlugin("java") }
+                .unique()
+        def applicationComponentGeneratorTasks = applicationComponentModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+        def generateApplicationComponents = tasks.register("xisGenerateApplicationComponents", dev.meak.gradle.GenerateApplicationComponentCatalogTask) {
+            nativeRuntimePackage.set(usesXisHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage")
+            registryIndexFiles.from(tasks.named("xisGenerateFrameworkComponents").flatMap { task -> task.registryIndexOutputDirectory })
+            registryIndexFiles.from(applicationComponentGeneratorTasks.collect { it.flatMap { task -> task.registryIndexOutputDirectory } })
+            registryIndexFiles.from(configurations.compileClasspath)
+            outputDirectory.set(generatedApplicationComponentsDir)
+        }
+
+        def generatedNativeRunnerDir = layout.buildDirectory.dir("generated/sources/xisNativeRunner/java/main")
+        def selectedNativeRuntimePackage = usesXisHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage"
+        def selectedApplicationAnnotationName = usesXisHttpControllerNative ? "MeakHttpApplication" : "MeakBootApplication"
+        def selectedFullyQualifiedApplicationAnnotationName = usesXisHttpControllerNative
+                ? "dev.meak.http.MeakHttpApplication"
+                : "dev.meak.boot.MeakBootApplication"
+        def generateNativeRunner = tasks.register("xisGenerateNativeRunner", dev.meak.gradle.GenerateNativeRunnerTask) {
+            sourceFiles.from(fileTree(layout.projectDirectory.dir("src/main/java")) {
+                include "**/*.java"
+            })
+            outputDirectory.set(generatedNativeRunnerDir)
+            nativeRuntimePackage.set(selectedNativeRuntimePackage)
+            applicationAnnotationName.set(selectedApplicationAnnotationName)
+            fullyQualifiedApplicationAnnotationName.set(selectedFullyQualifiedApplicationAnnotationName)
+        }
+
+        def generatedNativeReflectionConfigDir = layout.buildDirectory.dir("generated/resources/xisNativeReflectionConfig/main")
+        def generateNativeReflectionConfig = tasks.register("xisGenerateNativeReflectionConfig", dev.meak.gradle.GenerateNativeReflectionConfigTask) {
+            classCatalogFiles.from(tasks.named("xisGenerateNativeClassCatalog").flatMap { task -> task.outputDirectory })
+            classCatalogFiles.from(configurations.runtimeClasspath)
+            outputDirectory.set(generatedNativeReflectionConfigDir)
+        }
+
+        def generatedNativeProxyConfigDir = layout.buildDirectory.dir("generated/resources/xisNativeProxyConfig/main")
+        def generateNativeProxyConfig = tasks.register("xisGenerateNativeProxyConfig", dev.meak.gradle.GenerateNativeProxyConfigTask) {
+            sourceFiles.from(fileTree(layout.projectDirectory.dir("src/main/java")) {
+                include "**/*.java"
+            })
+            outputDirectory.set(generatedNativeProxyConfigDir)
+        }
+
+        def generatedNativeResourceCatalogDir = layout.buildDirectory.dir("generated/resources/xisNativeResourceCatalog/main")
+        def generateNativeResourceCatalog = tasks.register("xisGenerateNativeResourceCatalog", dev.meak.gradle.GenerateNativeResourceCatalogTask) {
+            applicationResourceRoots.from(layout.projectDirectory.dir("src/main/resources"))
+            applicationResourceRoots.from(layout.projectDirectory.dir("src/main/java"))
+            classpathFiles.from(configurations.runtimeClasspath)
+            outputDirectory.set(generatedNativeResourceCatalogDir)
+        }
+
+        sourceSets.main.java.srcDir(generatedApplicationComponentsDir)
+        sourceSets.main.java.srcDir(generatedNativeRunnerDir)
+        sourceSets.main.resources.srcDir(generatedNativeReflectionConfigDir)
+        sourceSets.main.resources.srcDir(generatedNativeResourceCatalogDir)
+        tasks.named("compileJava") {
+            dependsOn generateApplicationComponents
+            dependsOn generateNativeRunner
+        }
+        tasks.named("processResources") {
+            dependsOn generateNativeReflectionConfig
+            dependsOn generateNativeResourceCatalog
+        }
+        tasks.matching { it.name == "sourcesJar" }.configureEach {
+            dependsOn generateApplicationComponents
+            dependsOn generateNativeRunner
+            dependsOn generateNativeReflectionConfig
+            dependsOn generateNativeResourceCatalog
+        }
+    }
+}
+if (gradle.startParameter.taskNames.any { it.endsWith('createReleaseZip') }) {
+    println "Release mode activated by 'createReleaseZip' task."
+    subprojects {
+        ext.profile = 'release'
+    }
+}
+
+def releaseCoordinates = {
+    def coordinates = []
+    subprojects.each { subproject ->
+        def publishing = subproject.extensions.findByType(PublishingExtension)
+        if (publishing != null) {
+            publishing.publications.withType(MavenPublication).each { publication ->
+                coordinates << "${publication.groupId}:${publication.artifactId}"
+            }
+        }
+    }
+    coordinates.unique().sort()
+}
+
+def localReleaseArtifactDir = { String coordinate ->
+    def parts = coordinate.split(':')
+    if (parts.length != 2) {
+        throw new GradleException("Invalid release coordinate: ${coordinate}")
+    }
+    def groupPath = parts[0].replace('.', File.separator)
+    new File(System.getProperty("user.home"), ".m2/repository/${groupPath}/${parts[1]}/${project.projectVersion}")
+}
+
+def releasePomFile = { String coordinate ->
+    def parts = coordinate.split(':')
+    def artifactId = parts[1]
+    new File(localReleaseArtifactDir(coordinate), "${artifactId}-${project.projectVersion}.pom")
+}
+
+def releaseJarFile = { String coordinate ->
+    def parts = coordinate.split(':')
+    def artifactId = parts[1]
+    new File(localReleaseArtifactDir(coordinate), "${artifactId}-${project.projectVersion}.jar")
+}
+
+def releaseModuleFile = { String coordinate ->
+    def parts = coordinate.split(':')
+    def artifactId = parts[1]
+    new File(localReleaseArtifactDir(coordinate), "${artifactId}-${project.projectVersion}.module")
+}
+
+def releaseModuleDependencies = { File moduleFile ->
+    if (!moduleFile.exists()) {
+        return []
+    }
+    def module = new groovy.json.JsonSlurper().parse(moduleFile)
+    def dependencies = []
+    module.variants.each { variant ->
+        variant.dependencies.each { dependency ->
+            dependencies << [
+                    groupId   : dependency.group,
+                    artifactId: dependency.module,
+                    version   : dependency.version?.requires
+            ]
+        }
+        variant.dependencyConstraints.each { dependency ->
+            dependencies << [
+                    groupId   : dependency.group,
+                    artifactId: dependency.module,
+                    version   : dependency.version?.requires
+            ]
+        }
+    }
+    dependencies
+}
+
+def releasePluginModules = { File pluginJar ->
+    if (!pluginJar.exists()) {
+        throw new GradleException("Missing plugin jar: ${pluginJar.absolutePath}")
+    }
+    def jar = new java.util.jar.JarFile(pluginJar)
+    try {
+        def entry = jar.getEntry('meak-modules.txt')
+        if (entry == null) {
+            throw new GradleException("Missing meak-modules.txt in ${pluginJar.name}")
+        }
+        def modules = jar.getInputStream(entry).withReader('UTF-8') { reader ->
+            reader.readLines()
+                    .collect { it.trim() }
+                    .findAll { !it.isEmpty() }
+        }
+        if (modules.isEmpty()) {
+            throw new GradleException("Empty meak-modules.txt in ${pluginJar.name}")
+        }
+        modules
+    } finally {
+        jar.close()
+    }
+}
+
+def copyReleaseArtifacts = { File repositoryDir ->
+    delete repositoryDir
+    releaseCoordinates().each { coordinate ->
+        def sourceDir = localReleaseArtifactDir(coordinate)
+        if (!sourceDir.exists()) {
+            throw new GradleException("Missing release artifact directory: ${sourceDir.absolutePath}")
+        }
+        def relativePath = new File(System.getProperty("user.home"), ".m2/repository")
+                .toPath()
+                .relativize(sourceDir.toPath())
+                .toString()
+        copy {
+            from sourceDir
+            into new File(repositoryDir, relativePath)
+        }
+    }
+}
+
+task cleanLocalReleaseArtifacts {
+    group = 'distribution'
+    description = 'Removes local Maven artifacts for the current release coordinates before publishing them again.'
+
+    doLast {
+        releaseCoordinates().each { coordinate ->
+            delete localReleaseArtifactDir(coordinate)
+        }
+    }
+}
+
+task systemTest {
+    group = 'verification'
+    description = 'Runs Docker-backed system tests.'
+    dependsOn ':meak-system-tests:systemTest'
+}
+
+task validateReleaseArtifacts {
+    group = 'verification'
+    description = 'Validates that the release artifacts and metadata are self-contained before creating the Maven Central zip.'
+
+    dependsOn {
+        subprojects.collect { it.tasks.withType(PublishToMavenLocal) }
+    }
+
+    doLast {
+        def coordinates = releaseCoordinates() as Set
+        def currentVersion = project.projectVersion.toString()
+        def currentGroup = project.group.toString()
+        def missingArtifacts = []
+        def missingDependencies = []
+        def invalidPomMetadata = []
+
+        coordinates.each { coordinate ->
+            def pomFile = releasePomFile(coordinate)
+            if (!pomFile.exists()) {
+                missingArtifacts << "${coordinate}:${currentVersion} is missing ${pomFile.name}"
+                return
+            }
+
+            def pom = new XmlSlurper(false, false).parse(pomFile)
+            if (pom.developers.developer.size() == 0) {
+                invalidPomMetadata << "${coordinate}:${currentVersion} is missing developer information"
+            }
+            if (pom.scm.size() == 0 || pom.scm.connection.text().trim().isEmpty() || pom.scm.url.text().trim().isEmpty()) {
+                invalidPomMetadata << "${coordinate}:${currentVersion} is missing SCM information"
+            }
+
+            releaseModuleDependencies(releaseModuleFile(coordinate))
+                    .findAll { it.groupId == currentGroup && it.version == currentVersion }
+                    .collect { "${it.groupId}:${it.artifactId}" }
+                    .unique()
+                    .each { dependencyCoordinate ->
+                        if (!coordinates.contains(dependencyCoordinate)) {
+                            missingDependencies << "${coordinate}:${currentVersion} references missing ${dependencyCoordinate}:${currentVersion}"
+                        }
+                    }
+        }
+
+        if (!missingArtifacts.isEmpty() || !missingDependencies.isEmpty() || !invalidPomMetadata.isEmpty()) {
+            throw new GradleException((missingArtifacts + missingDependencies + invalidPomMetadata).join(System.lineSeparator()))
+        }
+
+        def pluginCoordinate = "${currentGroup}:meak-plugin"
+        if (coordinates.contains(pluginCoordinate)) {
+            def pluginModules = releasePluginModules(releaseJarFile(pluginCoordinate))
+            def releaseModules = coordinates
+                    .findAll { it.startsWith("${currentGroup}:meak-") }
+                    .collect { it.split(':')[1] }
+                    .sort()
+            def missingPluginModules = pluginModules
+                    .collect { "${currentGroup}:${it}" }
+                    .findAll { !coordinates.contains(it) }
+            def unlistedReleaseModules = releaseModules.findAll { !pluginModules.contains(it) }
+            if (!missingPluginModules.isEmpty()) {
+                throw new GradleException("meak-plugin lists modules that are not part of the release: ${missingPluginModules.join(', ')}")
+            }
+            if (!unlistedReleaseModules.isEmpty()) {
+                throw new GradleException("meak-plugin does not list published modules: ${unlistedReleaseModules.join(', ')}")
+            }
+        }
+    }
+}
+
+task prepareReleaseSmokeRepository {
+    group = 'verification'
+    description = 'Copies the exact locally published release artifacts into an isolated Maven repository.'
+
+    dependsOn validateReleaseArtifacts
+
+    doLast {
+        copyReleaseArtifacts(layout.buildDirectory.dir('release-smoke-repository').get().asFile)
+    }
+}
+
+task releaseConsumerSmokeTest {
+    group = 'verification'
+    description = 'Verifies that an external Gradle consumer can resolve XIS artifacts without mavenLocal().'
+
+    dependsOn prepareReleaseSmokeRepository
+
+    doLast {
+        def smokeDir = layout.buildDirectory.dir('release-consumer-smoke').get().asFile
+        def smokeRepo = layout.buildDirectory.dir('release-smoke-repository').get().asFile
+        delete smokeDir
+        smokeDir.mkdirs()
+
+        new File(smokeDir, 'settings.gradle').text = """
+pluginManagement {
+    repositories {
+        maven { url = uri('${smokeRepo.toURI()}') }
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven { url = uri('${smokeRepo.toURI()}') }
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'xis-release-consumer-smoke'
+""".stripIndent()
+
+        new File(smokeDir, 'build.gradle').text = """
+plugins {
+    id 'java'
+    id 'application'
+    id 'dev.meak.plugin' version '${project.projectVersion}'
+}
+
+group = 'dev.meak.release.smoke'
+version = '1.0-SNAPSHOT'
+
+dependencies {
+    implementation 'dev.meak:meak-boot-native'
+    implementation 'dev.meak:meak-boot-http'
+    implementation 'dev.meak:meak-theme'
+    implementation 'dev.meak:meak-totp'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+application {
+    mainClass = 'smoke.ReleaseSmokeApp'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(${rootProject.ext.javaVersionInt})
+    }
+}
+""".stripIndent()
+
+        def sourceDir = new File(smokeDir, 'src/main/java/smoke')
+        sourceDir.mkdirs()
+        new File(sourceDir, 'ReleaseSmokeApp.java').text = """
+package smoke;
+
+import dev.meak.Page;
+import dev.meak.boot.MeakBootApplication;
+import dev.meak.boot.MeakBootRunner;
+import dev.meak.http.MeakHttpApplication;
+
+public class ReleaseSmokeApp {
+    public static void main(String[] args) {
+        System.out.println("meak release smoke: " + Page.class.getName());
+        System.out.println("Public entry points: " + MeakBootApplication.class.getName() + ", "
+                + MeakBootRunner.class.getName() + ", " + MeakHttpApplication.class.getName());
+    }
+}
+""".stripIndent()
+
+        def gradleExecutable = gradle.gradleHomeDir != null
+                ? new File(gradle.gradleHomeDir, "bin/gradle").absolutePath
+                : new File(rootDir, 'gradlew').absolutePath
+
+        exec {
+            workingDir smokeDir
+            commandLine gradleExecutable,
+                    '--no-daemon',
+                    'run',
+                    'dependencies',
+                    '--configuration',
+                    'runtimeClasspath'
+        }
+    }
+}
+
+task createReleaseZip(type: JavaExec) {
+    group = 'distribution'
+    description = 'Creates a zip file with all release artifacts for Maven Central.'
+
+    dependsOn cleanLocalReleaseArtifacts
+    dependsOn check
+    dependsOn systemTest
+    dependsOn validateReleaseArtifacts
+    dependsOn releaseConsumerSmokeTest
+
+    dependsOn {
+        subprojects.collect { it.tasks.named('check') }
+    }
+
+    dependsOn {
+        subprojects.collect { it.tasks.withType(PublishToMavenLocal) }
+    }
+
+    mustRunAfter {
+        subprojects.collect { it.tasks.withType(PublishToMavenLocal) }
+    }
+
+    subprojects.each { subproject ->
+        subproject.tasks.withType(PublishToMavenLocal).configureEach {
+            mustRunAfter cleanLocalReleaseArtifacts
+        }
+    }
+
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ReleaseZip'
+
+    doFirst {
+        setArgs([
+                project.group.toString(),
+                project.projectVersion.toString(),
+                (findProperty('skipSigning') ?: 'false').toString(),
+                *releaseCoordinates()
+        ])
+    }
+}
+
+
+test {
+    useJUnitPlatform()
+    systemProperty "file.encoding", "UTF-8"
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
+    afterTest { desc, result ->
+        logger.quiet "${desc.className} - ${desc.name}: ${result.resultType}"
+    }
+    maxParallelForks = 4
+}

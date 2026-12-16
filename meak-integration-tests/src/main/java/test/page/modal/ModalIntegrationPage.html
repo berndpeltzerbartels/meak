@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="en">
+<head>
+    <title>Modal integration</title>
+</head>
+<body>
+<p id="page-version">${pageVersion}</p>
+<p id="saved-value">${savedValue}</p>
+
+<m:form binding="parent">
+    <input id="parent-form-value" m:binding="value"/>
+</m:form>
+
+<button id="open-modal-button" m:modal="EditModal">
+    <m:parameter name="source" value="button"/>
+    Open modal
+</button>
+
+<a id="open-modal-link" href="/wrong.html" m:modal="EditModal">
+    <m:parameter name="source" value="link"/>
+    Open modal link
+</a>
+
+<button id="open-modal-query" m:modal="/modal-integration/edit?source=query parameter">
+    Open modal query
+</button>
+
+<button id="open-modal-action" m:action="openFromAction">Open modal action</button>
+
+<button id="open-modal-action-parameter" m:action="openFromParameter">
+    <m:parameter name="source" value="action parameter"/>
+    Open modal action parameter
+</button>
+
+<button id="open-form-only-modal-action-parameter" m:action="openFormOnlyModalFromParameter">
+    <m:parameter name="source" value="form only action parameter"/>
+    Open form-only modal action parameter
+</button>
+
+<section id="modal-card-one">
+    <m:frontlet-container container-id="modal-card-one-container" default-frontlet="ModalCard">
+        <m:parameter name="card" value="one"/>
+    </m:frontlet-container>
+</section>
+
+<section id="modal-card-two">
+    <m:frontlet-container container-id="modal-card-two-container" default-frontlet="ModalCard">
+        <m:parameter name="card" value="two"/>
+    </m:frontlet-container>
+</section>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>Radio Button Test</title>
+</head>
+<body>
+<m:form binding="form" id="form">
+    <div m:foreach="item:items">
+        <input type="radio" m:binding="value" value="${item.id}" id="radio-${item.id}" name="radioGroup"/>
+        <label for="radio-${item.id}">${item.label}</label>
+    </div>
+    <button m:action="submit" id="submitButton">Submit</button>
+</m:form>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<section xmlns:m="https://meak.dev/xsd">
+    <span id="reloads">${reloads}</span>
+    <button id="reload" type="button" m:action="reload">Reload</button>
+    <button id="select-other" type="button" m:action="selectOther">Select other</button>
+    <m:frontlet-container container-id="inner" default-frontlet="${innerFrontletId}?pipelineId=${selectedPipelineId}&stepId=${selectedStepId}"/>
+</section>

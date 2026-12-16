@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="us-en" xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Frontlet Action Reactive Test</title>
+</head>
+<body>
+<h1>Counter on Page:
+    <span id="counter-value-page" m:storage-binding="sessionStorage">${defaultValue(sessionStorage.counter.value, '0')}</span>
+</h1>
+<div m:frontlet-container="frontlet-area" m:default-frontlet="FrontletActionFrontlet" id="frontlet-container"></div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>ActionAndModel</title>
+</head>
+<body>
+<m:form binding="formObject">
+
+    <div>
+        <input type="text" m:binding="property1" id="field1" value="input"/>
+        <label for="field1">Property 1</label>
+
+    </div>
+
+    <div id="result">${result}</div>
+    <div id="other">${other}</div>
+
+    <div>
+        <button m:action="save" id="save" type="submit">Save</button>
+    </div>
+
+</m:form>
+</body>
+</html>

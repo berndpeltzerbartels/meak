@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="en">
+<head>
+    <title>${title}</title>
+</head>
+<body>
+<h1>${title}</h1>
+
+<!-- Container A: Has default-frontlet attribute pointing to FrontletMetadata -->
+<div id="containerA" m:frontlet-container="containerA" m:default-frontlet="FrontletMetadataFrontlet"></div>
+
+<!-- Container B: No default-frontlet, but DeepLinkFrontlet annotation points here -->
+<div id="containerB" m:frontlet-container="containerB"></div>
+
+</body>
+</html>

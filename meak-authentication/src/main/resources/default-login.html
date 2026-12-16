@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Login</title>
+</head>
+<body>
+<main class="container meak-auth-page">
+    <div class="form_container meak-auth-card" m:if="${displayLoginForm}">
+        <form m:binding="login" class="meak-auth-form">
+            <h1 class="meak-auth-title">Login ${externalIdpIds}</h1>
+            <m:global-messages/>
+            <div class="form-group meak-auth-field">
+                <label m:binding="username" m:error-class="error" for="username">Username:</label>
+                <input m:binding="username" type="text" id="username" name="username" class="form-control"/>
+                <m:message message-for="username"/>
+            </div>
+            <div class="form-group meak-auth-field">
+                <label m:binding="password" m:error-class="error" for="password">Password:</label>
+                <input m:binding="password" type="password" id="password" name="password" class="form-control"/>
+                <m:message message-for="password"/>
+            </div>
+            <div class="form-group meak-auth-field" m:if="${totpLoginEnabled}">
+                <label m:binding="totpCode" m:error-class="error" for="totpCode">Authenticator code:</label>
+                <input m:binding="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" id="totpCode" name="totpCode" class="form-control"/>
+                <m:message message-for="totpCode"/>
+            </div>
+            <div class="form-group meak-auth-link-row" m:repeat="registration:loginFactorRegistrations">
+                <a href="${registration.url}">${registration.text}</a>
+            </div>
+            <input type="hidden" name="state" m:binding="state" id="state"/>
+            <button m:action="login" type="submit" class="btn btn-primary">Login</button>
+        </form>
+    </div>
+    <div class="idp_container meak-auth-idp-list">
+        <div m:repeat="idpId:externalIdpIds">
+            <a href="${externalIdpUrls[idpId]}">${idpId}</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

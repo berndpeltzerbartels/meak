@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="en">
+<head>
+    <title>${title}</title>
+</head>
+<body>
+<h1>${title}</h1>
+<!-- Note: default-frontlets are intentionally swapped to show that @Frontlet annotation wins -->
+<div id="container1" m:frontlet-container="container1" m:default-frontlet="ProductFrontlet2"></div>
+<div id="container2" m:frontlet-container="container2" m:default-frontlet="ProductFrontlet1"></div>
+</body>
+</html>

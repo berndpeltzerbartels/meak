@@ -1,0 +1,16 @@
+<div xmlns:m="https://meak.dev/xsd">
+    <form m:binding="product">
+        <input type="hidden" m:binding="id" id="frontlet-id"/>
+
+        <label for="frontlet-name">Name</label>
+        <input type="text" m:binding="name" id="frontlet-name"/>
+        <span m:message-for="name" id="frontlet-name-message"></span>
+
+        <label for="frontlet-stock">Stock</label>
+        <input type="text" m:binding="stock" id="frontlet-stock"/>
+        <span m:message-for="stock" id="frontlet-stock-message"></span>
+
+        <button m:action="save" id="frontlet-save">Save</button>
+        <m:global-messages/>
+    </form>
+</div>

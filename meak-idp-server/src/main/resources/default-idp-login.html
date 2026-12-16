@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Login</title>
+</head>
+<body>
+<div class="container">
+    <form m:binding="login">
+        <h1>Login</h1>
+        <div class="form-group">
+            <label m:binding="username" m:error-class="error" for="username">Username:</label>
+            <input m:binding="username" type="text" id="username" name="username" class="form-control"/>
+        </div>
+        <div class="form-group">
+            <label m:binding="password" m:error-class="error" for="password">Password:</label>
+            <input m:binding="password" type="password" id="password" name="password" class="form-control"/>
+        </div>
+        <input type="hidden" name="state" m:binding="state" id="state"/>
+        <input type="hidden" name="redirectUri" m:binding="redirectUri" id="redirectUri"/>
+        <button m:action="login" type="submit" class="btn btn-primary">Login</button>
+    </form>
+</div>
+</body>
+</html>

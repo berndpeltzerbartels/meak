@@ -1,0 +1,38 @@
+package dev.meak.context.performance.p2;
+
+import lombok.RequiredArgsConstructor;
+import dev.meak.context.Component;
+import dev.meak.context.Init;
+import dev.meak.context.performance.XI;
+
+@Component
+@RequiredArgsConstructor
+class C3 implements XI {
+    private final C4 c4;
+    private final C9 c9;
+
+    @Init
+    void init0() {
+
+    }
+
+    @Init
+    void init1() {
+
+    }
+
+    @Init
+    void init2() {
+
+    }
+
+    @Init
+    void init3() {
+
+    }
+
+    @Init
+    void init4() {
+
+    }
+}

@@ -1,0 +1,14 @@
+<section xmlns:m="https://meak.dev/xsd" data-step="${step}">
+    <div class="pipeline">${pipeline}</div>
+    <div class="step">${step}</div>
+    <button id="select-step" m:action="selectStep" type="button">
+        <m:parameter name="pipelineId" value="1"/>
+        <m:parameter name="stepId" value="2"/>
+        Select step
+    </button>
+    <button id="select-tagged-step" m:action="selectTaggedStep" type="button">
+        <m:parameter name="pipelineId" value="1"/>
+        <m:parameter name="stepId" value="20"/>
+        Select tagged step
+    </button>
+</section>

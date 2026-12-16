@@ -1,0 +1,140 @@
+plugins {
+    id 'java'
+    id 'java-library'
+    id 'maven-publish'
+    // id 'signing'
+}
+
+group = rootProject.ext.projectGroup
+version = rootProject.ext.projectVersion
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile) {
+    sourceCompatibility = rootProject.ext.javaVersion.toString()
+    targetCompatibility = rootProject.ext.javaVersion.toString()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(rootProject.ext.javaVersionInt)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+// Local variables for versions
+var lombokVersion = rootProject.ext.libraryVersions.lombok
+var mockitoVersion = rootProject.ext.libraryVersions.mockito
+var assertjVersion = rootProject.ext.libraryVersions.assertj
+
+dependencies {
+
+    // Local project dependencies
+    implementation project(":meak-security-common")
+    api project(":meak-idp-client")
+    api project(":meak-authentication-api")
+    implementation project(":meak-authentication-api")
+
+    implementation project(':meak-token')
+    compileOnly(project(':meak-controller-api'))
+    compileOnly project(":meak-context")
+    compileOnly project(":meak-util")
+    compileOnly project(":meak-validation")
+    compileOnly project(":meak-adapter-spi")
+    compileOnly project(":meak-http-controller")
+    compileOnly project(':meak-controller-api')
+
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
+    annotationProcessor "org.projectlombok:lombok:$lombokVersion"
+
+    implementation 'com.google.guava:guava:33.1.0-jre'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
+
+    testImplementation project(':meak-token')
+    testImplementation project(':meak-controller-api')
+    testImplementation project(":meak-context")
+    testImplementation project(":meak-util")
+    testImplementation project(":meak-server")
+    testImplementation project(":meak-validation")
+    testImplementation project(":meak-adapter-spi")
+    testImplementation project(":meak-http-controller")
+    testImplementation project(':meak-controller-api')
+    testImplementation project(':meak-html')
+    testImplementation project(':meak-test')
+    testImplementation "org.mockito:mockito-core:$mockitoVersion"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.0' // TOO use properties from root project
+    testImplementation "org.assertj:assertj-core:$assertjVersion"
+
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.0'
+
+}
+
+test {
+    useJUnitPlatform()
+    afterTest { desc, result ->
+        logger.quiet "${desc.className} - ${desc.name}: ${result.resultType}"
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = project.name
+
+            pom {
+                name = 'MEAK ' + project.name.capitalize()
+                description = 'Module ' + project.name + ' of the MEAK declarative web framework.'
+                url = 'https://github.com/berndpeltzerbartels/meak'
+
+                licenses {
+                    license {
+                        name = 'The Apache License, Version 2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = 'bernd'
+                        name = 'Bernd Peltzer-Bartels'
+                    }
+                }
+
+                scm {
+                    connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis.git'
+                    url = 'https://github.com/berndpeltzerbartels/meak'
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "OSSRH"
+            url = uri("https://s01.oss.sonatype.org/service/local/staging/deploy/maven2")
+            credentials {
+                username = project.findProperty("ossrhUsername") ?: ""
+                password = project.findProperty("ossrhPassword") ?: ""
+            }
+        }
+    }
+}
+
+/*
+signing {
+    sign publishing.publications.mavenJava
+    useGpgCmd()
+}
+
+*/
+
+
+tasks.withType(Javadoc) {
+    options.addBooleanOption('Xdoclint:none', true)
+    options.addStringOption('encoding', 'UTF-8')
+}

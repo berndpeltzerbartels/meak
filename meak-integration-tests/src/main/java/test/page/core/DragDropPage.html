@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>DragDropPage</title>
+</head>
+<body>
+<div id="source" m:drag="from:${source}">Source</div>
+<div id="target" m:drop="move(from, to='${target}')">Target</div>
+<div id="target-explicit-index" m:drop="moveExplicitIndex(from, '${target}')">Target explicit index</div>
+</body>
+</html>

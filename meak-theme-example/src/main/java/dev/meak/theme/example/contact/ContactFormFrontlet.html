@@ -1,0 +1,189 @@
+<m:template xmlns:m="https://meak.dev/xsd">
+    <h1>Add Contact</h1>
+
+    <m:form binding="contact">
+        <m:global-messages/>
+
+        <h4>Personal Information</h4>
+
+        <div class="col2">
+            <div>
+                <input m:binding="firstName" type="text" placeholder="First Name"/>
+                <m:message message-for="firstName"/>
+                <label>First Name *</label>
+            </div>
+
+            <div>
+                <input m:binding="lastName" type="text" placeholder="Last Name"/>
+                <m:message message-for="lastName"/>
+                <label>Last Name *</label>
+            </div>
+        </div>
+
+        <div class="col2">
+            <div>
+                <input m:binding="email" type="email" placeholder="Email"/>
+                <m:message message-for="email"/>
+                <label>Email Address *</label>
+            </div>
+
+            <div>
+                <input m:binding="phone" type="tel" placeholder="Phone"/>
+                <m:message message-for="phone"/>
+                <label>Phone Number</label>
+            </div>
+        </div>
+
+        <h4>Company Information</h4>
+
+        <div class="col2">
+            <div>
+                <input m:binding="company" type="text" placeholder="Company"/>
+                <m:message message-for="company"/>
+                <label>Company Name</label>
+            </div>
+
+            <div>
+                <input m:binding="position" type="text" placeholder="Position"/>
+                <m:message message-for="position"/>
+                <label>Position/Title</label>
+            </div>
+        </div>
+
+        <h4>Classification</h4>
+
+        <div class="col2">
+            <div>
+                <select m:binding="type">
+                    <option value="">-- Select Type --</option>
+                    <option m:repeat="t:${contactTypes}" value="${t.name}">${t.displayName}</option>
+                </select>
+                <m:message message-for="type"/>
+                <label>Contact Type *</label>
+            </div>
+
+            <div>
+                <select m:binding="status">
+                    <option value="">-- Select Status --</option>
+                    <option m:repeat="s:${contactStatuses}" value="${s.name}">${s.displayName}</option>
+                </select>
+                <m:message message-for="status"/>
+                <label>Status *</label>
+            </div>
+        </div>
+
+        <div class="checkbox-group">
+            <span>Tags auswählen</span>
+
+            <div class="col2" m:foreach="tag:${availableTags}">
+
+                <input type="checkbox" m:binding="tags" value="${tag}" id="tag-${tag}"/>
+                <label for="tag-${tag}">${tag}</label>
+            </div>
+        </div>
+
+        <!-- Address -->
+
+
+        <div class="span0">
+            <m:input binding="street" type="text" placeholder="Street"/>
+            <m:message message-for="street"/>
+            <label>Street Address</label>
+        </div>
+
+        <div class="col2">
+            <div class="span1">
+                <m:input binding="city" type="text" placeholder="City"/>
+                <m:message message-for="city"/>
+                <label>City</label>
+            </div>
+
+            <div class="span1">
+                <m:input binding="zipCode" type="text" placeholder="ZIP"/>
+                <m:message message-for="zipCode"/>
+                <label>ZIP Code</label>
+            </div>
+        </div>
+
+        <div class="span0">
+            <m:select binding="country" items="${countries}">
+                <option value="">-- Select Country --</option>
+            </m:select>
+            <m:message message-for="country"/>
+            <label>Country</label>
+        </div>
+        <!-- Notes -->
+        <div class="span0">
+            <m:textarea binding="notes" rows="5" placeholder="Notes"/>
+            <m:message message-for="notes"/>
+            <label>Notes</label>
+        </div>
+
+        <!-- Actions -->
+        <div class="col2">
+            <div class="span1">
+                <m:button action="save" class="btn btn-primary">
+                    Save Contact
+                </m:button>
+            </div>
+            <div class="span1">
+                <m:button action="cancel" class="btn">
+                    Cancel
+                </m:button>
+            </div>
+        </div>
+
+    </m:form>
+
+    <div class="info-box" style="margin-top: 2rem;">
+        <h4>✅ Form Elements Demonstrated</h4>
+        <ul>
+            <li>Text Input, Email Input, Tel Input</li>
+            <li>Select Dropdowns (Type, Status, Country)</li>
+            <li>Checkboxes (Tags - multiple selection)</li>
+            <li>Textarea (Notes)</li>
+            <li>Required Field Validation</li>
+            <li>Fieldset Grouping</li>
+        </ul>
+    </div>
+
+    <style>
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-group > div {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .info-box h4 {
+            margin-top: 0;
+        }
+
+        .info-box ul {
+            margin-bottom: 0;
+        }
+    </style>
+</m:template>

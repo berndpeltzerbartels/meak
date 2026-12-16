@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Navigation Matrix</title>
+</head>
+<body>
+<h1>Navigation Matrix</h1>
+<div id="page-section">${section}</div>
+<div id="page-mode">${mode}</div>
+<div id="page-refresh-count">${pageRefreshCount}</div>
+
+<button m:action="pageClass" id="page-class">Page class</button>
+<button m:action="pageResponse" id="page-response">Page response</button>
+<button m:action="pageString" id="page-string">Page string</button>
+<button m:action="pageVoid" id="page-void">Page void</button>
+<button m:action="pageFrontletClass" m:target-container="main" id="page-frontlet-class">Page frontlet class</button>
+<button m:action="pageFrontletResponse" m:target-container="main" id="page-frontlet-response">Page frontlet response</button>
+<button m:action="pageFrontletUrlResponse" m:target-container="main" id="page-frontlet-url-response">Page frontlet URL response</button>
+
+<main m:frontlet-container="main" m:default-frontlet="NavigationMatrixFrontletOne">
+    <m:parameter name="message" value="initial"/>
+</main>
+<aside m:frontlet-container="side" m:default-frontlet="NavigationMatrixSideInitialFrontlet"></aside>
+</body>
+</html>

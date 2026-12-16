@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>List of links</title>
+</head>
+<body>
+<div m:repeat="link:links">
+    <a m:page="/${link.href}" id="link_${linkIndex}">${link.title}</a>
+</div>
+
+</body>
+</html>

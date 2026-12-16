@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="de">
+<head>
+    <title>Textarea Test</title>
+</head>
+<body>
+<m:form binding="formData" id="form">
+    <textarea m:binding="text" id="theTextarea"></textarea>
+    <span m:message-for="text" id="fieldMessage"></span>
+    <button m:action="submit" id="submitButton">Submit</button>
+    <div>
+        <m:global-messages/>
+    </div>
+</m:form>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>Checkbox List Test</title>
+</head>
+<body>
+<m:form binding="form" id="form">
+    <div m:foreach="item:items">
+        <input type="checkbox" m:binding="values" value="${item.id}" id="checkbox-${item.id}"/>
+        <label for="checkbox-${item.id}">${item.label}</label>
+    </div>
+    <button m:action="submit" id="submitButton">Submit</button>
+</m:form>
+</body>
+</html>

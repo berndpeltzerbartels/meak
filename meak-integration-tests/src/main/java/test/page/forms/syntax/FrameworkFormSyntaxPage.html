@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Framework Form Syntax</title>
+</head>
+<body>
+<m:form binding="form" id="form">
+    <m:input type="text" binding="name" id="name"/>
+    <m:textarea binding="description" id="description"></m:textarea>
+    <m:select binding="categoryId" id="category">
+        <option m:repeat="category:categories" value="${category.id}">${category.label}</option>
+    </m:select>
+    <m:checkbox binding="active" id="active"/>
+    <m:checkbox binding="choices" value="alpha" id="choice-alpha"/>
+    <m:checkbox binding="choices" value="beta" id="choice-beta"/>
+    <m:radio binding="status" value="DRAFT" name="status" id="draft"/>
+    <m:radio binding="status" value="PUBLISHED" name="status" id="published"/>
+    <m:submit action="save" id="save">
+        Save
+        <m:parameter name="submitMode" value="framework-submit"/>
+    </m:submit>
+</m:form>
+</body>
+</html>

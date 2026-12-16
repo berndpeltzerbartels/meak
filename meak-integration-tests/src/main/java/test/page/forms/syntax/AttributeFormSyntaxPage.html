@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Attribute Form Syntax</title>
+</head>
+<body>
+<form m:binding="form" id="form">
+    <input type="text" m:binding="name" id="name"/>
+    <textarea m:binding="description" id="description"></textarea>
+    <select m:binding="categoryId" id="category">
+        <option m:repeat="category:categories" value="${category.id}">${category.label}</option>
+    </select>
+    <input type="checkbox" m:binding="active" id="active"/>
+    <input type="checkbox" m:binding="choices" value="alpha" id="choice-alpha"/>
+    <input type="checkbox" m:binding="choices" value="beta" id="choice-beta"/>
+    <input type="radio" m:binding="status" value="DRAFT" name="status" id="draft"/>
+    <input type="radio" m:binding="status" value="PUBLISHED" name="status" id="published"/>
+    <button m:action="save" id="save">
+        Save
+        <m:parameter name="submitMode" value="attribute-submit"/>
+    </button>
+</form>
+</body>
+</html>

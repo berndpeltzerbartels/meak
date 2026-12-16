@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="de">
+<head>
+    <title>Complex form flow</title>
+</head>
+<body>
+<form m:binding="product">
+    <input type="hidden" m:binding="id" id="id"/>
+
+    <label for="name">Name</label>
+    <input type="text" m:binding="name" id="name"/>
+    <span m:message-for="name" id="name-message"></span>
+
+    <label for="stock">Stock</label>
+    <input type="text" m:binding="stock" id="stock"/>
+    <span m:message-for="stock" id="stock-message"></span>
+
+    <button m:action="save" id="save">Save</button>
+    <m:global-messages/>
+</form>
+
+<div id="loaded-context">${loadedContext}</div>
+<div id="saved-context">${savedContext}</div>
+</body>
+</html>

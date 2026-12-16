@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="us-en" xml:lang="us-en">
+<head>
+    <title>ActionAndModel</title>
+</head>
+<body>
+<m:form binding="formData" id="form">
+
+    <select m:binding="selectedValue" id="selectBox">
+        <option value="${option.value}" m:repeat="option:options">${option.label}</option>
+    </select>
+
+    <button m:action="submit" id="submitButton">Submit</button>
+</m:form>
+</body>
+</html>

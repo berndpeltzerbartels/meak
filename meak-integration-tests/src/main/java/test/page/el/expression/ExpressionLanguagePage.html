@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>ExpressionLanguagePage</title>
+</head>
+<body>
+<div id="computed-key-text">${lookup[prefix + '_item'].label}</div>
+<div id="computed-key-attribute" data-label="${lookup[prefix + '_item'].label}">attribute</div>
+<img id="deferred-src" m:src="/assets/${lookup[prefix + '_item'].id}.png" alt="deferred source"/>
+<div id="custom-function">${surround('[', lookup[prefix + '_item'].label, ']')}</div>
+<div id="comparison-condition" m:if="items[1] == 'beta' && notEmpty(lookup[prefix + '_item'].label)">comparison</div>
+<div id="attribute-if-expression" m:if="${enabled}">attribute-if-expression</div>
+<m:if condition="enabled ? true : false"><span id="tag-if-result">tag-if</span></m:if>
+<m:if condition="${enabled}"><span id="tag-if-expression-result">tag-if-expression</span></m:if>
+<div id="default-value">${defaultValue(emptyValue, 'fallback')}</div>
+<div id="joined-items">${join(items, ', ')}</div>
+<ul id="tag-foreach">
+    <m:foreach var="product" array="products">
+        <li data-id="${product.id}">${product.label}</li>
+    </m:foreach>
+</ul>
+<ul id="tag-foreach-expression-array">
+    <m:foreach var="product" array="${products}">
+        <li data-id="${product.id}">${productIndex}:${product.label}</li>
+    </m:foreach>
+</ul>
+<ul id="attribute-foreach">
+    <li m:foreach="item:items">${item}</li>
+</ul>
+<ul id="repeat-items">
+    <li m:repeat="product:products" data-id="${product.id}">${productIndex}:${product.label}</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>EL role visibility</title>
+</head>
+<body>
+<div id="admin-action" m:if="isUserInRole('ADMIN')">Admin</div>
+<div id="support-or-admin-action" m:if="isUserInRoles('SUPPORT', 'ADMIN')">Support or admin</div>
+<div id="array-role-action" m:if="isUserInRoles(visibleRoles)">Visible by array</div>
+<div id="user-action" m:if="isUserInRole('USER')">User</div>
+</body>
+</html>

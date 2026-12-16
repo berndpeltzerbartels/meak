@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Same frontlet response</title>
+</head>
+<body>
+<div id="query">
+    <m:frontlet-container container-id="query" default-frontlet="${queryDefaultFrontlet}"/>
+</div>
+<div id="tag">
+<m:frontlet-container container-id="tag" default-frontlet="${tagDefaultFrontlet}">
+    <m:parameter name="pipelineId" value="1"/>
+    <m:parameter name="stepId" value="1"/>
+</m:frontlet-container>
+</div>
+</body>
+</html>

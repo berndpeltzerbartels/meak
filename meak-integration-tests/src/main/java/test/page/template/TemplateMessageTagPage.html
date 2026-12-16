@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>Template Message Tag</title>
+</head>
+<body>
+<m:form binding="formData" id="form">
+    <m:input binding="name" id="name"/>
+    <m:message message-for="name" id="name-message"/>
+    <button m:action="save" id="save">Save</button>
+</m:form>
+</body>
+</html>

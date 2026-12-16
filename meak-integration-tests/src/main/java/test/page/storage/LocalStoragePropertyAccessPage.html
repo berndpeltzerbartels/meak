@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>LocalStorage Property Access Test</title>
+</head>
+<body>
+    <h1>LocalStorage Property Access Test</h1>
+    
+    <div id="darkModeDisplay" m:if="localStorage.darkMode == 'true'">
+        Dark mode is active
+    </div>
+    
+    <div id="themeDisplay">
+        Theme: ${localStorage.theme}
+    </div>
+    
+    <div id="userNameDisplay" m:if="localStorage.user.name">
+        User: ${localStorage.user.name}
+    </div>
+    
+    <div id="userAgeDisplay" m:if="localStorage.user.age > 0">
+        Age: ${localStorage.user.age}
+    </div>
+</body>
+</html>

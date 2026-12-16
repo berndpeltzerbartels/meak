@@ -1,0 +1,763 @@
+# Forms and Validation
+
+[Documentation map](../../README.md)
+
+XIS binds form data to Java objects with `@FormData`. Actions receive typed form objects instead of manually parsing
+request parameters.
+
+## Basic Form Binding
+
+```java
+package example.users;
+
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Page;
+
+@Page("/users/new.html")
+class NewUserPage {
+
+    @FormData("user")
+    UserForm user() {
+        return new UserForm("", "");
+    }
+
+    @Action
+    Class<?> saveUser(@FormData("user") UserForm user) {
+        userService.save(user);
+        return UserListPage.class;
+    }
+
+    record UserForm(String firstName, String email) {
+    }
+}
+```
+
+```html
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>New User</title>
+</head>
+<body>
+    <form m:binding="user">
+        <label>
+            First name
+            <input type="text" m:binding="firstName"/>
+        </label>
+
+        <label>
+            Email
+            <input type="email" m:binding="email"/>
+        </label>
+
+        <button type="submit" m:action="saveUser">Save</button>
+    </form>
+</body>
+</html>
+```
+
+The form binding name and `@FormData` name must match.
+
+`@FormData` methods can use the same lifecycle `load` attribute as `@ModelData`. This only affects methods that
+initialize a form, not action parameters that receive submitted form data. `@FormData` on a parameter is only valid on
+an `@Action` method, because submitted form values exist only while that action is processed. A `@FormData` method must
+return a form object; returning `null` is rejected.
+
+```java
+@FormData(value = "user", load = ModelDataLoad.INITIAL)
+UserForm emptyUser() {
+    return new UserForm("", "");
+}
+
+@FormData(value = "user", load = ModelDataLoad.AFTER_ACTION)
+UserForm userAfterSave() {
+    return new UserForm("Saved", "");
+}
+```
+
+An action may return form data directly when the action is meant to select or replace the currently edited object.
+`@Action` acts as a lifecycle filter here: the method is not a form initializer and is not called by the normal form
+model request. It runs only when the matching action is triggered, and then its return value becomes the form data for
+the next render.
+
+```java
+@Action
+@FormData("user")
+UserForm selectUser(@ActionParameter("userId") long userId) {
+    return UserForm.from(userService.findById(userId));
+}
+```
+
+## Multiple Submit Actions
+
+One form can have multiple actions.
+
+```java
+@Action("saveDraft")
+void saveDraft(@FormData("document") DocumentForm document,
+               @ActionParameter("mode") String mode) {
+    documentService.saveDraft(document);
+}
+
+@Action("publish")
+Class<?> publish(@FormData("document") DocumentForm document,
+                 @ActionParameter("mode") String mode) {
+    documentService.publish(document);
+    return PublishedDocumentsPage.class;
+}
+```
+
+```html
+<form m:binding="document">
+    <input type="text" m:binding="title"/>
+    <textarea m:binding="content"></textarea>
+
+    <button type="submit" m:action="saveDraft">
+        <m:parameter name="mode" value="draft"/>
+        Save draft
+    </button>
+    <button type="submit" m:action="publish">
+        <m:parameter name="mode" value="publish"/>
+        Publish
+    </button>
+</form>
+```
+
+Element syntax:
+
+```html
+<m:form binding="document">
+    <m:input type="text" binding="title"/>
+    <m:textarea binding="content"/>
+
+    <m:submit action="saveDraft">
+        <m:parameter name="mode" value="draft"/>
+        Save draft
+    </m:submit>
+    <m:submit action="publish">
+        <m:parameter name="mode" value="publish"/>
+        Publish
+    </m:submit>
+</m:form>
+```
+
+Form submit actions support the same child `<m:parameter>` syntax as action links and action buttons. The submitted
+form object is read with `@FormData`; submitter-specific values are read with `@ActionParameter`.
+
+## Nested Objects and Lists
+
+Use dot notation for nested objects:
+
+```html
+<input type="text" m:binding="customer.name"/>
+<input type="email" m:binding="customer.email"/>
+<input type="text" m:binding="shippingAddress.street"/>
+```
+
+Use indexed notation for lists:
+
+```html
+<div m:foreach="item:${cart.items}">
+    <input type="hidden" m:binding="items[${itemIndex}].productId"/>
+    <input type="number" m:binding="items[${itemIndex}].quantity"/>
+</div>
+```
+
+Use repeated bindings when several controls should contribute values to the same Java property. This is common for
+checkbox groups:
+
+```java
+class ProductForm {
+    private List<String> tags;
+
+    List<String> getTags() {
+        return tags;
+    }
+
+    void setTags(List<String> tags) {
+        this.tags = tags;
+    }
+}
+```
+
+```html
+<form m:binding="product">
+    <input type="checkbox" m:binding="tags" value="new"/>
+    <input type="checkbox" m:binding="tags" value="sale"/>
+    <input type="checkbox" m:binding="tags" value="archived"/>
+
+    <button type="submit" m:action="save">Save</button>
+</form>
+```
+
+Element syntax:
+
+```html
+<m:form binding="product">
+    <m:checkbox binding="tags" value="new"/>
+    <m:checkbox binding="tags" value="sale"/>
+    <m:checkbox binding="tags" value="archived"/>
+
+    <m:submit action="save">Save</m:submit>
+</m:form>
+```
+
+If the user selects `new` and `sale`, the action receives both values in `ProductForm.tags`.
+
+## File Uploads
+
+Use a normal file input in the form and mark the matching form field with `@Upload`. XIS switches the submitted request
+to `multipart/form-data`, binds the uploaded file to the form object, and runs upload size checks before the action
+method is called.
+
+```java
+package example.documents;
+
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Page;
+import dev.meak.Upload;
+import dev.meak.UploadedFile;
+
+@Page("/documents/new.html")
+class NewDocumentPage {
+
+    @FormData("document")
+    DocumentForm document() {
+        return new DocumentForm();
+    }
+
+    @Action
+    void save(@FormData("document") DocumentForm document) {
+        documentService.store(document.title, document.attachment);
+    }
+
+    static class DocumentForm {
+        public String title;
+
+        @Upload(maxSize = 5 * 1024 * 1024)
+        public UploadedFile attachment;
+    }
+}
+```
+
+```html
+<form m:binding="document">
+    <input type="text" m:binding="title"/>
+    <input type="file" m:binding="attachment"/>
+    <span m:message-for="attachment"></span>
+    <button type="submit" m:action="save">Save</button>
+</form>
+```
+
+Element syntax:
+
+```html
+<m:form binding="document">
+    <m:input type="text" binding="title"/>
+    <m:input type="file" binding="attachment"/>
+    <m:message message-for="attachment"/>
+    <m:submit action="save">Save</m:submit>
+</m:form>
+```
+
+`@Upload` supports `UploadedFile`, `List<UploadedFile>`, `byte[]`, and `String`. `String` uploads are decoded as UTF-8.
+Use `List<UploadedFile>` when the input allows several selected files.
+
+Upload limits deliberately have two layers:
+
+- `UploadConfiguration.getMaxRequestSize()` is the early HTTP limit for the complete multipart request. It protects the
+  runtime before controller validation starts. When this limit is exceeded, the request can be rejected with HTTP 413.
+- `UploadConfiguration.getMaxFileSize()` is the default validation limit for one uploaded file.
+- `@Upload(maxSize = ...)` overrides the per-file validation limit for one field or controller parameter.
+
+For user-friendly validation messages, configure the request limit high enough for the largest form submission that
+should still reach validation. Keep it finite: it is still the transport-level protection against oversized requests.
+
+```java
+import dev.meak.UploadConfiguration;
+import dev.meak.context.Component;
+
+@Component
+class DocumentUploadConfiguration implements UploadConfiguration {
+
+    @Override
+    public long getMaxFileSize() {
+        return 2 * 1024 * 1024;
+    }
+
+    @Override
+    public long getMaxRequestSize() {
+        return 20 * 1024 * 1024;
+    }
+}
+```
+
+## Type Conversion
+
+XIS deserializes submitted form values into the Java types used by the `@FormData` object. Empty strings are treated as
+missing values; with `@Mandatory`, that becomes a validation error.
+
+Numbers are parsed in two steps. XIS first accepts the canonical Java/JSON representation, then falls back to the
+request locale. That means a German user can enter `1.234,56` for `BigDecimal`, `Double`, or `Float`, while `1234.56`
+still works as a canonical value. Integer types also accept locale grouping, such as `1.234` in German or `1,234` in
+English, but reject fractional values like `1,5`.
+
+```java
+record ProductForm(String name,
+        BigDecimal price,
+        Integer stock) {
+}
+```
+
+```html
+<form m:binding="product">
+    <input type="text" m:binding="name"/>
+    <input type="text" m:binding="price"/>
+    <input type="text" m:binding="stock"/>
+    <button type="submit" m:action="save">Save</button>
+</form>
+```
+
+Element syntax:
+
+```html
+<m:form binding="product">
+    <m:input type="text" binding="name"/>
+    <m:input type="text" binding="price"/>
+    <m:input type="text" binding="stock"/>
+    <m:submit action="save">Save</m:submit>
+</m:form>
+```
+
+Use a formatter when the displayed string is application-specific, for example money with a currency symbol,
+percentages, coordinates, or a date format that differs from the built-in conversion.
+
+```java
+import dev.meak.Formatter;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.NumberFormat;
+import java.text.ParsePosition;
+import java.time.ZoneId;
+import java.util.Locale;
+
+class MoneyFormatter implements Formatter<BigDecimal> {
+
+    @Override
+    public String format(BigDecimal value, Locale locale, ZoneId zoneId) {
+        return NumberFormat.getCurrencyInstance(locale).format(value);
+    }
+
+    @Override
+    public BigDecimal parse(String text, Locale locale, ZoneId zoneId) {
+        var format = NumberFormat.getCurrencyInstance(locale);
+        if (format instanceof DecimalFormat decimalFormat) {
+            decimalFormat.setParseBigDecimal(true);
+        }
+        var position = new ParsePosition(0);
+        var number = format.parse(text, position);
+        if (number == null || position.getIndex() != text.length()) {
+            throw new IllegalArgumentException("Invalid money value");
+        }
+        if (number instanceof BigDecimal bigDecimal) {
+            return bigDecimal;
+        }
+        return BigDecimal.valueOf(number.doubleValue());
+    }
+}
+```
+
+```java
+import dev.meak.UseFormatter;
+
+record ProductForm(@UseFormatter(MoneyFormatter.class) BigDecimal price) {
+}
+```
+
+## Validation
+
+XIS validates submitted form data before the action method executes. If validation fails, the action is not called and
+validation messages are available to the template.
+
+Form DTOs can be Java classes or records. On records, put validation annotations directly on the record components; XIS
+reads those component annotations during deserialization and validation.
+
+```java
+package example.users;
+
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Page;
+import dev.meak.validation.EMail;
+import dev.meak.validation.LabelKey;
+import dev.meak.validation.Mandatory;
+import dev.meak.validation.MinLength;
+
+@Page("/register.html")
+class RegisterPage {
+
+    @FormData("user")
+    UserForm user() {
+        return new UserForm("", "");
+    }
+
+    @Action
+    void register(@FormData("user") UserForm user) {
+        userService.register(user);
+    }
+
+    record UserForm(@Mandatory
+            @LabelKey("user.email")
+            @EMail
+            String email,
+
+            @Mandatory
+            @LabelKey("user.password")
+            @MinLength(8)
+            String password) {
+    }
+}
+```
+
+```html
+<form m:binding="user">
+    <m:global-messages/>
+
+    <label>
+        Email
+        <input type="email" m:binding="email"/>
+    </label>
+    <div m:message-for="email"></div>
+
+    <label>
+        Password
+        <input type="password" m:binding="password"/>
+    </label>
+    <div m:message-for="password"></div>
+
+    <button type="submit" m:action="register">Register</button>
+</form>
+```
+
+Common annotations:
+
+| Annotation | Purpose |
+| --- | --- |
+| `@Mandatory` | Value must not be null, empty, or blank. |
+| `@EMail` | String must be an email address. |
+| `@MinLength` | String, collection, array, or map must have a minimum length or size. |
+| `@RegExpr` | String must match a regular expression. |
+| `@LabelKey` | Supplies a context-specific label for validation messages. |
+
+Field messages are shown with `m:message-for`. Global validation messages are shown with
+`<m:global-messages/>`.
+
+Validation annotations can live on a single field or on the form object itself. Field validation is for one value, such
+as `email` or `password`. Object validation is for rules that need the complete form, such as "end date must be after
+start date" or "discount must not exceed subtotal".
+
+```html
+<form m:binding="user">
+    <div m:message-for="email"></div>
+    <m:global-messages/>
+</form>
+```
+
+`<m:global-messages/>` belongs to the form validation result. Use it for validation messages that are not attached to
+one field, for example a cross-field rule or a custom validator that reports a form-level problem. It is not the general
+application error area.
+
+When global messages exist, XIS renders this structure inside the `<m:global-messages/>` element:
+
+```html
+<ul class="error">
+    <li class="error">Message text</li>
+</ul>
+```
+
+Style the wrapper element, the generated list, or the shared `error` class in your CSS:
+
+```css
+.error {
+    color: #b00020;
+}
+
+m\:global-messages ul.error {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+```
+
+Element syntax for field messages:
+
+```html
+<m:message message-for="email"/>
+<m:global-messages/>
+```
+
+The same field message can be written as an attribute or as a XIS element. These two snippets are equivalent:
+
+```html
+<div m:message-for="email"></div>
+```
+
+```html
+<m:message message-for="email"/>
+```
+
+Fields, labels, and wrappers can also get visual error state directly. Use `m:error-class` when XIS should add a CSS
+class while a validation message exists for the bound field:
+
+```html
+<input id="email" m:binding="email" m:error-class="error"/>
+<label for="email" m:binding="email" m:error-class="error">Email</label>
+```
+
+If the element is not a form control and should only point at a field, use `m:error-binding`. This is useful for labels
+or layout wrappers:
+
+```html
+<label for="email"
+       m:error-binding="email"
+       m:error-style="color: red; font-weight: bold">
+    Email
+</label>
+```
+
+`m:error-style` applies inline CSS for the error state. Prefer `m:error-class` for reusable application styling;
+`m:error-style` is mainly useful for small prototypes or generated markup.
+
+General server errors are handled separately by the browser-side message handler. If a page contains an element with
+`id="system-messages"`, XIS can render server errors there. Validation messages may also be copied into that general
+message area, but form templates should still use `m:message-for` and `<m:global-messages/>` when the user needs to
+see the errors next to the form.
+
+Validation messages are resolved from message property files on the classpath. Application files override the XIS
+defaults. The same resolved bundle is also available in templates as `messages`, so ordinary UI text can use
+`${messages.title}` or `${messages['customer.form.title']}`.
+
+```properties
+# messages.properties
+validation.email=Please enter a valid email address
+validation.mandatory=${label} is required
+validation.sku=SKU must look like ABC-1234
+
+user.email=Email
+user.password=Password
+```
+
+Locale-specific files use the Java language suffix, for example `messages_de.properties`, `messages_fr.properties`,
+`messages_es.properties`, or `messages_pl.properties`. XIS ships default messages for English, German, French, Spanish,
+and Polish.
+
+For a request locale such as Polish, messages are resolved in this order:
+
+1. `messages_pl.properties`
+2. `default-messages_pl.properties`
+3. `messages.properties`
+4. `default-messages.properties`
+
+The first matching key wins. Application files are the normal place for user-facing text. Default files are framework
+fallbacks. Message templates can use `${label}` and validator-specific parameters such as `${minLength}`.
+
+`@LabelKey` lets one validation annotation produce context-specific messages. Without it, a reusable validator such as
+`@NotNegative` would need different annotations or different message keys for "total price", "VAT", or "current spring
+discount". With `@LabelKey`, the validator stays generic and only the label changes.
+
+```java
+record OrderForm(@NotNegative
+        @LabelKey("order.total")
+        BigDecimal total,
+
+        @NotNegative
+        @LabelKey("order.vat")
+        BigDecimal vat,
+
+        @NotNegative
+        @LabelKey("order.springDiscount")
+        BigDecimal springDiscount) {
+}
+```
+
+```properties
+validation.notNegative=${label} must not be negative
+validation.notNegative.global=Please check ${label}
+
+order.total=total price
+order.vat=VAT
+order.springDiscount=current spring discount
+```
+
+If `vat` is invalid, `${label}` resolves to `VAT`. If no `@LabelKey` is present, XIS uses the Java field, parameter, or
+record component name as the label key.
+
+## Custom Validators
+
+Create a custom annotation with `@Validate`. Use a field annotation when the validator only needs one value.
+
+```java
+package example.validation;
+
+import dev.meak.validation.Validate;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.Target;
+
+import static java.lang.annotation.ElementType.FIELD;
+import static java.lang.annotation.ElementType.PARAMETER;
+import static java.lang.annotation.ElementType.RECORD_COMPONENT;
+import static java.lang.annotation.RetentionPolicy.RUNTIME;
+
+@Retention(RUNTIME)
+@Target({FIELD, PARAMETER, RECORD_COMPONENT})
+@Validate(validatorClass = SkuValidator.class, messageKey = "validation.sku")
+@interface Sku {
+}
+```
+
+```java
+package example.validation;
+
+import dev.meak.UserContext;
+import dev.meak.validation.Validator;
+import dev.meak.validation.ValidatorException;
+import dev.meak.context.Component;
+
+import java.lang.reflect.AnnotatedElement;
+
+@Component
+class SkuValidator implements Validator<String> {
+
+    private final ProductCatalog catalog;
+
+    SkuValidator(ProductCatalog catalog) {
+        this.catalog = catalog;
+    }
+
+    @Override
+    public void validate(String value, AnnotatedElement target, UserContext userContext) throws ValidatorException {
+        if (value == null || !value.matches("[A-Z]{3}-[0-9]{4}")) {
+            throw new ValidatorException();
+        }
+        if (!catalog.exists(value)) {
+            throw new ValidatorException();
+        }
+    }
+}
+```
+
+Custom validation is annotation-based: the form field, record component, or parameter receives your annotation, and the
+annotation points to the validator through `@Validate`. Validators can be normal XIS components, so constructor-injected
+services or repositories are available for checks that need application state, such as a database lookup.
+
+```java
+record ProductForm(@Sku String sku) {
+}
+```
+
+For cross-field rules, put the validation annotation on the form class or record. The validator receives the complete
+object.
+
+```java
+package example.validation;
+
+import dev.meak.validation.Validate;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.Target;
+
+import static java.lang.annotation.ElementType.TYPE;
+import static java.lang.annotation.RetentionPolicy.RUNTIME;
+
+@Retention(RUNTIME)
+@Target(TYPE)
+@Validate(
+        validatorClass = DiscountValidator.class,
+        messageKey = "validation.discount",
+        globalMessageKey = "validation.discount.global"
+)
+@interface ValidDiscount {
+}
+```
+
+```java
+package example.orders;
+
+import example.validation.ValidDiscount;
+
+@ValidDiscount
+record DiscountForm(int subtotal, int discount) {
+}
+```
+
+```java
+package example.validation;
+
+import example.orders.DiscountForm;
+import dev.meak.UserContext;
+import dev.meak.validation.Validator;
+import dev.meak.validation.ValidatorException;
+
+import java.lang.reflect.AnnotatedElement;
+
+class DiscountValidator implements Validator<DiscountForm> {
+
+    @Override
+    public void validate(DiscountForm form, AnnotatedElement target, UserContext userContext)
+            throws ValidatorException {
+        if (form.discount() > form.subtotal()) {
+            throw new ValidatorException();
+        }
+    }
+}
+```
+
+Object validation usually belongs in `<m:global-messages/>`, because the problem is attached to the submitted form as a
+whole rather than to one input field. You can still provide both a field message key and a global message key; the global
+message is the one users normally see for cross-field rules.
+
+## Action Validation Failures
+
+Most validation should happen before the action method runs: use `@Mandatory`, built-in validation annotations, or custom
+annotations based on `@Validate`. There are cases where the rule belongs to the action itself, for example when a delete
+action is only allowed while related data is still empty. Creating a special validation annotation just for that action
+would add a lot of ceremony and would hide the rule in the wrong place.
+
+For this special case, throw `ValidationFailedException` from an `@Action` method or from a service called by that
+action. XIS catches it during action processing and returns normal validation messages. The same exception thrown while
+loading model data is treated as an application error, because model data loading should not be a user-correctable
+validation flow.
+
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.validation.ValidationFailedException;
+
+class ProjectActions {
+
+    private final ProjectService projects;
+
+    @Action
+    void deleteProject(@ActionParameter("projectId") long projectId) {
+        if (!projects.pipelineIsEmpty(projectId)) {
+            throw new ValidationFailedException("project.delete.pipelineNotEmpty");
+        }
+        projects.delete(projectId);
+    }
+}
+```
+
+The exception can add global messages, field messages, or both. Message keys are resolved with the same message resolver
+used by normal validation.
+
+```java
+throw new ValidationFailedException("project.delete.pipelineNotEmpty")
+        .addFieldMessage("/project/name", "project.name.notDeletable");
+```
+
+Use this exception sparingly. It is a bridge for action-specific business validation, not a replacement for ordinary form
+validation annotations.

@@ -1,0 +1,10 @@
+<m:template xmlns:m="https://meak.dev/xsd">
+    <div>
+        <p>Counter in Frontlet: <span id="counter-value-frontlet" m:storage-binding="sessionStorage">${defaultValue(sessionStorage.counter.value, '0')}</span>
+        </p>
+        <form m:binding="formData">
+            <input type="text" m:binding="incrementValue" id="increment-input"/>
+            <button m:action="increment-form" type="submit" id="increment-form-button">Add Value</button>
+        </form>
+    </div>
+</m:template>

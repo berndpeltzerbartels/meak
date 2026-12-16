@@ -1,0 +1,18 @@
+{
+    // Verwendet IntelliSense zum Ermitteln möglicher Attribute.
+    // Zeigen Sie auf vorhandene Attribute, um die zugehörigen Beschreibungen anzuzeigen.
+    // Weitere Informationen finden Sie unter https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "graalvm",
+            "request": "attach",
+            "name": "Attach to Remote",
+            "protocol": "debugAdapter",
+            "address": "127.0.0.1",
+            "port": 4242,
+            "localRoot": "",
+            "remoteRoot": "/Users/bernd/workspaces/xis-remote/meak-javascript/src/main/resources"
+        }
+    ]
+}

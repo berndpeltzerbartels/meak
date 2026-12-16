@@ -1,0 +1,16 @@
+<m:template xmlns:m="https://meak.dev/xsd">
+    <section id="frontlet-one">
+        <div id="frontlet-section">${frontletSection}</div>
+        <div id="frontlet-mode">${frontletMode}</div>
+        <div id="frontlet-message">${frontletMessage}</div>
+        <div id="frontlet-refresh-count">${frontletRefreshCount}</div>
+
+        <button m:action="frontletPageClass" id="frontlet-page-class">Frontlet page class</button>
+        <button m:action="frontletPageResponse" id="frontlet-page-response">Frontlet page response</button>
+        <button m:action="frontletClass" id="frontlet-class">Frontlet class</button>
+        <button m:action="frontletResponse" id="frontlet-response">Frontlet response</button>
+        <button m:action="frontletUrlResponse" id="frontlet-url-response">Frontlet URL response</button>
+        <button m:action="changeSideContainer" m:target-container="side" id="frontlet-side-container">Frontlet side container</button>
+        <button m:action="frontletVoid" id="frontlet-void">Frontlet void</button>
+    </section>
+</m:template>

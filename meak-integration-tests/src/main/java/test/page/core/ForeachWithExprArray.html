@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head>
+    <title>ForeachTag</title>
+</head>
+<body>
+
+<div id="list1">
+    <m:foreach var="item" array="${arrayName1}">
+        <div class="item1">${item}</div>
+    </m:foreach>
+</div>
+
+<div id="list2">
+    <div class="item2" m:repeat="item:${arrayName2}">${item}</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<m:template xmlns:m="https://meak.dev/xsd">
+    <div>
+        <p>Counter in Frontlet: <span id="counter-value-frontlet" m:storage-binding="sessionStorage">${defaultValue(sessionStorage.counter.value, '0')}</span>
+        </p>
+        <a m:action="increment-from-frontlet" id="increment-button" href="#">Increment from Frontlet</a>
+    </div>
+</m:template>

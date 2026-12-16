@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:m="https://meak.dev/xsd">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Title</title>
+</head>
+<body>
+<form m:binding="test-object">
+    <div>
+        <input m:binding="integerFieldMandatory" id="integerFieldMandatory" m:error-class="error"/>
+        <label for="integerFieldMandatory" m:binding="integerFieldMandatory"
+               m:error-class="error">Integer-Field</label>
+        <label id="integerFieldMandatoryStyledLabel" for="integerFieldMandatory"
+               m:error-binding="integerFieldMandatory" m:error-style="color: red; font-weight: bold">Styled Integer-Field</label>
+        <div m:message-for="integerFieldMandatory"></div>
+    </div>
+    <div>
+        <input m:binding="integerField" id="integerField" m:error-class="error"/>
+        <label for="integerField" m:binding="integerField" m:error-class="error">Integer-Field</label>
+        <div m:message-for="integerField"></div>
+    </div>
+    <div>
+        <button id="save" m:action="save">Speichern</button>
+    </div>
+</form>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="de">
+<head>
+    <title>TextField Test</title>
+</head>
+<body>
+<m:form binding="formData" id="form">
+    <input type="text" m:binding="number" id="theTextField"/>
+    <span m:message-for="number" id="fieldMessage"/>
+    <button m:action="submit" id="submitButton">Submit</button>
+    <div>
+        <m:global-messages/>
+    </div>
+</m:form>
+
+</body>
+</html>

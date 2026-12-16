@@ -1,0 +1,320 @@
+package dev.meak.ddl;
+
+import java.util.List;
+
+public class AlterTable {
+    private final DDL ddl;
+    private final String tableName;
+
+    AlterTable(DDL ddl, String tableName) {
+        this.ddl = ddl;
+        this.tableName = DDL.validateIdentifier(tableName, "table name");
+    }
+
+    public String name() {
+        return tableName;
+    }
+
+    public AlterTable renameTo(String newTableName) {
+        ddl.renameTable(tableName, newTableName);
+        return this;
+    }
+
+    public ColumnAddition addColumn(String columnName) {
+        return new ColumnAddition(this, columnName);
+    }
+
+    public AlterTable addColumn(String columnName, ColumnType columnType) {
+        return addColumn(new Column(new Table(tableName, false), columnName).type(columnType));
+    }
+
+    AlterTable addColumn(Column column) {
+        ddl.addOperation(new AddColumnOperation(tableName, column));
+        return this;
+    }
+
+    public AlterTable renameColumn(String columnName, String newColumnName) {
+        ddl.addOperation(new RenameColumnOperation(tableName,
+                DDL.validateIdentifier(columnName, "column name"),
+                DDL.validateIdentifier(newColumnName, "new column name")));
+        return this;
+    }
+
+    public ColumnChange alterColumn(String columnName) {
+        return new ColumnChange(this, columnName);
+    }
+
+    public AlterTable dropColumn(String columnName) {
+        ddl.addOperation(new DropColumnOperation(tableName, DDL.validateIdentifier(columnName, "column name")));
+        return this;
+    }
+
+    public AlterTable dropPrimaryKey(String... columnNames) {
+        ddl.addOperation(new DropPrimaryKeyOperation(tableName, Table.constraintName(tableName, "pk", columnNames)));
+        return this;
+    }
+
+    public AlterTable dropUniqueConstraint(String... columnNames) {
+        ddl.addOperation(new DropUniqueConstraintOperation(tableName, Table.constraintName(tableName, "uq", columnNames)));
+        return this;
+    }
+
+    public AlterTable dropForeignKey(String referencedTableName, String... localColumnNames) {
+        String referenced = DDL.validateIdentifier(referencedTableName, "referenced table name");
+        ddl.addOperation(new DropForeignKeyOperation(tableName,
+                Table.constraintName(tableName, "fk_" + referenced, localColumnNames)));
+        return this;
+    }
+
+    public AlterTable dropIndex(String indexName) {
+        return dropIndex(indexName, false);
+    }
+
+    public AlterTable dropIndexIfExists(String indexName) {
+        return dropIndex(indexName, true);
+    }
+
+    private AlterTable dropIndex(String indexName, boolean ifExists) {
+        ddl.addOperation(new DropIndexOperation(tableName, DDL.validateIdentifier(indexName, "index name"), ifExists));
+        return this;
+    }
+
+    public static class ColumnAddition {
+        private final AlterTable table;
+        private final Column column;
+
+        private ColumnAddition(AlterTable table, String columnName) {
+            this.table = table;
+            this.column = new Column(new Table(table.tableName, false), columnName);
+        }
+
+        public AlterTable type(ColumnType columnType) {
+            column.type(columnType);
+            return apply();
+        }
+
+        public AlterTable bigint() {
+            column.bigint();
+            return apply();
+        }
+
+        public AlterTable integer() {
+            column.integer();
+            return apply();
+        }
+
+        public AlterTable varchar(int length) {
+            column.varchar(length);
+            return apply();
+        }
+
+        public AlterTable text() {
+            column.text();
+            return apply();
+        }
+
+        public AlterTable bool() {
+            column.bool();
+            return apply();
+        }
+
+        public AlterTable date() {
+            column.date();
+            return apply();
+        }
+
+        public AlterTable time() {
+            column.time();
+            return apply();
+        }
+
+        public AlterTable timestamp() {
+            column.timestamp();
+            return apply();
+        }
+
+        public AlterTable decimal() {
+            column.decimal();
+            return apply();
+        }
+
+        public AlterTable decimal(int precision, int scale) {
+            column.decimal(precision, scale);
+            return apply();
+        }
+
+        public ColumnAddition notNull() {
+            column.notNull();
+            return this;
+        }
+
+        public ColumnAddition nullable() {
+            column.nullable();
+            return this;
+        }
+
+        private AlterTable apply() {
+            table.addColumn(column);
+            return table;
+        }
+    }
+
+    public static class ColumnChange {
+        private final AlterTable table;
+        private final Column column;
+
+        private ColumnChange(AlterTable table, String columnName) {
+            this.table = table;
+            this.column = new Column(new Table(table.tableName, false), columnName);
+        }
+
+        public AlterTable type(ColumnType columnType) {
+            column.type(columnType);
+            return apply();
+        }
+
+        public AlterTable bigint() {
+            column.bigint();
+            return apply();
+        }
+
+        public AlterTable integer() {
+            column.integer();
+            return apply();
+        }
+
+        public AlterTable varchar(int length) {
+            column.varchar(length);
+            return apply();
+        }
+
+        public AlterTable text() {
+            column.text();
+            return apply();
+        }
+
+        public AlterTable bool() {
+            column.bool();
+            return apply();
+        }
+
+        public AlterTable date() {
+            column.date();
+            return apply();
+        }
+
+        public AlterTable time() {
+            column.time();
+            return apply();
+        }
+
+        public AlterTable timestamp() {
+            column.timestamp();
+            return apply();
+        }
+
+        public AlterTable decimal() {
+            column.decimal();
+            return apply();
+        }
+
+        public AlterTable decimal(int precision, int scale) {
+            column.decimal(precision, scale);
+            return apply();
+        }
+
+        private AlterTable apply() {
+            table.ddl.addOperation(new AlterColumnTypeOperation(table.tableName, column));
+            return table;
+        }
+    }
+
+    private record AddColumnOperation(String tableName, Column column) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                    + " add column " + column.definition(dialect, false));
+        }
+    }
+
+    private record RenameColumnOperation(String tableName, String columnName, String newColumnName) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                    + " rename column " + DDL.sqlIdentifier(dialect, columnName)
+                    + " to " + DDL.sqlIdentifier(dialect, newColumnName));
+        }
+    }
+
+    private record AlterColumnTypeOperation(String tableName, Column column) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            column.validate();
+            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                    + alterTypeSql(dialect, column));
+        }
+
+        private String alterTypeSql(SqlDialect dialect, Column column) {
+            String columnName = DDL.sqlIdentifier(dialect, column.name());
+            String type = column.typeSql(dialect);
+            return switch (dialect) {
+                case H2, POSTGRESQL -> " alter column " + columnName + " type " + type;
+                case MARIADB -> " modify column " + columnName + " " + type;
+            };
+        }
+    }
+
+    private record DropColumnOperation(String tableName, String columnName) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                    + " drop column " + DDL.sqlIdentifier(dialect, columnName));
+        }
+    }
+
+    private record DropUniqueConstraintOperation(String tableName, String constraintName) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return switch (dialect) {
+                case H2, POSTGRESQL -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                        + " drop constraint " + DDL.sqlIdentifier(dialect, constraintName));
+                case MARIADB -> List.of("drop index " + DDL.sqlIdentifier(dialect, constraintName)
+                        + " on " + DDL.sqlIdentifier(dialect, tableName));
+            };
+        }
+    }
+
+    private record DropForeignKeyOperation(String tableName, String constraintName) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return switch (dialect) {
+                case H2, POSTGRESQL -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                        + " drop constraint " + DDL.sqlIdentifier(dialect, constraintName));
+                case MARIADB -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                        + " drop foreign key " + DDL.sqlIdentifier(dialect, constraintName));
+            };
+        }
+    }
+
+    private record DropPrimaryKeyOperation(String tableName, String constraintName) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName) + switch (dialect) {
+                case H2, POSTGRESQL -> " drop constraint " + DDL.sqlIdentifier(dialect, constraintName);
+                case MARIADB -> " drop primary key";
+            });
+        }
+    }
+
+    private record DropIndexOperation(String tableName, String indexName, boolean ifExists) implements DDL.Operation {
+        @Override
+        public List<String> statements(SqlDialect dialect) {
+            return switch (dialect) {
+                case H2, POSTGRESQL -> List.of("drop index " + (ifExists ? "if exists " : "")
+                        + DDL.sqlIdentifier(dialect, indexName));
+                case MARIADB -> List.of("drop index " + DDL.sqlIdentifier(dialect, indexName)
+                        + " on " + DDL.sqlIdentifier(dialect, tableName));
+            };
+        }
+    }
+}

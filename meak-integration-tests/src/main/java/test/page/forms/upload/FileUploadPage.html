@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd" lang="en">
+<head>
+    <title>File Upload</title>
+</head>
+<body>
+<m:form binding="upload" id="upload-form">
+    <input type="text" m:binding="description" id="description"/>
+    <input type="file" m:binding="attachment" m:error-class="error" id="attachment"/>
+    <span m:message-for="attachment" id="attachment-message"></span>
+    <input type="file" m:binding="secondAttachment" id="secondAttachment"/>
+    <button m:action="save" id="save" type="submit">Save</button>
+</m:form>
+<div id="result">${result}</div>
+</body>
+</html>
