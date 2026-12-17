@@ -56,7 +56,7 @@ publishing {
 
                 scm {
                     connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
-                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak'
                     url = 'https://github.com/berndpeltzerbartels/meak'
                 }
             }

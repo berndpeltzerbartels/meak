@@ -9,7 +9,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Internal validation marker for the built-in XIS OpenID Connect provider login
+ * Internal validation marker for the built-in MEAK OpenID Connect provider login
  * form.
  */
 @Retention(RetentionPolicy.RUNTIME)

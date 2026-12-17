@@ -14,10 +14,10 @@ class SingletonWithCollectionTest {
     @Test
     void shouldInjectPreExistingSingletonIntoCollectionDependency() {
         // Reproduces the Spring collection-injection problem:
-        // 1. A pre-existing Spring bean implements an interface collected by XIS.
+        // 1. A pre-existing Spring bean implements an interface collected by MEAK.
         // 2. The bean is added to the singletons collection.
-        // 3. An XIS component depends on Collection<MySPI>.
-        // 4. Building the XIS context should still expose the pre-existing bean.
+        // 3. An MEAK component depends on Collection<MySPI>.
+        // 4. Building the MEAK context should still expose the pre-existing bean.
         
         MyImplementation preExistingBean = new MyImplementation("spring-bean");
         

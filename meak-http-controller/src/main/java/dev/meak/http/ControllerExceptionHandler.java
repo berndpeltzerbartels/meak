@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 /**
  * Handles exceptions thrown by plain HTTP controller methods.
  *
- * <p>Register an implementation as a XIS component when an application wants to
+ * <p>Register an implementation as a MEAK component when an application wants to
  * convert a specific exception type into an HTTP response body, status, or
  * headers.</p>
  *

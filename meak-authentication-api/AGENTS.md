@@ -10,8 +10,8 @@ End-user relevance:
 Working rules:
 - Keep local credential validation separate from account mapping.
 - Do not document `UserAccountService` as the password validator.
-- External provider profiles can be persisted or enriched here before XIS issues local tokens.
-- Roles returned by user accounts become local XIS roles; review authorization tests when changing this flow.
+- External provider profiles can be persisted or enriched here before MEAK issues local tokens.
+- Roles returned by user accounts become local MEAK roles; review authorization tests when changing this flow.
 
 Security notes:
 - Passwords should enter through `LocalCredentialService`, not `UserAccountService`.

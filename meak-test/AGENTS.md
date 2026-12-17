@@ -1,9 +1,9 @@
 # AGENTS
 
-This module provides the Java-side integration-test harness for XIS.
+This module provides the Java-side integration-test harness for MEAK.
 
 End-user relevance:
-- Potentially useful for end users writing XIS integration tests.
+- Potentially useful for end users writing MEAK integration tests.
 - It is not intended as a production runtime dependency.
 - The Gradle plugin currently adds it to `testImplementation`, which matches the intended usage.
 
@@ -15,7 +15,7 @@ Testing direction for push updates:
 Working rules:
 - When changing push-event tests, review `IntegrationTestContext`, `IntegrationTestScript`, `PushEventSimulator`, and JS test helpers together.
 - Avoid coupling tests to protocol-specific endpoints or transport-specific mocks.
-- Framework infrastructure should be available through the normal XIS test bootstrap; end users should not need to register XIS internals manually via `withSingleton(...)`.
+- Framework infrastructure should be available through the normal MEAK test bootstrap; end users should not need to register MEAK internals manually via `withSingleton(...)`.
 - Use `withSingleton(...)` for application classes, mocks, and deliberate test overrides, not to patch missing framework wiring.
 - When overriding a framework default in tests, prefer registering the replacement class so the container can apply normal `@DefaultComponent` replacement rules. Avoid injecting prebuilt framework instances such as `new TestRefreshEventPublisher()`.
 

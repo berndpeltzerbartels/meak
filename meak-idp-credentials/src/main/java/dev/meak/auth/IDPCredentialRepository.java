@@ -5,7 +5,7 @@ import dev.meak.ImportInstances;
 import java.util.Optional;
 
 /**
- * Stores hashed credentials for a XIS IDP server.
+ * Stores hashed credentials for a MEAK IDP server.
  * <p>
  * Implement this repository when an IDP application wants to use the default {@link IDPCredentialService} from
  * {@code meak-idp-credentials} but store hashes in its own persistence layer.

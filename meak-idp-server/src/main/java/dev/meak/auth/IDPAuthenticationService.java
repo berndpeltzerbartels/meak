@@ -7,7 +7,7 @@ import java.util.Collection;
 /**
  * Interface for Identity Provider (IDP) services that handle user authentication,
  * issue tokens, and manage user sessions.
- * This service is designed to use XIS for identity management and authentication.
+ * This service is designed to use MEAK for identity management and authentication.
  */
 @ImportInstances
 public interface IDPAuthenticationService {

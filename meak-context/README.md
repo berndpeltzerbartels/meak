@@ -1,8 +1,8 @@
-# XIS Context
+# MEAK Context
 
-`meak-context` is the lightweight dependency injection and bean container used by XIS.
+`meak-context` is the lightweight dependency injection and bean container used by MEAK.
 
-It provides the core application context model that is used directly by XIS modules and indirectly by runtimes such as `meak-boot`.
+It provides the core application context model that is used directly by MEAK modules and indirectly by runtimes such as `meak-boot`.
 
 ## Core Concepts
 
@@ -61,6 +61,6 @@ You usually do not use `meak-context` alone as an application runtime.
 Instead:
 
 - `meak-boot` uses it as the standalone runtime container
-- other XIS modules build on it for dependency injection and component replacement
+- other MEAK modules build on it for dependency injection and component replacement
 
 If you want to understand bean wiring, fallback components, or property injection semantics, `meak-context` is the right place to look.

@@ -32,7 +32,7 @@ class AopProxyFactory {
             return target;
         }
         var proxyInterfaces = new ArrayList<>(interfaces);
-        proxyInterfaces.add(XisProxy.class);
+        proxyInterfaces.add(MeakProxy.class);
         return Proxy.newProxyInstance(
                 beanClass.getClassLoader(),
                 proxyInterfaces.toArray(Class[]::new),
@@ -100,7 +100,7 @@ class AopProxyFactory {
         }
         if (interfaces.isEmpty()) {
             throw new AppContextException("Advice on " + beanClass.getName()
-                    + " needs at least one non-framework interface because XIS uses interface proxies");
+                    + " needs at least one non-framework interface because MEAK uses interface proxies");
         }
         for (Method method : MethodUtils.allMethods(beanClass)) {
             if (!adviceAnnotations(method.getAnnotations()).isEmpty() && !isProxyInterfaceMethod(method, interfaces)) {
@@ -170,7 +170,7 @@ class AopProxyFactory {
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            if (method.getDeclaringClass().equals(XisProxy.class)) {
+            if (method.getDeclaringClass().equals(MeakProxy.class)) {
                 return target;
             }
             if (method.getDeclaringClass().equals(Object.class)) {

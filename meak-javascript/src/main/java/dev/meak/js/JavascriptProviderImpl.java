@@ -28,13 +28,13 @@ class JavascriptProviderImpl implements JavascriptProvider {
     public void init() {
         String extensions = extensionJavascript();
         this.compressedJavascript = new StringResource(extensions.isEmpty()
-                ? xisMinJs()
-                : "(function() {\n" + xisMinJs() + extensions + "\n})();");
+                ? meakMinJs()
+                : "(function() {\n" + meakMinJs() + extensions + "\n})();");
         this.sourceMap = resources.getByPath("meak.min.js.map");
     }
 
 
-    private String xisMinJs() {
+    private String meakMinJs() {
         return resources.getByPath("meak.min.js").getContent();
     }
 

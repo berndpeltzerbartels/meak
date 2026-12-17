@@ -24,7 +24,7 @@ class DDLChangeSetRunnerTest {
         runner.run(List.of(new CustomerSchema(), new BaseSchema()));
 
         assertEquals(2, count(dataSource, "select count(*) from demo_customer"));
-        assertEquals(3, count(dataSource, "select count(*) from __xis_schema_change"));
+        assertEquals(3, count(dataSource, "select count(*) from __meak_schema_change"));
         assertEquals(2, BaseSchema.invocations);
         assertEquals(1, CustomerSchema.invocations);
     }

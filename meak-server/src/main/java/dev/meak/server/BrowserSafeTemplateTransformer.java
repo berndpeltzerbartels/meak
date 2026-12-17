@@ -83,7 +83,7 @@ class BrowserSafeTemplateTransformer implements HtmlDocumentTransformer {
                 continue;
             }
             // Browsers are allowed to repair the content model of <select> before
-            // the XIS client can normalize custom tags. Firefox drops/moves
+            // the MEAK client can normalize custom tags. Firefox drops/moves
             // <m:foreach> in this position, so the server rewrites structural
             // wrappers to attributes on legal <option>/<optgroup> children.
             if ("m:foreach".equals(wrapper.getLocalName())) {

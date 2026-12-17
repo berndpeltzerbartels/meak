@@ -126,7 +126,7 @@ class Application {
             const link = event.target.closest('a[href]');
             if (!link) return;
 
-            // Skip if link already has XIS handler (m:page, m:frontlet, m:action)
+            // Skip if link already has MEAK handler (m:page, m:frontlet, m:action)
             if (link.hasAttribute('m:page') ||
                 link.hasAttribute('m:frontlet') ||
                 link.hasAttribute('m:action') ||

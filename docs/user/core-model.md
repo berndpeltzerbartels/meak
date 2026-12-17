@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-XIS applications are built from pages, frontlets, includes, model data, form data, and actions.
+MEAK applications are built from pages, frontlets, includes, model data, form data, and actions.
 
 For a complete map of class, method, field, record-component, and parameter annotations, see the
 [Annotation reference](annotations.md).
@@ -11,8 +11,8 @@ For a complete map of class, method, field, record-component, and parameter anno
 
 A page is a Java controller annotated with `@Page`. It maps to a browser URL and renders a complete HTML document.
 The programming model deliberately resembles older request/page models where a controller provides data and a template
-uses it directly. At runtime, however, XIS still runs as a SPA-style DOM application in the browser: navigation, action
-calls, DOM updates, and refresh behavior are handled by XIS instead of by handwritten REST clients or frontend state
+uses it directly. At runtime, however, MEAK still runs as a SPA-style DOM application in the browser: navigation, action
+calls, DOM updates, and refresh behavior are handled by MEAK instead of by handwritten REST clients or frontend state
 code.
 
 ```java
@@ -104,12 +104,12 @@ Customer getCustomer() {
 All four variants expose `${customer}`. `varName` is an explicit alias for `value` when you prefer a more readable
 attribute name in examples or application code. Do not set both to different values.
 
-With no explicit annotation value, XIS uses the method name as the key. If the
-method name starts with `get` followed by an uppercase character, XIS uses the property name instead, so `getCustomer()`
-becomes `customer`. This also applies when the controller method has XIS parameters such as `@SharedValue`,
+With no explicit annotation value, MEAK uses the method name as the key. If the
+method name starts with `get` followed by an uppercase character, MEAK uses the property name instead, so `getCustomer()`
+becomes `customer`. This also applies when the controller method has MEAK parameters such as `@SharedValue`,
 `@PathVariable`, or `@QueryParameter`.
 
-`@ModelData` and `@FormData` methods may return `Optional<T>` or `Stream<T>`. XIS unwraps `Optional` values and
+`@ModelData` and `@FormData` methods may return `Optional<T>` or `Stream<T>`. MEAK unwraps `Optional` values and
 materializes streams immediately as lists during controller processing; a stream is not transported lazily to the
 browser.
 
@@ -293,6 +293,6 @@ The value is an include key, not a free resource path. A template can only inclu
 explicitly registered with `@Include`. This is intentional: the annotation is the point where application code makes the
 conscious decision that a fragment may be included, instead of allowing templates to walk arbitrary resource paths.
 
-The included markup is initialized inside the surrounding page or frontlet. It may therefore contain XIS links, action
+The included markup is initialized inside the surrounding page or frontlet. It may therefore contain MEAK links, action
 buttons, parameters, and model expressions that belong to that surrounding controller. Choose frontlets when the fragment
 needs its own controller logic, independent model data, or dynamic updates.

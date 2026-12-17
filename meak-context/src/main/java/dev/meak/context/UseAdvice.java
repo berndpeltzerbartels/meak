@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Marks an annotation as an AOP advice annotation.
  * <p>
- * XIS applies advice only through JDK interface proxies. A component or bean that needs advice must therefore be used
+ * MEAK applies advice only through JDK interface proxies. A component or bean that needs advice must therefore be used
  * through one of its interfaces.
  */
 @Target(ElementType.ANNOTATION_TYPE)

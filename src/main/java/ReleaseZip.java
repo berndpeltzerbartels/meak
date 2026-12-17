@@ -20,7 +20,7 @@ public class ReleaseZip {
 
     private File m2RepositoryDir() {
         var m2Home = System.getProperty("user.home") + "/.m2/repository";
-        return new File(m2Home);
+        return new File(System.getProperty("maven.repo.local", m2Home)).getAbsoluteFile();
     }
 
     private File homeDir() {

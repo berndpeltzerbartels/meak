@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.Collection;
 
 /**
- * Builds a XIS application context from generated native component catalogs.
+ * Builds a MEAK application context from generated native component catalogs.
  * <p>
  * This builder intentionally does not accept packages to scan. Native startup
  * is based on explicit class references generated at build time.

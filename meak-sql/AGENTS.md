@@ -1,6 +1,6 @@
 # AGENTS
 
-This module is the public SQL integration for XIS.
+This module is the public SQL integration for MEAK.
 
 End-user relevance:
 - Users may depend on `meak-sql` directly for repositories, entities, transactions, and SQL-backed auth credential stores.

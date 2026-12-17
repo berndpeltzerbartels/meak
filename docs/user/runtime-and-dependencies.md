@@ -2,11 +2,11 @@
 
 [Documentation map](../../README.md)
 
-XIS separates the public programming model from runtime integration. Most controller code and templates look the same
+MEAK separates the public programming model from runtime integration. Most controller code and templates look the same
 whether the application runs inside Spring, standalone on the JVM, or as a GraalVM native image.
 
 Controllers, components, and form/data objects can be written in Java, Groovy, or Kotlin. Java and Kotlin are supported
-on the JVM and with XIS Boot Native; Groovy is supported on the JVM path.
+on the JVM and with MEAK Boot Native; Groovy is supported on the JVM path.
 
 ## Runtime Choice
 
@@ -32,7 +32,7 @@ dependencies {
 }
 ```
 
-`build.gradle` for XIS Boot on the JVM:
+`build.gradle` for MEAK Boot on the JVM:
 
 ```groovy
 plugins {
@@ -66,28 +66,28 @@ dependencies {
 }
 ```
 
-When the XIS Gradle plugin is used, it aligns XIS dependency versions to the plugin version. Add explicit versions only
+When the MEAK Gradle plugin is used, it aligns MEAK dependency versions to the plugin version. Add explicit versions only
 in builds that do not use the plugin.
 
 Use `meak-spring` when the application already uses Spring Boot or needs Spring integration. `meak-spring` also brings the
 plain HTTP-controller API onto the classpath, so Spring applications can expose advanced plain HTTP endpoints next to
-XIS
+MEAK
 pages when they deliberately need that lower-level API.
 
-Use `meak-boot` when you want a small standalone runtime with XIS dependency injection, properties, package scanning, and
+Use `meak-boot` when you want a small standalone runtime with MEAK dependency injection, properties, package scanning, and
 an embedded HTTP runtime.
 
-**XIS pages, frontlets, modals, forms, and actions do not need plain HTTP controllers.** XIS already provides the
-browser/server transport for normal XIS applications. Use `meak-http-controller` as an application runtime only for the
-special case where you deliberately do not use the XIS page/frontend layer and want a standalone application made of
+**MEAK pages, frontlets, modals, forms, and actions do not need plain HTTP controllers.** MEAK already provides the
+browser/server transport for normal MEAK applications. Use `meak-http-controller` as an application runtime only for the
+special case where you deliberately do not use the MEAK page/frontend layer and want a standalone application made of
 plain HTTP endpoints and your own static resources.
 
 `meak-http-controller` provides `dev.meak.http.Controller`, `@Get`, `@Post`, the other HTTP controller annotations, SSE,
 static public resources, and the embedded Netty HTTP runtime. It is intentionally named HTTP rather than REST because
-XIS
+MEAK
 does not try to define or enforce the full REST architectural style.
 
-This API is still an advanced tool. In a normal XIS application, prefer pages, frontlets, forms, actions, and model
+This API is still an advanced tool. In a normal MEAK application, prefer pages, frontlets, forms, actions, and model
 data.
 Use plain HTTP controllers for external clients, webhooks, custom static-resource handling, or intentionally
 framework-light
@@ -97,7 +97,7 @@ If this HTTP-controller-only special case should be built as a GraalVM native ex
 `meak-http-controller-native` instead of `meak-http-controller`. This opt-in enables the native build tasks without making
 native class catalogs part of ordinary HTTP-controller applications.
 
-Use `meak-boot-native` when you want the XIS Boot programming model and want to build a GraalVM native executable for
+Use `meak-boot-native` when you want the MEAK Boot programming model and want to build a GraalVM native executable for
 small containers, fast startup, and cloud-native deployment. Continue
 with [Cloud Native And Native Images](cloud-native.md)
 for Gradle examples, native database modules, build requirements, and current limitations.
@@ -128,7 +128,7 @@ Important annotations include:
 
 The selected runtime also brings validation support into the application.
 
-## XIS Boot
+## MEAK Boot
 
 `meak-boot` is the standalone runtime. A minimal application:
 
@@ -171,25 +171,25 @@ Reference them from HTML without the `public` segment:
 <img src="/images/logo.png" alt="Logo"/>
 ```
 
-XIS also uses classpath `public` resources when it builds the root page:
+MEAK also uses classpath `public` resources when it builds the root page:
 
 - every `public/**/*.css` resource is added to the root page as a stylesheet
 - every `public/**/*.js` resource is added to the root page as a script
-- `public/default-main.css` is provided by XIS itself and contains default structural styles for framework-owned DOM
+- `public/default-main.css` is provided by MEAK itself and contains default structural styles for framework-owned DOM
   elements and built-in pages, for example modal dialogs, toast messages, and login forms
 
 You normally do not need to add stylesheet links for application CSS under `public`. Put app-specific CSS there and let
-XIS add it to the root page. The generated URLs omit the `public` segment, for example
+MEAK add it to the root page. The generated URLs omit the `public` segment, for example
 `src/main/resources/public/css/app.css` becomes `/css/app.css`.
 
-If you want to replace the XIS default styling completely, provide your own
+If you want to replace the MEAK default styling completely, provide your own
 `src/main/resources/public/default-main.css`.
 An empty file is enough when you want no default styling at all.
 
-If you want to start from the XIS default file instead of an empty replacement, copy it from the resolved dependency:
+If you want to start from the MEAK default file instead of an empty replacement, copy it from the resolved dependency:
 
 ```groovy
-tasks.register("copyXisDefaultMainCss", Copy) {
+tasks.register("copyMeakDefaultMainCss", Copy) {
     from {
         configurations.runtimeClasspath
                 .filter { it.name.startsWith("meak-javascript-") }
@@ -200,29 +200,29 @@ tasks.register("copyXisDefaultMainCss", Copy) {
 }
 ```
 
-`default-main.css` is not the optional theme. It is the replaceable XIS default stylesheet and is loaded even when the
+`default-main.css` is not the optional theme. It is the replaceable MEAK default stylesheet and is loaded even when the
 optional `meak-theme` dependency is not used. Additional theme stylesheets are only relevant when you add `meak-theme`;
-see [XIS theme](advanced/theme.md).
+see [MEAK theme](advanced/theme.md).
 
-In XIS Boot development runs, public assets under `src/main/resources/public` are read from the source file when it is
+In MEAK Boot development runs, public assets under `src/main/resources/public` are read from the source file when it is
 available. CSS edits therefore become visible after a browser reload without rebuilding the application. Packaged jar
 resources remain static.
 
 For JavaScript, prefer [Custom JavaScript and custom EL functions](advanced/custom-javascript.md) when you want to
 extend
-the XIS browser runtime. Files listed through `META-INF/meak/js/extensions` are bundled into `/bundle.min.js`; files
+the MEAK browser runtime. Files listed through `META-INF/meak/js/extensions` are bundled into `/bundle.min.js`; files
 under
 `public` are loaded as normal root-page scripts.
 
 Optional JavaScript extension artifacts can register browser libraries through the same mechanism. For example,
-`dev.meak:meak-javascript-jquery` adds the jQuery WebJar and registers `jquery.min.js` as a XIS JavaScript extension.
+`dev.meak:meak-javascript-jquery` adds the jQuery WebJar and registers `jquery.min.js` as a MEAK JavaScript extension.
 
 ## Distributed Mode
 
-The default deployment mode is same-origin: pages, frontlets, static assets, and XIS endpoints are served from the same
+The default deployment mode is same-origin: pages, frontlets, static assets, and MEAK endpoints are served from the same
 host.
 
 Distributed page and frontlet delivery is an advanced deployment mode. Use it when one browser application should be
-composed from multiple XIS runtimes, for example a shell application plus independently deployed frontlets or pages.
+composed from multiple MEAK runtimes, for example a shell application plus independently deployed frontlets or pages.
 
 Continue with [Microfrontend Architecture](advanced/microfrontend-architecture.md) when you need this setup.

@@ -64,7 +64,7 @@ public class SpringContextAdapter implements BeanPostProcessor, ApplicationConte
     @EventListener(ContextRefreshedEvent.class)
     public void init() {
         singletons.add(this);
-        context = createXisContext();
+        context = createMeakContext();
         var frontendService = context.getSingleton(FrontendService.class);
         var localUrlHolder = context.getSingleton(LocalUrlHolder.class);
         var controllerService = context.getSingleton(RestControllerServiceImpl.class);
@@ -81,17 +81,17 @@ public class SpringContextAdapter implements BeanPostProcessor, ApplicationConte
     }
 
 
-    private AppContext createXisContext() {
+    private AppContext createMeakContext() {
         return AppContextBuilder.createInstance()
                 .withSingletons(singletons)
                 .withSingletonClasses(httpControllerClasses())
-                .withXIS()
+                .withMeak()
                 .build();
     }
 
     private void publishRefreshEvent(RefreshEvent refreshEvent) {
         if (context == null) {
-            throw new IllegalStateException("XIS context is not initialized yet");
+            throw new IllegalStateException("MEAK context is not initialized yet");
         }
         context.getSingleton(RefreshEventPublisher.class).publish(refreshEvent);
     }
@@ -149,7 +149,7 @@ public class SpringContextAdapter implements BeanPostProcessor, ApplicationConte
         try {
             return Class.forName(beanDefinition.getBeanClassName());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Could not load XIS HTTP controller class " + beanDefinition.getBeanClassName(), e);
+            throw new IllegalStateException("Could not load MEAK HTTP controller class " + beanDefinition.getBeanClassName(), e);
         }
     }
 }

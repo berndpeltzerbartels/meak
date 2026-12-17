@@ -82,7 +82,7 @@ public class JSUtil {
 
     public Context debugContext(Map<String, Object> bindingMap) {
         String port = "4242";
-        String path = "xis";
+        String path = "meak";
         Context context = Context.newBuilder("js")
                 .allowAllAccess(true)
                 .allowExperimentalOptions(true)

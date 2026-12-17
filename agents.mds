@@ -1,10 +1,10 @@
-# XIS Agent Notes
+# MEAK Agent Notes
 
 This repository treats Markdown documentation as the canonical knowledge source.
 
 ## Documentation Layers
 
-- `README.md` is the public GitHub entry point for XIS users.
+- `README.md` is the public GitHub entry point for MEAK users.
 - `docs/user/*` is user-facing documentation. Organize it by public API behavior and workflows.
 - `docs/user/advanced/*` is for optional or specialized capabilities. Do not present client-side storage as a core
   requirement; it is a convenience feature because applications can also keep state on the server.
@@ -14,7 +14,7 @@ This repository treats Markdown documentation as the canonical knowledge source.
 
 ## Source Material
 
-The old documentation app lives in `docs-app` or `/Users/bernd/projects/xis-docs`. It is source material only. Do not
+The archived documentation app may be available through the `docs-app` checkout. It is source material only. Do not
 copy its structure blindly into Markdown.
 
 When reconciling old and new documentation, merge them. The old documentation often has the better learning order and
@@ -28,7 +28,7 @@ decision.
 
 ## Runtime Sources For Template Documentation
 
-When documenting XIS template behavior, verify the current runtime sources before treating old docs as authoritative:
+When documenting MEAK template behavior, verify the current runtime sources before treating old docs as authoritative:
 
 - `meak-javascript/src/main/js/classes/init/DomNormalizer.js`: framework elements, attribute syntax, and normalization
   between tag and attribute forms.
@@ -70,34 +70,34 @@ string themselves or write custom JavaScript. Keep docs and tests focused on thi
 use `dev.meak.test.dom.DragAndDrop(source, target).doDragAndDrop()` so tests exercise `dragstart`, `dragover`, `drop`,
 and the shared `DataTransfer` payload.
 
-For dynamic resource attributes that a browser loads immediately, use XIS-prefixed attributes such as `m:src`.
+For dynamic resource attributes that a browser loads immediately, use MEAK-prefixed attributes such as `m:src`.
 `AttributeHandler` evaluates `m:src`, removes the framework attribute, and writes the result to the real `src`; this
-prevents requests for raw template expressions before XIS has initialized the page.
+prevents requests for raw template expressions before MEAK has initialized the page.
 
 ## Gradle Generation Tasks
 
-The XIS Gradle plugin exposes two user-facing scaffolding tasks:
+The MEAK Gradle plugin exposes two user-facing scaffolding tasks:
 
-- `./gradlew xisTemplates` runs `XISTemplateProcessor` and creates missing HTML templates for `@Page` and `@Frontlet`
+- `./gradlew meakTemplates` runs `MeakTemplateProcessor` and creates missing HTML templates for `@Page` and `@Frontlet`
   controllers under `src/main/java`.
-- `./gradlew xisTests` runs `XISTestProcessor` and creates missing `meak-test` integration-test skeletons for `@Page`
+- `./gradlew meakTests` runs `MeakTestProcessor` and creates missing `meak-test` integration-test skeletons for `@Page`
   controllers under `src/test/java`.
-- `./gradlew xisValidate` runs `XISValidateProcessor` for XIS validation checks.
+- `./gradlew meakValidate` runs `MeakValidateProcessor` for MEAK validation checks.
 
 The plugin adds `dev.meak:meak-test` as a real `testImplementation` dependency and configures Gradle `Test` tasks to use
 JUnit Platform. `meak-test` exposes the JUnit API and AssertJ because generated tests import them. Both generation tasks
 are safe to run repeatedly because processors do not overwrite existing files. Keep the processors and docs on current
 public names: `Frontlet`, not the old `Widget` terminology.
 
-The intended quickstart/TDD path is: create a page class, run `./gradlew xisTemplates xisTests`, edit the generated test to
+The intended quickstart/TDD path is: create a page class, run `./gradlew meakTemplates meakTests`, edit the generated test to
 describe the desired UI behavior, then implement controller/model/action/template code until the test passes.
 
-For XIS Boot projects, keep the Gradle plugin tasks aligned: `xisJar` creates
-`build/libs/<project-name>-<version>.jar`, and `xisRun` depends on that task and starts the generated jar.
+For MEAK Boot projects, keep the Gradle plugin tasks aligned: `meakJar` creates
+`build/libs/<project-name>-<version>.jar`, and `meakRun` depends on that task and starts the generated jar.
 
-When user docs show XIS dependencies in a build that applies `dev.meak.plugin`, prefer versionless XIS dependency
-coordinates such as `implementation "dev.meak:meak-spring"`. The plugin aligns supported XIS module versions to its own
-version. Keep explicit XIS versions only for examples that intentionally do not use the plugin.
+When user docs show MEAK dependencies in a build that applies `dev.meak.plugin`, prefer versionless MEAK dependency
+coordinates such as `implementation "dev.meak:meak-spring"`. The plugin aligns supported MEAK module versions to its own
+version. Keep explicit MEAK versions only for examples that intentionally do not use the plugin.
 
 ## Client Storage Rule
 
@@ -115,17 +115,17 @@ annotated with storage annotations are part of the public API unless the annotat
 ## Security Documentation Rules
 
 Security documentation must describe the concrete interfaces users implement, not only the concept. For local
-authentication this means `UserInfoService`. For XIS as an OpenID Connect provider this means `IDPService`, including
+authentication this means `UserInfoService`. For MEAK as an OpenID Connect provider this means `IDPService`, including
 client registration through `IDPClientInfo` and user/client linkage through `IDPUserInfo`.
 
 Keep user documentation focused on direct user dependencies only:
 
 - `meak-spring` for Spring applications
 - `meak-boot` for standalone applications
-- `meak-test` for lower-level user-facing integration tests only when the application does not use the XIS Gradle plugin
-- `meak-boot-starter-test` for `@MeakBootTest` and generated tests only when the application does not use the XIS Gradle plugin
+- `meak-test` for lower-level user-facing integration tests only when the application does not use the MEAK Gradle plugin
+- `meak-boot-starter-test` for `@MeakBootTest` and generated tests only when the application does not use the MEAK Gradle plugin
 - `meak-authentication` for protected pages, local login, and external OpenID Connect login
-- `meak-idp-server` for running XIS as an OpenID Connect provider
+- `meak-idp-server` for running MEAK as an OpenID Connect provider
 - `meak-theme` for the optional default CSS/theme
 - `meak-distributed` for Microfrontend Architecture and remote page/frontlet delivery
 - `meak-sql` for JDBC repositories and SQL mapping
@@ -134,16 +134,16 @@ Keep user documentation focused on direct user dependencies only:
 Do not tell users to add transitive implementation modules such as `meak-idp-client`, `meak-controller-api`,
 `meak-validation`, or `meak-context`. Those names belong in module README files or framework documentation, not in
 `docs/user/*`.
-When the XIS Gradle plugin is used, do not tell users to add `meak-test` or `meak-boot-starter-test`; the plugin configures
+When the MEAK Gradle plugin is used, do not tell users to add `meak-test` or `meak-boot-starter-test`; the plugin configures
 the matching test dependency.
 
-When documenting XIS as IDP, mention that user code fills application claims while XIS fills technical token fields such
+When documenting MEAK as IDP, mention that user code fills application claims while MEAK fills technical token fields such
 as `sub`, `iss`, `iat`, `exp`, `nbf`, and `client_id` during token creation.
 
-Security changes should stay coupled to E2E coverage in `/Users/bernd/projects/xis-end-to-end-tests`. XIS-as-IDP is
-covered there by a two-process setup: one XIS app runs as an OpenID Connect provider, another XIS app consumes it through
-the normal external provider flow. The multiple-provider case combines that XIS IDP with a mock OpenID Connect provider
-and must verify that the provider selection page offers both links and that choosing XIS completes the protected-page
+Security changes should stay coupled to the shared E2E suite. MEAK-as-IDP is
+covered there by a two-process setup: one MEAK app runs as an OpenID Connect provider, another MEAK app consumes it through
+the normal external provider flow. The multiple-provider case combines that MEAK IDP with a mock OpenID Connect provider
+and must verify that the provider selection page offers both links and that choosing MEAK completes the protected-page
 login.
 
 ## Refresh Event Rules
@@ -172,9 +172,9 @@ When changing refresh behavior, inspect both sides:
   and `FrontletContainerHandler.handleActionResponse`
 
 SSE connections must not silently stay dead. The browser reconnects closed `/meak/events` streams with backoff and also
-checks configured event streams before normal XIS HTTP requests. A failed SSE reconnect must not swallow the HTTP
+checks configured event streams before normal MEAK HTTP requests. A failed SSE reconnect must not swallow the HTTP
 request; the normal request is still needed for the standard authentication/login flow. On the server, `/meak/events`
-renews XIS tokens when possible and writes updated `access_token` and `refresh_token` cookies before opening the stream.
+renews MEAK tokens when possible and writes updated `access_token` and `refresh_token` cookies before opening the stream.
 If token handling raises `AuthenticationException`, the SSE endpoint returns `401` and does not open a stream; do not
 catch unrelated exceptions here, because real backend failures must remain visible.
 If a terminal SSE error suggests that authentication may have expired, `SseConnector` asks the application for a
@@ -190,7 +190,7 @@ for reconnect, short enough to forget truly closed clients. The authoritative va
 
 ## Distributed Application Rules
 
-Distributed XIS applications route in two steps: the URL resolves to a page/frontlet entry in the client config, and that
+Distributed MEAK applications route in two steps: the URL resolves to a page/frontlet entry in the client config, and that
 entry may carry a remote host. The JavaScript client then calls the matching `/meak/*` endpoint on that host. Same-origin
 components have no host and keep using relative URLs.
 
@@ -200,10 +200,10 @@ filter should allow only origins that belong to `MeakDistributedConfig.getAllowe
 
 The properties implementation uses public `frontlet` wording:
 
-- `xis.remote.frontlet.<frontletId>=<host>`
-- `xis.remote.frontlet-url.<frontletId>=<url>`
-- `xis.remote.page.<normalizedPath>=<host>`
-- `xis.remote.origin.<name>=<origin>`
+- `meak.remote.frontlet.<frontletId>=<host>`
+- `meak.remote.frontlet-url.<frontletId>=<url>`
+- `meak.remote.page.<normalizedPath>=<host>`
+- `meak.remote.origin.<name>=<origin>`
 
 Distributed topology should be exposed as maps (`getFrontletHosts`, `getFrontletUrls`, `getPageHosts`, and
 `getAllowedOrigins`). The framework derives remote/local decisions from those maps. Do not write examples that require
@@ -214,11 +214,11 @@ without turning every request into a repeated lookup.
 Page host mappings use normalized URLs as keys, for example `/product/*/details.html`, not page class names. This is
 intentional because distributed applications should depend on public URLs rather than package names from another team.
 
-Distributed SSO requires credentialed browser requests on both paths: XHR/fetch-style XIS calls and SSE event streams.
+Distributed SSO requires credentialed browser requests on both paths: XHR/fetch-style MEAK calls and SSE event streams.
 The client must open `/meak/events` not only on the shell origin but also on configured remote hosts, and all of those
 connections must include credentials so remote `publishToUser(...)` events can identify the user.
 
-End-to-end coverage lives in `/Users/bernd/projects/xis-end-to-end-tests` as
+The shared browser suite provides this coverage in
 `:e2e-tests-core:distributedTest`. It starts two Boot runtimes, one shell/page process and one remote process, and
 verifies a remote frontlet, remote-frontlet-to-remote-frontlet navigation by URL, and a remote page including actions
 executed on the remote server.
@@ -236,7 +236,7 @@ The theme resource contract is:
 - application `theme.css` overrides variables and must be loaded after `meak.css`.
 - application `theme-logo.svg` wins over `default-theme-logo.svg`.
 
-E2E coverage for this lives in `/Users/bernd/projects/xis-end-to-end-tests` and should verify browser-observable
+The shared E2E suite should verify browser-observable
 behavior: automatic CSS links, override order, custom logo loading, and grid positioning. Do not make these tests
 pixel-perfect design snapshots; check the public contract.
 

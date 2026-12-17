@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-This page is the compact map of the public annotations a XIS user can meet while building an application. The workflow
+This page is the compact map of the public annotations a MEAK user can meet while building an application. The workflow
 chapters explain the details; this page makes sure class, method, field, record-component, and parameter annotations are
 findable in one place.
 
@@ -26,9 +26,9 @@ and [Security](security.md) for complete examples.
 | `@Roles` | Protects a page or frontlet by role. See [Security](security.md). |
 | `@OwnedBy` | Runs an application-defined ownership guard for a submitted DTO. See [Security](security.md#ownership-checks). |
 | `@RefreshOnUpdateEvents` | Refreshes a page or frontlet when one of the configured update events is fired. See [Events](events.md). |
-| `@MeakBootApplication` | Marks the application entry point for standalone XIS Boot applications. The main reason is build-time generation: the annotation processor uses this class to generate the `dev.meak.boot.Runner` entry point needed by the Gradle plugin's `xisJar` task. |
-| `@MeakHttpApplication` | Marks the application entry point for the advanced HTTP-controller-only runtime. Use it only for applications that deliberately skip the XIS page/frontend layer; the annotation processor uses this class to generate the `dev.meak.http.Runner` entry point for `xisJar`. |
-| `@Component`, `@Service` | Registers ordinary application services in the XIS context. |
+| `@MeakBootApplication` | Marks the application entry point for standalone MEAK Boot applications. The main reason is build-time generation: the annotation processor uses this class to generate the `dev.meak.boot.Runner` entry point needed by the Gradle plugin's `meakJar` task. |
+| `@MeakHttpApplication` | Marks the application entry point for the advanced HTTP-controller-only runtime. Use it only for applications that deliberately skip the MEAK page/frontend layer; the annotation processor uses this class to generate the `dev.meak.http.Runner` entry point for `meakJar`. |
+| `@Component`, `@Service` | Registers ordinary application services in the MEAK context. |
 | `@DefaultComponent` | Registers a replaceable default component, mostly useful for libraries and framework extensions. |
 
 ## Method Annotations
@@ -42,16 +42,16 @@ and [Security](security.md) for complete examples.
 | `@WelcomePage` | Can mark one `@Route` method as the application's welcome route. |
 | `@Title` | Supplies a page or frontlet title from Java. |
 | `@SharedValue` | Provides a named value for other controller methods during the same request/action processing flow. |
-| `@Bean` | Creates a XIS context bean from a method. |
+| `@Bean` | Creates a MEAK context bean from a method. |
 | `@Init` | Runs initialization code after dependency injection. |
-| `@EventListener` | Handles XIS context events. |
-| `@Scheduled` | Runs scheduled work in the XIS context. See [Scheduled jobs](scheduled-jobs.md). |
+| `@EventListener` | Handles MEAK context events. |
+| `@Scheduled` | Runs scheduled work in the MEAK context. See [Scheduled jobs](scheduled-jobs.md). |
 
 ### Shared Values
 
 Use `@SharedValue` when one controller processing flow needs the same object in several methods. A typical case is
 loading an aggregate once and then using it for display and for an action without duplicating the lookup code.
-The provider method must not be annotated with `@Action`: XIS calls shared-value providers when another method needs
+The provider method must not be annotated with `@Action`: MEAK calls shared-value providers when another method needs
 their value, not because a user triggered them directly.
 
 ```java
@@ -137,7 +137,7 @@ purpose.
 | `@LabelKey` | Supplies a context-specific label for validation messages, for example "total price" or "VAT". |
 | `@Validate` | Builds a custom validation annotation by connecting it to a validator class. |
 | `@NullAllowed` | Allows `null` for values that would otherwise be rejected during deserialization or validation. |
-| `@Inject` | Injects a XIS context bean into a field or constructor. |
+| `@Inject` | Injects a MEAK context bean into a field or constructor. |
 | `@Value` | Injects a property value into a field. |
 
 Controller methods may also receive framework objects without an annotation: `UserContext` for the current browser,
@@ -145,7 +145,7 @@ authentication, and role state, plus `HttpRequest`, `HttpResponse`, and `Request
 
 ### UI Parameters
 
-XIS keeps action, frontlet, and modal parameters separate because they have different lifetimes.
+MEAK keeps action, frontlet, and modal parameters separate because they have different lifetimes.
 Use `@ActionParameter` for values submitted by the exact action element the user clicked. Use `@FrontletParameter` for
 the stable context of the currently loaded frontlet. Use `@ModalParameter` for the stable context of the currently open
 modal. These annotations are for simple values such as strings, numbers, booleans, dates, and enums. Use `@FormData`
@@ -216,7 +216,7 @@ keeps its Java default value when the property is absent.
 
 ### Browser Storage Parameters
 
-`@LocalStorage`, `@SessionStorage`, and `@ClientState` do not send the whole browser state to the server. XIS scans the
+`@LocalStorage`, `@SessionStorage`, and `@ClientState` do not send the whole browser state to the server. MEAK scans the
 controller methods, collects the storage keys used by annotated parameters, and writes those keys into the client
 configuration for the page or frontlet. The browser then sends those configured keys with requests for that page or
 frontlet.
@@ -234,15 +234,15 @@ class CartPage {
 }
 ```
 
-After the action finishes, XIS writes the storage parameter value back to the browser. This is most useful for mutable
+After the action finishes, MEAK writes the storage parameter value back to the browser. This is most useful for mutable
 DTO-like values. Do not use browser storage as the default place for application state; server-side state is usually
 simpler and easier to control.
 
 `@ClientState` is intentionally lighter than browser storage. It is useful for short-lived UI state such as selected
 items, expanded panels, temporary form context, or other values that would otherwise force extra controller plumbing.
-It is not XIS's default model for variables. Prefer model data, frontlet parameters, modal parameters, action
+It is not MEAK's default model for variables. Prefer model data, frontlet parameters, modal parameters, action
 parameters, and shared values when those describe the flow directly. In particular, do not copy the usual pattern from
-pure frontend frameworks and put every variable into client state. XIS is not a frontend-only framework; controller
+pure frontend frameworks and put every variable into client state. MEAK is not a frontend-only framework; controller
 model data and server-side flow are first-class parts of the programming model.
 
 Template expressions can read the same storage values, usually inside a storage binding:
@@ -255,8 +255,8 @@ Template expressions can read the same storage values, usually inside a storage 
 
 ## Plain HTTP Endpoint Annotations
 
-**Normal XIS pages, frontlets, modals, forms, and actions do not need these annotations.** XIS already handles their
-browser/server communication. Use these annotations only when you create plain HTTP endpoints for external non-XIS
+**Normal MEAK pages, frontlets, modals, forms, and actions do not need these annotations.** MEAK already handles their
+browser/server communication. Use these annotations only when you create plain HTTP endpoints for external non-MEAK
 clients, webhooks, scripts, or integration partners.
 
 | Annotation | Use |
@@ -270,7 +270,7 @@ clients, webhooks, scripts, or integration partners.
 | `@Produces` | Declares the response content type. |
 | `@PublicResources` | Exposes public static resources. |
 
-Plain HTTP controllers are still XIS components, so constructor injection works as usual. They do not render templates
+Plain HTTP controllers are still MEAK components, so constructor injection works as usual. They do not render templates
 and they do not participate in page/frontlet model loading. The method return value is written as the HTTP response body.
 
 ```java
@@ -335,9 +335,9 @@ annotation reference; the full behavior belongs in the persistence chapters.
 | `@Select` | Executes a query and maps the result. |
 | `@Insert`, `@Update`, `@Save`, `dev.meak.sql.@Delete` | Execute or derive write operations. |
 | `@Param` | Names a repository method parameter for SQL placeholders. |
-| `@Transactional` | Opens a transaction through XIS interface advice. See [Transactions](sql.md#transactions). |
+| `@Transactional` | Opens a transaction through MEAK interface advice. See [Transactions](sql.md#transactions). |
 | `@Function`, `@StoredProcedure` | Calls database functions and stored procedures. |
-| `dev.meak.ddl.@ChangeSet` | Defines a stable, persisted DDL migration group and marks the class as a XIS/Spring component. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
+| `dev.meak.ddl.@ChangeSet` | Defines a stable, persisted DDL migration group and marks the class as a MEAK/Spring component. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
 | `dev.meak.ddl.@Change` | Marks one DDL migration method inside a change set. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
 
 ### MongoDB
@@ -354,15 +354,15 @@ annotation reference; the full behavior belongs in the persistence chapters.
 
 ## Test Annotation Index
 
-These annotations belong to XIS integration tests, not application runtime code. See [Examples and tests](examples-and-tests.md)
+These annotations belong to MEAK integration tests, not application runtime code. See [Examples and tests](examples-and-tests.md)
 for complete setup examples.
 
 | Annotation | Use |
 | --- | --- |
-| `@MeakBootTest` | Creates a JUnit integration-test context for a XIS page test. |
-| `dev.meak.test.@InTestContext` | Registers a real field value in the XIS test context and injects it into the test. |
-| `dev.meak.test.@Mock` | Creates a Mockito mock and registers it in the XIS test context. |
-| `dev.meak.test.@Spy` | Creates a Mockito-style spy and registers it in the XIS test context. |
+| `@MeakBootTest` | Creates a JUnit integration-test context for a MEAK page test. |
+| `dev.meak.test.@InTestContext` | Registers a real field value in the MEAK test context and injects it into the test. |
+| `dev.meak.test.@Mock` | Creates a Mockito mock and registers it in the MEAK test context. |
+| `dev.meak.test.@Spy` | Creates a Mockito-style spy and registers it in the MEAK test context. |
 | `dev.meak.test.@Captor` | Creates a Mockito argument captor for assertions. |
 
 ## Advanced And Rarely Needed Annotations
@@ -372,7 +372,7 @@ normal first application path.
 
 | Annotation | Use |
 | --- | --- |
-| `@ImportInstances` | Imports component instances into the XIS runtime. |
+| `@ImportInstances` | Imports component instances into the MEAK runtime. |
 | `@Proxy` | Marks an annotation as a context proxy annotation. See [Custom proxies](advanced/custom-proxies.md). |
 | `@UseAdvice` | Marks an annotation as an interface advice annotation. See [Aspects and interface advice](advanced/aspects.md). |
 
@@ -402,5 +402,5 @@ includes explicit by design: the application decides which fragments may be reus
 arbitrary files by walking through resource directories.
 
 An include is for markup reuse, not for its own controller state. The included markup is still initialized as part of the
-surrounding page or frontlet, so it may use model expressions, XIS links, action buttons, and parameters that belong to
+surrounding page or frontlet, so it may use model expressions, MEAK links, action buttons, and parameters that belong to
 that surrounding controller.

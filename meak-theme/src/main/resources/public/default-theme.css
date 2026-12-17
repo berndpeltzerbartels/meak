@@ -1,7 +1,9 @@
-/* XIS theme tokens.
+/* MEAK theme tokens.
    Copy this file to public/theme.css in your application and override only the
    variables you want to change. The structural CSS lives in meak.css. */
 :root {
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", Arial, sans-serif;
+
   /* Sizing */
   --base-font: 18px;
   --form-font: 16px;

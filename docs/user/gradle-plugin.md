@@ -2,11 +2,11 @@
 
 [Documentation map](../../README.md)
 
-The XIS Gradle plugin keeps the normal project workflow small. It adds the annotation processor, copies HTML templates
-that live next to Java controllers into the application resources, configures the XIS integration-test starter, and
+The MEAK Gradle plugin keeps the normal project workflow small. It adds the annotation processor, copies HTML templates
+that live next to Java controllers into the application resources, configures the MEAK integration-test starter, and
 provides comfortable tools for scaffolding, validation, local runs, and CI pipelines.
 
-Use the plugin when you want the usual XIS layout:
+Use the plugin when you want the usual MEAK layout:
 
 ```groovy
 plugins {
@@ -33,50 +33,50 @@ dependencies {
 
 ## What The Plugin Configures
 
-The plugin applies the Java plugin and configures the normal XIS build support:
+The plugin applies the Java plugin and configures the normal MEAK build support:
 
 | Area                  | What happens                                                                                                                                |
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | HTML templates        | `.html` files under `src/main/java` are copied into the runtime resources.                                                                  |
 | Annotation processing | `meak-apt` is added as annotation processor with the same version as the plugin.                                                             |
 | Integration tests     | `meak-boot-starter-test` is added for tests and JUnit Platform is enabled. The starter brings `meak-test`, `@MeakBootTest`, and JUnit Jupiter. |
-| Dependency versions   | XIS dependencies used by the plugin are aligned to the plugin version.                                                                      |
-| XIS catalogs          | The plugin generates component catalogs for reusable XIS libraries. Projects that also declare `meak-boot-native` generate native catalogs.  |
-| XIS validation        | `xisValidate` runs XIS validation checks. The task is intended for local development and CI pipelines.                                      |
-| XIS Boot jars         | Projects that use `meak-boot` or `meak-boot-http` get `xisJar` and `xisRun` tasks.                                                            |
+| Dependency versions   | MEAK dependencies used by the plugin are aligned to the plugin version.                                                                      |
+| MEAK catalogs          | The plugin generates component catalogs for reusable MEAK libraries. Projects that also declare `meak-boot-native` generate native catalogs.  |
+| MEAK validation        | `meakValidate` runs MEAK validation checks. The task is intended for local development and CI pipelines.                                      |
+| MEAK Boot jars         | Projects that use `meak-boot` or `meak-boot-http` get `meakJar` and `meakRun` tasks.                                                            |
 
-This means a normal application does not need to wire the XIS annotation processor, `meak-test`, or
+This means a normal application does not need to wire the MEAK annotation processor, `meak-test`, or
 `meak-boot-starter-test` manually.
-It also means XIS runtime dependencies can normally be declared without a version. The plugin version selects the
-matching XIS artifact version.
+It also means MEAK runtime dependencies can normally be declared without a version. The plugin version selects the
+matching MEAK artifact version.
 
-## XIS Catalogs For Libraries
+## MEAK Catalogs For Libraries
 
-Applying `dev.meak.plugin` marks the project as a XIS artifact. The plugin therefore generates catalog resources for
+Applying `dev.meak.plugin` marks the project as a MEAK artifact. The plugin therefore generates catalog resources for
 framework-managed classes such as components, pages, frontlets, modals, repositories, and proxy interfaces.
 
-Those catalogs are especially important for XIS Boot Native. A native application can consume a reusable XIS library
-without source access when the library jar contains the generated XIS catalog resources. If the library contributes XIS
+Those catalogs are especially important for MEAK Boot Native. A native application can consume a reusable MEAK library
+without source access when the library jar contains the generated MEAK catalog resources. If the library contributes MEAK
 components to a native executable, it must also declare `meak-boot-native`; that explicit dependency opts the library
 into
 native catalog generation.
 
-A plain Java library without the XIS plugin does not automatically contribute XIS components to a native application.
-That is fine for ordinary helper classes. If the library contains classes that XIS should manage on the JVM, build it as
-a XIS artifact by applying `dev.meak.plugin`. If those classes should also be available in a native executable, add
+A plain Java library without the MEAK plugin does not automatically contribute MEAK components to a native application.
+That is fine for ordinary helper classes. If the library contains classes that MEAK should manage on the JVM, build it as
+a MEAK artifact by applying `dev.meak.plugin`. If those classes should also be available in a native executable, add
 `meak-boot-native` as well.
 
-## `xisTemplates`
+## `meakTemplates`
 
-The `xisTemplates` task generates missing HTML templates for page and frontlet controllers:
+The `meakTemplates` task generates missing HTML templates for page and frontlet controllers:
 
 ```bash
-./gradlew xisTemplates
+./gradlew meakTemplates
 ```
 
 The task is most useful when you write the controller, or at least its public shape, before writing the template. Add
 the page or frontlet annotation, sketch the `@ModelData`, `@FormData`, and `@Action` methods, and then run
-`xisTemplates`. The generated HTML tries to reflect that controller shape instead of only creating an empty file. This
+`meakTemplates`. The generated HTML tries to reflect that controller shape instead of only creating an empty file. This
 keeps binding names, form names, and action names close to the Java code and removes a large part of the repetitive
 template boilerplate.
 
@@ -121,17 +121,17 @@ the form gets a neutral `save` action name that you can edit.
 The generator intentionally produces plain HTML. It does not try to design the page, choose domain wording, or decide
 the final layout for you. Treat the result as a first executable template that already knows the controller contract.
 
-When the project also applies the Groovy or Kotlin plugin, `xisTemplates` scans those page and frontlet controllers too.
+When the project also applies the Groovy or Kotlin plugin, `meakTemplates` scans those page and frontlet controllers too.
 For Groovy and Kotlin controllers, generated templates are written under `src/main/resources` with the controller
 package
 path.
 
-## `xisTests`
+## `meakTests`
 
-The `xisTests` task generates missing starter integration tests for page controllers:
+The `meakTests` task generates missing starter integration tests for page controllers:
 
 ```bash
-./gradlew xisTests
+./gradlew meakTests
 ```
 
 For the same page controller, the task creates:
@@ -140,9 +140,9 @@ For the same page controller, the task creates:
 src/test/java/example/dashboard/DashboardPageTest.java
 ```
 
-The generated test uses `@MeakBootTest`, registers the page controller in the XIS test context, and opens the page
-through its `@Page` URL. The generator does not need separate Spring Boot and XIS Boot variants because the generated
-test runs against the XIS integration-test context in both cases. It is meant as a first executable sketch, not as a
+The generated test uses `@MeakBootTest`, registers the page controller in the MEAK test context, and opens the page
+through its `@Page` URL. The generator does not need separate Spring Boot and MEAK Boot variants because the generated
+test runs against the MEAK integration-test context in both cases. It is meant as a first executable sketch, not as a
 finished test suite:
 
 ```java
@@ -170,49 +170,49 @@ class DashboardPageTest {
 }
 ```
 
-The test starter needed for this generated code is added automatically when the XIS Gradle plugin is applied. The
-`xisTests` task only generates the test source file; dependency wiring happens earlier during Gradle project
+The test starter needed for this generated code is added automatically when the MEAK Gradle plugin is applied. The
+`meakTests` task only generates the test source file; dependency wiring happens earlier during Gradle project
 configuration. In a normal plugin-based build, generated tests should therefore compile without any explicit
 `meak-test` or `meak-boot-starter-test` entry in your `dependencies` block. Do not add those dependencies again unless
 you are deliberately not using the plugin or are building a custom test setup.
 
 For additional collaborators, keep the generated style and add test fields with `@InTestContext`, `@Mock`, or `@Spy`.
-If a collaborator should be produced by a factory method, put a XIS `dev.meak.context.Bean` method on a scanned test
-component. The generated test uses the XIS integration-test context; it does not start Spring and does not automatically
+If a collaborator should be produced by a factory method, put a MEAK `dev.meak.context.Bean` method on a scanned test
+component. The generated test uses the MEAK integration-test context; it does not start Spring and does not automatically
 use Spring `org.springframework.context.annotation.Bean` methods. For fully explicit object graphs, Spring-created
 objects, or prebuilt instances, use `IntegrationTestContext.builder()` manually instead. See
 [Test A Page](examples-and-tests.md#test-a-page) for copy/paste examples, including Spring `@Configuration` and
 Spring `@Bean` support in a manually built test context.
 
-When the project also applies the Groovy plugin, `xisTests` scans Groovy page controllers too and writes Groovy starter
+When the project also applies the Groovy plugin, `meakTests` scans Groovy page controllers too and writes Groovy starter
 tests under `src/test/groovy`. Kotlin controllers are scanned for template validation and runtime catalogs; write Kotlin
 tests manually or use generated Java tests as a starting point.
 
 This supports a TDD-style workflow:
 
 ```bash
-./gradlew xisTemplates xisTests
+./gradlew meakTemplates meakTests
 ```
 
 Then edit the generated test until it describes the page behavior you want, implement the template and Java code, and
 run the normal Gradle `test` task.
 
-## `xisValidate`
+## `meakValidate`
 
-The `xisValidate` task runs XIS validation checks without starting the application:
+The `meakValidate` task runs MEAK validation checks without starting the application:
 
 ```bash
-./gradlew xisValidate
+./gradlew meakValidate
 ```
 
 It is meant for the normal development loop and for CI pipelines. By default, it stops at the first validation error so
 CI logs stay short and the first problem is easy to see. To collect all validation errors in one run, use:
 
 ```bash
-./gradlew xisValidate --all-errors
+./gradlew meakValidate --all-errors
 ```
 
-The task validates the HTML with the same XIS HTML parser that is used at runtime. A parser error here means the
+The task validates the HTML with the same MEAK HTML parser that is used at runtime. A parser error here means the
 application would fail when the page or frontlet is loaded.
 
 The current checks cover the places where mistakes are easy to miss in a browser:
@@ -235,21 +235,21 @@ template variables, form bindings, missing attributes, and misspelled properties
 successful validation run does not prove that the page is behaviorally correct: dynamic expressions, custom JavaScript,
 EL function semantics, database state, permissions, and browser behavior still belong in integration and e2e tests.
 
-## `xisJar`
+## `meakJar`
 
 When the project declares `meak-boot` or `meak-boot-http`, the plugin adds:
 
 ```bash
-./gradlew xisJar
+./gradlew meakJar
 ```
 
-The task creates an executable XIS Boot jar with the XIS Boot runner as main class. Spring Boot applications normally
+The task creates an executable MEAK Boot jar with the MEAK Boot runner as main class. Spring Boot applications normally
 use
 the Spring Boot plugin tasks instead.
 
 For the advanced HTTP-controller-only runtime, the same task is available when the project declares
 `meak-http-controller` or `meak-http-controller-native`. In that case the generated main class uses the HTTP-controller
-runner instead of the XIS Boot page/frontend runner.
+runner instead of the MEAK Boot page/frontend runner.
 
 The jar is written to `build/libs` and uses Gradle's normal archive name:
 
@@ -263,49 +263,49 @@ For example:
 java -jar build/libs/my-app-1.0-SNAPSHOT.jar
 ```
 
-`xisJar` requires exactly one application class annotated with `@MeakBootApplication` for XIS Boot projects, or exactly
-one `@MeakHttpApplication` class for HTTP-controller-only projects. The XIS annotation processor uses that class to
+`meakJar` requires exactly one application class annotated with `@MeakBootApplication` for MEAK Boot projects, or exactly
+one `@MeakHttpApplication` class for HTTP-controller-only projects. The MEAK annotation processor uses that class to
 generate the executable entry point.
 
 When the project also applies the Groovy or Kotlin plugin, the `@MeakBootApplication` class may be written in that
-language. The XIS plugin packages Java, Groovy, or Kotlin classes, templates, resources, and the generated runner into
-the XIS jar.
+language. The MEAK plugin packages Java, Groovy, or Kotlin classes, templates, resources, and the generated runner into
+the MEAK jar.
 
-## `xisRun`
+## `meakRun`
 
 When the project declares `meak-boot`, `meak-boot-http`, `meak-http-controller`, or `meak-http-controller-native`, the
 plugin also adds:
 
 ```bash
-./gradlew xisRun
+./gradlew meakRun
 ```
 
-`xisRun` always depends on `xisJar` and starts the jar created by that task. It runs the generated XIS runner with the
-XIS jar on the classpath, so Gradle and IDEs can treat it like a normal Java run task. You do not need to configure the
+`meakRun` always depends on `meakJar` and starts the jar created by that task. It runs the generated MEAK runner with the
+MEAK jar on the classpath, so Gradle and IDEs can treat it like a normal Java run task. You do not need to configure the
 jar dependency yourself.
 
 To run on a specific port, pass the port option:
 
 ```bash
-./gradlew xisRun --port=9090
+./gradlew meakRun --port=9090
 ```
 
 Additional application arguments can be passed as a single string:
 
 ```bash
-./gradlew xisRun --args="9090"
+./gradlew meakRun --args="9090"
 ```
 
 To debug the application from an IDE, use Gradle's standard Java debug option and attach to port `5005`:
 
 ```bash
-./gradlew xisRun --debug-jvm
+./gradlew meakRun --debug-jvm
 ```
 
 ## When To Add Test Dependencies Yourself
 
-If you use the XIS Gradle plugin, the test starter is already added for tests. Generated tests should compile without
-an explicit XIS test dependency in your `dependencies` block.
+If you use the MEAK Gradle plugin, the test starter is already added for tests. Generated tests should compile without
+an explicit MEAK test dependency in your `dependencies` block.
 
 Without the plugin, add the dependency that matches the style of test you want:
 
@@ -317,24 +317,24 @@ dependencies {
 
 Use this when you want `@MeakBootTest`, generated-test style, and JUnit Jupiter. If you only want the lower-level
 `IntegrationTestContext` API and manage JUnit yourself, add `dev.meak:meak-test` explicitly instead. In builds without the
-plugin, use the same XIS version for all XIS modules.
+plugin, use the same MEAK version for all MEAK modules.
 
 See [Examples and tests](examples-and-tests.md) for the testing API and examples.
 
 ## Builds Without The Plugin
 
-XIS can be used without the Gradle plugin, but then the build is explicit. You must add versions to XIS dependencies
+MEAK can be used without the Gradle plugin, but then the build is explicit. You must add versions to MEAK dependencies
 yourself and wire the parts that the plugin normally configures:
 
-- the XIS annotation processor
+- the MEAK annotation processor
 - copying HTML templates from `src/main/java` into runtime resources, if you use that layout
-- XIS test dependencies and JUnit Platform configuration
-- executable XIS Boot jar or run tasks, if you want plugin-like convenience
+- MEAK test dependencies and JUnit Platform configuration
+- executable MEAK Boot jar or run tasks, if you want plugin-like convenience
 
 For normal JVM applications this is possible, just more verbose. It can be useful in builds that already have their own
 strict build conventions.
 
-For XIS Boot Native, the Gradle plugin is the supported path. Native images need generated component catalogs, native
+For MEAK Boot Native, the Gradle plugin is the supported path. Native images need generated component catalogs, native
 class catalogs, resource catalogs, reflection configuration, proxy configuration, and a generated native runner. Without
 the plugin, all of that metadata would have to be produced and wired into `native-image` manually. That is intentionally
 not documented as a normal user workflow.

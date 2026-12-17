@@ -2,7 +2,7 @@
 
 [Documentation map](../../../README.md)
 
-Advanced topics are optional or specialized XIS capabilities. They are important, but they should not block a developer
+Advanced topics are optional or specialized MEAK capabilities. They are important, but they should not block a developer
 who wants to build a minimal application.
 
 If you want quick results, start with the [Quickstart](../quickstart.md). Then read the core user documentation:
@@ -17,7 +17,7 @@ If you want quick results, start with the [Quickstart](../quickstart.md). Then r
 ## Available Advanced Pages
 
 - [Events](../events.md): declare refresh keys and publish events with `RefreshEventPublisher`.
-- [XIS theme](theme.md): generated standard pages, forms, navigation, layout, and theme customization.
+- [MEAK theme](theme.md): generated standard pages, forms, navigation, layout, and theme customization.
 - [Microfrontend Architecture](microfrontend-architecture.md)
 - [Reusable web artifacts](reusable-web-artifacts.md)
 - [Aspects and interface advice](aspects.md)

@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a method as a factory method that creates and registers a component.
- * This is the XIS equivalent of Spring's {@code @Bean} annotation.
+ * This is the MEAK equivalent of Spring's {@code @Bean} annotation.
  *
  * <p>Methods annotated with {@code @Bean} must be declared in a component class (annotated with
  * {@code @Component} or similar). The method's return value is registered as a singleton in the

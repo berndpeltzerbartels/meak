@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * Uploaded file data made available to XIS controllers.
+ * Uploaded file data made available to MEAK controllers.
  */
 public final class UploadedFile {
 

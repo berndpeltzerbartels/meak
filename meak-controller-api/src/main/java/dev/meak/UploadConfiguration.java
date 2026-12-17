@@ -3,7 +3,7 @@ package dev.meak;
 /**
  * Application-wide upload limits.
  * <p>
- * XIS provides a default implementation. Host frameworks such as Spring may provide
+ * MEAK provides a default implementation. Host frameworks such as Spring may provide
  * their own implementation that reads the same {@code meak.upload.*} properties.
  * <p>
  * The two limits have different jobs:
@@ -12,7 +12,7 @@ package dev.meak;
  *     <li>{@link #getMaxFileSize()} is the default validation limit for one uploaded file.</li>
  * </ul>
  * A field or controller parameter annotated with {@link Upload#maxSize()} can use a more specific per-file validation
- * limit. Keep the request limit high enough for the largest valid form submission if you want XIS to return normal
+ * limit. Keep the request limit high enough for the largest valid form submission if you want MEAK to return normal
  * validation messages for oversized files. If the complete HTTP request exceeds {@code getMaxRequestSize()}, the request
  * may be rejected before controller validation runs.
  */

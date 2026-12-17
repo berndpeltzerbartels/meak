@@ -70,9 +70,9 @@ subprojects {
         options.addStringOption("docencoding", "UTF-8")
     }
 
-    def generatedFrameworkComponentsDir = layout.buildDirectory.dir("generated/sources/xisFrameworkComponents/java/main")
-    def generatedFrameworkComponentIndexDir = layout.buildDirectory.dir("generated/resources/xisFrameworkComponents/main")
-    def generateFrameworkComponents = tasks.register("xisGenerateFrameworkComponents", dev.meak.gradle.GenerateFrameworkComponentsTask) {
+    def generatedFrameworkComponentsDir = layout.buildDirectory.dir("generated/sources/meakFrameworkComponents/java/main")
+    def generatedFrameworkComponentIndexDir = layout.buildDirectory.dir("generated/resources/meakFrameworkComponents/main")
+    def generateFrameworkComponents = tasks.register("generateFrameworkComponents", dev.meak.gradle.GenerateFrameworkComponentsTask) {
         sourceFiles.from(fileTree("src/main/java") {
             include "**/*.java"
         })
@@ -90,8 +90,8 @@ subprojects {
         dependsOn generateFrameworkComponents
     }
 
-    def generatedNativeClassCatalogDir = layout.buildDirectory.dir("generated/resources/xisNativeClassCatalog/main")
-    def generateNativeClassCatalog = tasks.register("xisGenerateNativeClassCatalog", dev.meak.gradle.GenerateNativeClassCatalogTask) {
+    def generatedNativeClassCatalogDir = layout.buildDirectory.dir("generated/resources/meakNativeClassCatalog/main")
+    def generateNativeClassCatalog = tasks.register("generateNativeClassCatalog", dev.meak.gradle.GenerateNativeClassCatalogTask) {
         sourceFiles.from(fileTree("src/main/java") {
             include "**/*.java"
         })
@@ -110,21 +110,21 @@ subprojects {
 
 }
 
-tasks.register("xisGenerateAllFrameworkComponents") {
+tasks.register("generateAllFrameworkComponents") {
     group = "build"
-    description = "Generates XIS framework component registries for all Java modules."
-    dependsOn subprojects.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+    description = "Generates MEAK framework component registries for all Java modules."
+    dependsOn subprojects.collect { it.tasks.named("generateFrameworkComponents") }
 }
 
-tasks.register("xisGenerateAllNativeClassCatalogs") {
+tasks.register("generateAllNativeClassCatalogs") {
     group = "build"
-    description = "Generates XIS native class catalogs for all Java modules."
-    dependsOn subprojects.collect { it.tasks.named("xisGenerateNativeClassCatalog") }
+    description = "Generates MEAK native class catalogs for all Java modules."
+    dependsOn subprojects.collect { it.tasks.named("generateNativeClassCatalog") }
 }
 
 project(":meak-boot-native") {
-    def generatedBootFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/xisBootFrameworkCatalog/java/main")
-    def generateBootFrameworkCatalog = tasks.register("xisGenerateBootFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
+    def generatedBootFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/meakBootFrameworkCatalog/java/main")
+    def generateBootFrameworkCatalog = tasks.register("generateBootFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
         outputDirectory.set(generatedBootFrameworkCatalogDir)
     }
 
@@ -142,7 +142,7 @@ project(":meak-boot-native") {
         if (!bootFrameworkModules.contains(project)) {
             bootFrameworkModules << project
         }
-        def bootFrameworkGeneratorTasks = bootFrameworkModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+        def bootFrameworkGeneratorTasks = bootFrameworkModules.collect { it.tasks.named("generateFrameworkComponents") }
         generateBootFrameworkCatalog.configure {
             registrySourceRoots.from(bootFrameworkGeneratorTasks.collect { it.flatMap { task -> task.outputDirectory } })
         }
@@ -154,11 +154,11 @@ project(":meak-boot-native") {
 }
 
 project(":meak-http-controller-native") {
-    def generatedHttpFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/xisHttpFrameworkCatalog/java/main")
-    def generateHttpFrameworkCatalog = tasks.register("xisGenerateHttpFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
+    def generatedHttpFrameworkCatalogDir = layout.buildDirectory.dir("generated/sources/meakHttpFrameworkCatalog/java/main")
+    def generateHttpFrameworkCatalog = tasks.register("generateHttpFrameworkCatalog", dev.meak.gradle.GenerateBootFrameworkCatalogTask) {
         outputDirectory.set(generatedHttpFrameworkCatalogDir)
         nativeRuntimePackage.set("dev.meak.http.nativeimage")
-        generatedClassName.set("XisGeneratedHttpFrameworkComponents")
+        generatedClassName.set("MeakGeneratedHttpFrameworkComponents")
     }
 
     sourceSets.main.java.srcDir(generatedHttpFrameworkCatalogDir)
@@ -175,7 +175,7 @@ project(":meak-http-controller-native") {
         if (!httpFrameworkModules.contains(project)) {
             httpFrameworkModules << project
         }
-        def httpFrameworkGeneratorTasks = httpFrameworkModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
+        def httpFrameworkGeneratorTasks = httpFrameworkModules.collect { it.tasks.named("generateFrameworkComponents") }
         generateHttpFrameworkCatalog.configure {
             registrySourceRoots.from(httpFrameworkGeneratorTasks.collect { it.flatMap { task -> task.outputDirectory } })
         }
@@ -192,44 +192,44 @@ subprojects {
         if (implementationConfiguration == null) {
             return
         }
-        def usesXisBootNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
+        def usesMeakBootNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
             if (dependency instanceof org.gradle.api.artifacts.ProjectDependency) {
                 return dependency.dependencyProject.path == ":meak-boot-native"
             }
             return dependency.group == "dev.meak" && dependency.name == "meak-boot-native"
         }
-        def usesXisHttpControllerNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
+        def usesMeakHttpControllerNative = implementationConfiguration.allDependencies.stream().anyMatch { dependency ->
             if (dependency instanceof org.gradle.api.artifacts.ProjectDependency) {
                 return dependency.dependencyProject.path == ":meak-http-controller-native"
             }
             return dependency.group == "dev.meak" && dependency.name == "meak-http-controller-native"
         }
-        if (!usesXisBootNative && !usesXisHttpControllerNative) {
+        if (!usesMeakBootNative && !usesMeakHttpControllerNative) {
             return
         }
 
-        def generatedApplicationComponentsDir = layout.buildDirectory.dir("generated/sources/xisApplicationComponents/java/main")
+        def generatedApplicationComponentsDir = layout.buildDirectory.dir("generated/sources/meakApplicationComponents/java/main")
         def applicationComponentModules = configurations.compileClasspath.allDependencies
                 .withType(org.gradle.api.artifacts.ProjectDependency)
                 .collect { it.dependencyProject }
                 .findAll { it.plugins.hasPlugin("java") }
                 .unique()
-        def applicationComponentGeneratorTasks = applicationComponentModules.collect { it.tasks.named("xisGenerateFrameworkComponents") }
-        def generateApplicationComponents = tasks.register("xisGenerateApplicationComponents", dev.meak.gradle.GenerateApplicationComponentCatalogTask) {
-            nativeRuntimePackage.set(usesXisHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage")
-            registryIndexFiles.from(tasks.named("xisGenerateFrameworkComponents").flatMap { task -> task.registryIndexOutputDirectory })
+        def applicationComponentGeneratorTasks = applicationComponentModules.collect { it.tasks.named("generateFrameworkComponents") }
+        def generateApplicationComponents = tasks.register("generateApplicationComponents", dev.meak.gradle.GenerateApplicationComponentCatalogTask) {
+            nativeRuntimePackage.set(usesMeakHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage")
+            registryIndexFiles.from(tasks.named("generateFrameworkComponents").flatMap { task -> task.registryIndexOutputDirectory })
             registryIndexFiles.from(applicationComponentGeneratorTasks.collect { it.flatMap { task -> task.registryIndexOutputDirectory } })
             registryIndexFiles.from(configurations.compileClasspath)
             outputDirectory.set(generatedApplicationComponentsDir)
         }
 
-        def generatedNativeRunnerDir = layout.buildDirectory.dir("generated/sources/xisNativeRunner/java/main")
-        def selectedNativeRuntimePackage = usesXisHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage"
-        def selectedApplicationAnnotationName = usesXisHttpControllerNative ? "MeakHttpApplication" : "MeakBootApplication"
-        def selectedFullyQualifiedApplicationAnnotationName = usesXisHttpControllerNative
+        def generatedNativeRunnerDir = layout.buildDirectory.dir("generated/sources/meakNativeRunner/java/main")
+        def selectedNativeRuntimePackage = usesMeakHttpControllerNative ? "dev.meak.http.nativeimage" : "dev.meak.boot.nativeimage"
+        def selectedApplicationAnnotationName = usesMeakHttpControllerNative ? "MeakHttpApplication" : "MeakBootApplication"
+        def selectedFullyQualifiedApplicationAnnotationName = usesMeakHttpControllerNative
                 ? "dev.meak.http.MeakHttpApplication"
                 : "dev.meak.boot.MeakBootApplication"
-        def generateNativeRunner = tasks.register("xisGenerateNativeRunner", dev.meak.gradle.GenerateNativeRunnerTask) {
+        def generateNativeRunner = tasks.register("generateNativeRunner", dev.meak.gradle.GenerateNativeRunnerTask) {
             sourceFiles.from(fileTree(layout.projectDirectory.dir("src/main/java")) {
                 include "**/*.java"
             })
@@ -239,23 +239,23 @@ subprojects {
             fullyQualifiedApplicationAnnotationName.set(selectedFullyQualifiedApplicationAnnotationName)
         }
 
-        def generatedNativeReflectionConfigDir = layout.buildDirectory.dir("generated/resources/xisNativeReflectionConfig/main")
-        def generateNativeReflectionConfig = tasks.register("xisGenerateNativeReflectionConfig", dev.meak.gradle.GenerateNativeReflectionConfigTask) {
-            classCatalogFiles.from(tasks.named("xisGenerateNativeClassCatalog").flatMap { task -> task.outputDirectory })
+        def generatedNativeReflectionConfigDir = layout.buildDirectory.dir("generated/resources/meakNativeReflectionConfig/main")
+        def generateNativeReflectionConfig = tasks.register("generateNativeReflectionConfig", dev.meak.gradle.GenerateNativeReflectionConfigTask) {
+            classCatalogFiles.from(tasks.named("generateNativeClassCatalog").flatMap { task -> task.outputDirectory })
             classCatalogFiles.from(configurations.runtimeClasspath)
             outputDirectory.set(generatedNativeReflectionConfigDir)
         }
 
-        def generatedNativeProxyConfigDir = layout.buildDirectory.dir("generated/resources/xisNativeProxyConfig/main")
-        def generateNativeProxyConfig = tasks.register("xisGenerateNativeProxyConfig", dev.meak.gradle.GenerateNativeProxyConfigTask) {
+        def generatedNativeProxyConfigDir = layout.buildDirectory.dir("generated/resources/meakNativeProxyConfig/main")
+        def generateNativeProxyConfig = tasks.register("generateNativeProxyConfig", dev.meak.gradle.GenerateNativeProxyConfigTask) {
             sourceFiles.from(fileTree(layout.projectDirectory.dir("src/main/java")) {
                 include "**/*.java"
             })
             outputDirectory.set(generatedNativeProxyConfigDir)
         }
 
-        def generatedNativeResourceCatalogDir = layout.buildDirectory.dir("generated/resources/xisNativeResourceCatalog/main")
-        def generateNativeResourceCatalog = tasks.register("xisGenerateNativeResourceCatalog", dev.meak.gradle.GenerateNativeResourceCatalogTask) {
+        def generatedNativeResourceCatalogDir = layout.buildDirectory.dir("generated/resources/meakNativeResourceCatalog/main")
+        def generateNativeResourceCatalog = tasks.register("generateNativeResourceCatalog", dev.meak.gradle.GenerateNativeResourceCatalogTask) {
             applicationResourceRoots.from(layout.projectDirectory.dir("src/main/resources"))
             applicationResourceRoots.from(layout.projectDirectory.dir("src/main/java"))
             classpathFiles.from(configurations.runtimeClasspath)
@@ -302,13 +302,15 @@ def releaseCoordinates = {
     coordinates.unique().sort()
 }
 
+def localReleaseRepository = file(System.getProperty('maven.repo.local'))
+
 def localReleaseArtifactDir = { String coordinate ->
     def parts = coordinate.split(':')
     if (parts.length != 2) {
         throw new GradleException("Invalid release coordinate: ${coordinate}")
     }
     def groupPath = parts[0].replace('.', File.separator)
-    new File(System.getProperty("user.home"), ".m2/repository/${groupPath}/${parts[1]}/${project.projectVersion}")
+    new File(localReleaseRepository, "${groupPath}/${parts[1]}/${project.projectVersion}")
 }
 
 def releasePomFile = { String coordinate ->
@@ -385,8 +387,7 @@ def copyReleaseArtifacts = { File repositoryDir ->
         if (!sourceDir.exists()) {
             throw new GradleException("Missing release artifact directory: ${sourceDir.absolutePath}")
         }
-        def relativePath = new File(System.getProperty("user.home"), ".m2/repository")
-                .toPath()
+        def relativePath = localReleaseRepository.toPath()
                 .relativize(sourceDir.toPath())
                 .toString()
         copy {
@@ -493,7 +494,7 @@ task prepareReleaseSmokeRepository {
 
 task releaseConsumerSmokeTest {
     group = 'verification'
-    description = 'Verifies that an external Gradle consumer can resolve XIS artifacts without mavenLocal().'
+    description = 'Verifies that an external Gradle consumer can resolve MEAK artifacts without mavenLocal().'
 
     dependsOn prepareReleaseSmokeRepository
 
@@ -519,7 +520,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'xis-release-consumer-smoke'
+rootProject.name = 'meak-release-consumer-smoke'
 """.stripIndent()
 
         new File(smokeDir, 'build.gradle').text = """
@@ -616,6 +617,7 @@ task createReleaseZip(type: JavaExec) {
 
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'ReleaseZip'
+    systemProperty 'maven.repo.local', localReleaseRepository.absolutePath
 
     doFirst {
         setArgs([

@@ -9,7 +9,7 @@ import java.sql.SQLFeatureNotSupportedException;
 import java.util.logging.Logger;
 
 /**
- * Minimal default {@link DataSource} for small XIS SQL applications.
+ * Minimal default {@link DataSource} for small MEAK SQL applications.
  * <p>
  * Applications that provide their own {@code DataSource} automatically replace
  * this default component. The implementation can optionally create a HikariCP

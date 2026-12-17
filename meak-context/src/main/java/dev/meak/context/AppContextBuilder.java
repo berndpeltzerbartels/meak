@@ -5,11 +5,11 @@ import java.util.Arrays;
 import java.util.Collection;
 
 /**
- * Builder for manually creating a XIS {@link AppContext}.
+ * Builder for manually creating a MEAK {@link AppContext}.
  *
  * <p>This is mainly useful for tests, embedded applications, and integrations
- * that do not start through XIS Boot. The convenience method {@link #withXIS()}
- * enables the standard XIS annotations and framework package scan.</p>
+ * that do not start through MEAK Boot. The convenience method {@link #withMeak()}
+ * enables the standard MEAK annotations and framework package scan.</p>
  */
 @SuppressWarnings({"unchecked", "unused"})
 public interface AppContextBuilder {
@@ -57,9 +57,9 @@ public interface AppContextBuilder {
     AppContextBuilder withPackage(String pack);
 
     /**
-     * Enables the standard XIS context annotations and scans the framework package.
+     * Enables the standard MEAK context annotations and scans the framework package.
      */
-    default AppContextBuilder withXIS() {
+    default AppContextBuilder withMeak() {
         return withBeanInitAnnotation(Init.class)
                 .withComponentAnnotation(Component.class)
                 .withDependencyFieldAnnotation(Inject.class)

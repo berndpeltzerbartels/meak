@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Generic SSE connection registry for standalone HTTP-controller use.
  * <p>
- * It deliberately does not know about XIS pages, frontlets, refresh events, or
+ * It deliberately does not know about MEAK pages, frontlets, refresh events, or
  * authentication. Applications choose their own {@link SseConnectionKey}s and
  * can register the same emitter under several keys when needed.
  */

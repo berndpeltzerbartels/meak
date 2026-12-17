@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-This quickstart creates a small XIS application with Spring Boot. The standalone XIS Boot runtime follows the same page,
+This quickstart creates a small MEAK application with Spring Boot. The standalone MEAK Boot runtime follows the same page,
 template, and action model; only the application entry point and dependencies differ.
 
 ## Prerequisites
@@ -10,7 +10,7 @@ template, and action model; only the application entry point and dependencies di
 - Java 17 or newer
 - Gradle 8 or newer
 
-Java is the shortest path through this quickstart. XIS also supports Groovy 4+ and Kotlin controllers and form DTOs; see
+Java is the shortest path through this quickstart. MEAK also supports Groovy 4+ and Kotlin controllers and form DTOs; see
 [Groovy support](groovy.md) and [Kotlin support](kotlin.md) when you want to write the server-side code in another JVM
 language.
 
@@ -19,7 +19,7 @@ language.
 `settings.gradle`
 
 ```groovy
-rootProject.name = "my-xis-app"
+rootProject.name = "my-meak-app"
 ```
 
 `build.gradle`
@@ -53,9 +53,9 @@ test {
 }
 ```
 
-The `dev.meak.plugin` plugin adds the XIS annotation processor, copies HTML templates from `src/main/java` into the
-runtime resources, configures the XIS test starter, adds the XIS scaffolding tasks, aligns XIS dependency versions to
-the plugin version, and adds XIS Boot run/build tasks when you use `meak-boot`. You do not add `meak-test` or
+The `dev.meak.plugin` plugin adds the MEAK annotation processor, copies HTML templates from `src/main/java` into the
+runtime resources, configures the MEAK test starter, adds the MEAK scaffolding tasks, aligns MEAK dependency versions to
+the plugin version, and adds MEAK Boot run/build tasks when you use `meak-boot`. You do not add `meak-test` or
 `meak-boot-starter-test` yourself in this setup; the plugin adds the matching test dependency automatically. See
 [Gradle plugin and tools](gradle-plugin.md) for the complete task overview.
 
@@ -80,7 +80,7 @@ class Application {
 
 ## Where Templates Go
 
-XIS templates normally live next to the Java controller in the same package. If the controller is:
+MEAK templates normally live next to the Java controller in the same package. If the controller is:
 
 ```text
 src/main/java/example/dashboard/DashboardPage.java
@@ -93,17 +93,17 @@ src/main/java/example/dashboard/DashboardPage.html
 ```
 
 This is intentional. You usually work on the controller and template together, and keeping them side by side makes that
-relationship visible in the project tree. The XIS Gradle plugin copies these HTML files into the application resources
+relationship visible in the project tree. The MEAK Gradle plugin copies these HTML files into the application resources
 during the build.
 
 The plugin can generate missing templates for page and frontlet controllers:
 
 ```bash
-./gradlew xisTemplates
+./gradlew meakTemplates
 ```
 
-Run this after adding a controller when you want XIS to create the template file in the right package. It is often worth
-writing the controller methods first, even if their bodies are still simple. When `xisTemplates` sees `@ModelData`,
+Run this after adding a controller when you want MEAK to create the template file in the right package. It is often worth
+writing the controller methods first, even if their bodies are still simple. When `meakTemplates` sees `@ModelData`,
 `@FormData`, and `@Action` methods, it can generate expressions, repeated blocks, forms, validation message
 placeholders,
 and action buttons that already match the controller. Generated templates are starting points; edit them like normal
@@ -112,20 +112,20 @@ HTML.
 The plugin can also generate starter integration tests for page controllers:
 
 ```bash
-./gradlew xisTests
+./gradlew meakTests
 ```
 
-Generated tests use `@MeakBootTest`, register the page controller in the XIS test context, and open the page through its
-URL. The required XIS test starter is added automatically by the plugin. Generated tests compile before the full page
+Generated tests use `@MeakBootTest`, register the page controller in the MEAK test context, and open the page through its
+URL. The required MEAK test starter is added automatically by the plugin. Generated tests compile before the full page
 behavior is
 implemented, so you can use them for a TDD-style workflow: sketch the page class and its model/form/action methods, run
-`./gradlew xisTemplates xisTests`, edit the generated test until it describes the UI behavior you want, then implement
+`./gradlew meakTemplates meakTests`, edit the generated test until it describes the UI behavior you want, then implement
 the services and refine the template until the test passes.
 
-When the first version of a page is ready, run XIS validation checks manually:
+When the first version of a page is ready, run MEAK validation checks manually:
 
 ```bash
-./gradlew xisValidate
+./gradlew meakValidate
 ```
 
 This is also the command you usually want in a CI pipeline. It stops at the first validation problem by default and
@@ -134,8 +134,8 @@ points to the affected template file and line.
 ## First Page
 
 The first page may feel familiar if you remember simpler request-oriented web models: a controller exposes data and a
-template renders it. XIS keeps that simple programming shape, but it is not classic server-side rendering. The browser
-runs a SPA-style DOM application; XIS hides the client-server protocol, DOM replacement, navigation, and refresh logic
+template renders it. MEAK keeps that simple programming shape, but it is not classic server-side rendering. The browser
+runs a SPA-style DOM application; MEAK hides the client-server protocol, DOM replacement, navigation, and refresh logic
 under the hood.
 
 `src/main/java/example/dashboard/DashboardPage.java`
@@ -158,7 +158,7 @@ class DashboardPage {
 }
 ```
 
-Create the template manually or run `./gradlew xisTemplates` and refine the generated content. Because the controller
+Create the template manually or run `./gradlew meakTemplates` and refine the generated content. Because the controller
 already has a `title` model method, the generated template contains a `${title}` expression as a useful starting point:
 
 `src/main/java/example/dashboard/DashboardPage.html`
@@ -172,7 +172,7 @@ already has a `title` model method, the generated template contains a `${title}`
 </head>
 <body>
 <h1>${title}</h1>
-<p>Your first XIS page is running.</p>
+<p>Your first MEAK page is running.</p>
 </body>
 </html>
 ```
@@ -194,7 +194,7 @@ http://localhost:8080/
 To generate a first test skeleton for the page, run:
 
 ```bash
-./gradlew xisTests
+./gradlew meakTests
 ```
 
 This creates `src/test/java/example/dashboard/DashboardPageTest.java` if the file does not already exist. The generated
@@ -246,9 +246,9 @@ class CounterPage {
 </html>
 ```
 
-The action is invoked through XIS. You do not create a REST endpoint for it.
+The action is invoked through MEAK. You do not create a REST endpoint for it.
 
-You can generate the test file with `./gradlew xisTests`; you do not have to create the boilerplate yourself. The
+You can generate the test file with `./gradlew meakTests`; you do not have to create the boilerplate yourself. The
 generated file is intentionally small, so make the behavior explicit by adding the click and assertions:
 
 `src/test/java/example/dashboard/CounterPageTest.java`
@@ -287,7 +287,7 @@ class CounterPageTest {
 
 ## Add a Form With Validation
 
-Forms bind HTML controls to a Java object. XIS deserializes the submitted values, validates annotations, and calls the
+Forms bind HTML controls to a Java object. MEAK deserializes the submitted values, validates annotations, and calls the
 action only when validation succeeds.
 
 `src/main/java/example/customer/CustomerForm.java`
@@ -389,7 +389,7 @@ dependencies {
 Create a local PostgreSQL database:
 
 ```bash
-createdb xis_quickstart
+createdb meak_quickstart
 ```
 
 Point the application at that database:
@@ -397,17 +397,17 @@ Point the application at that database:
 `src/main/resources/application.properties`
 
 ```properties
-meak.sql.url=jdbc:postgresql://localhost:5432/xis_quickstart
+meak.sql.url=jdbc:postgresql://localhost:5432/meak_quickstart
 meak.sql.driver-class-name=org.postgresql.Driver
 ```
 
-`meak.sql.url` is required when XIS creates the default SQL `DataSource`. Without it, startup fails before repositories
+`meak.sql.url` is required when MEAK creates the default SQL `DataSource`. Without it, startup fails before repositories
 or DDL change sets can run.
 
 If your local PostgreSQL needs explicit credentials, also add `meak.sql.user` and `meak.sql.password`.
 
-Add a DDL change set for the customer table. XIS discovers change-set classes at startup, runs missing changes against
-the configured `DataSource`, and records them in `__xis_schema_change`, so the table is created without a separate SQL
+Add a DDL change set for the customer table. MEAK discovers change-set classes at startup, runs missing changes against
+the configured `DataSource`, and records them in `__meak_schema_change`, so the table is created without a separate SQL
 script:
 
 `src/main/java/example/customer/CustomerSchema.java`
@@ -676,7 +676,7 @@ The HTML template does not change. The existing customer id comes from the page 
 
 The customer pages now work end to end: list, new, edit, validation, and SQL persistence. When a part of the UI should
 be modular or replaceable on its own, move it into frontlets. A frontlet has its own controller and template fragment,
-and XIS can reload or replace just that fragment instead of rebuilding the whole page.
+and MEAK can reload or replace just that fragment instead of rebuilding the whole page.
 
 `src/main/java/example/customer/CustomerFrontletPage.java`
 
@@ -839,7 +839,7 @@ list to the form above. The frontlet action can read the same parameter, so the 
 field.
 
 Frontlets also become useful when an application grows beyond one deployment unit. Pages and frontlets can be served by
-different XIS applications, so teams can split a shell page and selected UI fragments across runtimes. That is an
+different MEAK applications, so teams can split a shell page and selected UI fragments across runtimes. That is an
 advanced setup; continue with [Microfrontend Architecture](advanced/microfrontend-architecture.md) when you need it.
 
 ## Add Authentication

@@ -1,6 +1,6 @@
 # AGENTS
 
-This module is the public MongoDB integration for XIS.
+This module is the public MongoDB integration for MEAK.
 
 End-user relevance:
 - Users may depend on `meak-mongodb` for Mongo document repositories and change/watch support.

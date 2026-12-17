@@ -3,7 +3,7 @@
 [Documentation map](../../README.md)
 
 Use a modal when the user should edit or confirm something without leaving the current page context. A modal is a normal
-XIS controller with its own template fragment, model data, form data, actions, validation, and parameters.
+MEAK controller with its own template fragment, model data, form data, actions, validation, and parameters.
 
 ## Define A Modal
 
@@ -129,13 +129,13 @@ ModalResponse save(@FormData("customer") CustomerForm customer) {
 }
 ```
 
-If the modal was opened from a page, `reloadParent()` reloads that page. If it was opened from a frontlet, XIS reloads
+If the modal was opened from a page, `reloadParent()` reloads that page. If it was opened from a frontlet, MEAK reloads
 exactly the frontlet instance that opened the modal. This matters for lists where every row is the same frontlet type:
 saving one row dialog should not reload every row.
 
 ## Validation
 
-Validation works like normal XIS forms. If validation fails, the modal stays open, the action method is not called, and
+Validation works like normal MEAK forms. If validation fails, the modal stays open, the action method is not called, and
 the validation messages are rendered inside the modal.
 
 ## When To Use Events Instead

@@ -24,7 +24,7 @@ class MongoDbSystemTest {
 
     @BeforeAll
     static void createDatabase() {
-        database = MongoClients.create(MONGODB.getReplicaSetUrl()).getDatabase("xis_system_tests");
+        database = MongoClients.create(MONGODB.getReplicaSetUrl()).getDatabase("meak_system_tests");
     }
 
     @BeforeEach

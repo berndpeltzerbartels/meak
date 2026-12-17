@@ -14,10 +14,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * CORS policy for distributed XIS deployments.
+ * CORS policy for distributed MEAK deployments.
  * <p>
  * The default HTTP controller filter only allows same-origin requests. In a
- * distributed XIS application the allowed cross origins are part of the
+ * distributed MEAK application the allowed cross origins are part of the
  * deployment topology, so they are resolved from {@link MeakDistributedConfig}.
  */
 @Component

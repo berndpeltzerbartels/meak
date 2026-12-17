@@ -1,7 +1,7 @@
 package dev.meak;
 
 /**
- * Marker interface for controller action results that instruct XIS to perform
+ * Marker interface for controller action results that instruct MEAK to perform
  * navigation or UI updates after the action completed.
  *
  * <p>Most application code returns one of the concrete response types such as

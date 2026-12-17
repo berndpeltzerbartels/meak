@@ -404,8 +404,8 @@ complete and intentionally detailed.
 - [External OpenID Connect providers](docs/user/security.md#external-idp)
 - [Keycloak](docs/user/security.md#keycloak)
 - [Google](docs/user/security.md#google)
-- [MEAK as an OpenID Connect provider](docs/user/security.md#xis-as-an-openid-connect-provider)
-- [SSO in distributed MEAK applications](docs/user/security.md#sso-in-distributed-xis-applications)
+- [MEAK as an OpenID Connect provider](docs/user/security.md#meak-as-an-openid-connect-provider)
+- [SSO in distributed MEAK applications](docs/user/security.md#sso-in-distributed-meak-applications)
 
 ### Plain HTTP Endpoints For External Clients
 
@@ -435,7 +435,7 @@ complete and intentionally detailed.
 - [Custom JavaScript extension files](docs/user/advanced/custom-javascript.md#register-extension-files)
 - [JavaScript extension dependency artifacts, including `meak-javascript-jquery`](docs/user/advanced/custom-javascript.md#add-a-javascript-extension-dependency)
 - [Custom EL functions](docs/user/advanced/custom-javascript.md#add-custom-el-functions)
-- [Submitting MEAK forms from JavaScript](docs/user/advanced/custom-javascript.md#submit-a-xis-form-from-javascript)
+- [Submitting MEAK forms from JavaScript](docs/user/advanced/custom-javascript.md#submit-a-meak-form-from-javascript)
 
 ### Testing And Tools
 
@@ -445,11 +445,11 @@ complete and intentionally detailed.
 - [`@MeakBootTest`](docs/user/examples-and-tests.md)
 - [`dev.meak.test.Mock`, `dev.meak.test.Spy`, and `dev.meak.test.Captor`](docs/user/examples-and-tests.md)
 - [Gradle plugin and tools](docs/user/gradle-plugin.md)
-- [`xisTemplates`](docs/user/gradle-plugin.md#xistemplates)
-- [`xisTests`](docs/user/gradle-plugin.md#xistests)
-- [`xisValidate`](docs/user/gradle-plugin.md#xisvalidate)
-- [`xisJar`](docs/user/gradle-plugin.md#xisjar)
-- [`xisRun`](docs/user/gradle-plugin.md#xisrun)
+- [`meakTemplates`](docs/user/gradle-plugin.md#meaktemplates)
+- [`meakTests`](docs/user/gradle-plugin.md#meaktests)
+- [`meakValidate`](docs/user/gradle-plugin.md#meakvalidate)
+- [`meakJar`](docs/user/gradle-plugin.md#meakjar)
+- [`meakRun`](docs/user/gradle-plugin.md#meakrun)
 
 ## Annotation Index
 

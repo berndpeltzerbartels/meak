@@ -3,7 +3,7 @@ package dev.meak.sql;
 import dev.meak.context.Component;
 
 /**
- * Explicit transaction boundary for XIS SQL repository operations.
+ * Explicit transaction boundary for MEAK SQL repository operations.
  *
  * <p>The transaction is bound to the current request/thread. Calling
  * {@link #begin()} does not open a JDBC connection immediately. The connection

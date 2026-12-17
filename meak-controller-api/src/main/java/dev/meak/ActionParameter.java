@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * drop action arguments, and form submitter parameters.</p>
  *
  * <p>Set {@link #value()} for a named action parameter. For positional action
- * arguments, either leave the annotation unnamed and let XIS assign the
+ * arguments, either leave the annotation unnamed and let MEAK assign the
  * expression argument position, or set {@link #index()} explicitly. Explicit
  * positional indexes are 1-based and mainly useful for function-style template
  * expressions such as drag-and-drop action arguments.</p>

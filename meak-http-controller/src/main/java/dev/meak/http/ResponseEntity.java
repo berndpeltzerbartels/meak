@@ -142,7 +142,7 @@ public class ResponseEntity<T> {
      * {@code ResponseEntity} does not know the transport scheme. The concrete
      * response writer removes that attribute only for plain HTTP requests.
      * <p>
-     * This extra step exists for Safari: when a local XIS application runs on
+     * This extra step exists for Safari: when a local MEAK application runs on
      * {@code http://localhost}, Safari silently ignores token cookies that carry
      * {@code Secure}. The login endpoint then creates valid tokens, redirects to
      * the target page, and the next request still looks anonymous. On HTTPS,

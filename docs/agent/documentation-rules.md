@@ -1,10 +1,10 @@
 # Agent Documentation Rules
 
-When working on XIS documentation, treat Markdown in this repository as canonical.
+When working on MEAK documentation, treat Markdown in this repository as canonical.
 
 ## Source Material
 
-The old XIS documentation application may be available through `docs-app` or `/Users/bernd/projects/xis-docs`.
+The archived documentation application may be available through the `docs-app` checkout.
 Its HTML files are useful source material, but do not preserve its structure blindly.
 
 ## Template Documentation Sources

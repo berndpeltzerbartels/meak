@@ -24,9 +24,9 @@ class TOTPSetupControllerTest {
     @BeforeEach
     void setUp() {
         System.setProperty("meak.totp.encryption-key", "setup-controller-test-key");
-        System.setProperty("meak.totp.issuer", "XIS Setup Controller Test");
+        System.setProperty("meak.totp.issuer", "MEAK Setup Controller Test");
         context = AppContext.builder()
-                .withXIS()
+                .withMeak()
                 .withPackage("dev.meak.totp")
                 .withSingletonClass(Credentials.class)
                 .withSingletonClass(Store.class)

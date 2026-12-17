@@ -10,7 +10,7 @@ import java.time.Duration;
 
 import static java.time.temporal.ChronoUnit.MINUTES;
 
-// TODO move to xis-login module
+// TODO move to meak-login module
 public class StateParameter {
 
     public static final Duration STATE_PARAMETER_EXPIRATION = Duration.of(15, MINUTES);

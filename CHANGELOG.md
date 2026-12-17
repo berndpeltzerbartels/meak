@@ -1,10 +1,17 @@
 # Changelog
 
+## 0.1.0 (MEAK)
+
+- Renamed the framework, Gradle tasks, generated types, and runtime identifiers for MEAK.
+- Renamed the SQL tables for migration history and stored credentials. Databases created by the predecessor need a schema migration before they can be reused with MEAK.
+
+Earlier entries describe the predecessor releases using current MEAK terminology.
+
 ## 0.21.0 - 2026-07-08
 
 ### Added
 
-- Extended the `one.xis.ddl` builder with schema teardown and migration operations, including `dropTable(...)`,
+- Extended the `dev.meak.ddl` builder with schema teardown and migration operations, including `dropTable(...)`,
   `alterTable(...)`, table renames, column renames, column type changes, column drops, index drops, and generated
   constraint drops for primary keys, unique constraints, and foreign keys.
 - Made DDL index creation explicit: `addIndex(...)`, `addIndexIfNotExists(...)`, `Column.index(...)`, and
@@ -12,7 +19,7 @@
 
 ### Removed
 
-- Removed the obsolete duplicate DDL API package `one.xis.sql.ddl`; the supported public API is `one.xis.ddl`.
+- Removed the obsolete duplicate SQL DDL package; the supported public API is `dev.meak.ddl`.
 
 ## 0.20.0 - 2026-07-04
 
@@ -28,28 +35,28 @@
 
 ### Added
 
-- Added the `xis-language-metadata` module to publish XIS template schema metadata separately for IDE and tooling
+- Added the `meak-language-metadata` module to publish MEAK template schema metadata separately for IDE and tooling
   integrations.
-- Added a portable `xis-sql` DDL builder for H2, MariaDB, and PostgreSQL with `createTableIfNotExists`, primary keys,
+- Added a portable `meak-sql` DDL builder for H2, MariaDB, and PostgreSQL with `createTableIfNotExists`, primary keys,
   indexes, unique constraints, foreign keys, generated identities, raw SQL execution, and validation for common schema
   mistakes.
-- Added fluent `xis-sql` DDL column shortcuts for common field types and single-column primary key, unique, and index
+- Added fluent `meak-sql` DDL column shortcuts for common field types and single-column primary key, unique, and index
   declarations.
 - Added fast-failing `Table.getColumn(String)` and `Column.foreignKey(Column)` shortcuts for single-column SQL DDL
   foreign keys.
-- Added dialect-specific quoting for reserved SQL identifiers in the `xis-sql` DDL builder.
-- Added `one.xis.ddl.@ChangeSet` and `one.xis.ddl.@Change` for automatic linear SQL DDL change-set execution with a
-  persistent migration history table. `@ChangeSet` is now also a XIS/Spring component stereotype.
+- Added dialect-specific quoting for reserved SQL identifiers in the `meak-sql` DDL builder.
+- Added `dev.meak.ddl.@ChangeSet` and `dev.meak.ddl.@Change` for automatic linear SQL DDL change-set execution with a
+  persistent migration history table. `@ChangeSet` is now also a MEAK/Spring component stereotype.
 - Added `@WelcomePage` support for router routes, including method-level `@WelcomePage` on `@Route` methods and
   class-level `@WelcomePage` on routers with exactly one route.
 - Clarified router navigation as page navigation and reject frontlet/modal route return types during startup.
-- Added the standalone HTTP Controller runtime with `@XISHttpApplication`, `XISHttpRunner`, public resource handling, and
-  `xis-http-controller-native` for HTTP-controller-only native executables.
-- Added a generic SSE endpoint layer shared by Netty/XIS Boot and Spring, including connection key handling and hub
+- Added the standalone HTTP Controller runtime with `@MeakHttpApplication`, `MeakHttpRunner`, public resource handling, and
+  `meak-http-controller-native` for HTTP-controller-only native executables.
+- Added a generic SSE endpoint layer shared by Netty/MEAK Boot and Spring, including connection key handling and hub
   tests for multiple browser clients.
 - Added local credential modules backed by Password4j, including in-memory abstractions and SQL persistence support.
 - Added secure IDP credential storage modules for client and user credentials, including SQL-backed storage.
-- Added SQL `DataSourceProvider` support so datasource creation can be supplied consistently in XIS Boot, Spring, and
+- Added SQL `DataSourceProvider` support so datasource creation can be supplied consistently in MEAK Boot, Spring, and
   tests.
 - Added native build support for HTTP-controller-only applications and host-oriented native compilation options through
   the Gradle plugin.
@@ -58,13 +65,13 @@
 
 - IDP token generation now applies the configured access, refresh, and ID token validities separately and reports token
   response expiration values as relative durations.
-- Moved XIS template schema resources out of `xis-javascript`, removed the obsolete generated HTML schema, and refreshed
-  the XIS schema metadata for current template elements and attributes.
+- Moved MEAK template schema resources out of `meak-javascript`, removed the obsolete generated HTML schema, and refreshed
+  the MEAK schema metadata for current template elements and attributes.
 - Renamed the public user-account abstraction from `UserInfo`/`UserInfoService` to `UserAccount`/`UserAccountService`.
 - Kept native runner implementation types out of the user-facing application API; generated code now invokes the native
   runner infrastructure internally.
-- Moved the Netty HTTP runtime classes into the HTTP controller module so the HTTP API can run without `xis-boot`.
-- Reworked Spring/XIS HTTP filtering so public resources and XIS controller handling can coexist more predictably.
+- Moved the Netty HTTP runtime classes into the HTTP controller module so the HTTP API can run without `meak-boot`.
+- Reworked Spring/MEAK HTTP filtering so public resources and MEAK controller handling can coexist more predictably.
 - Improved the Gradle plugin's native tasks and generated catalogs, including framework component catalogs and
   configurable native-image arguments.
 
@@ -82,7 +89,7 @@
 
 - Fixed form actions returning `PageUrlResponse` with store data so the browser writes the store values and navigates
   instead of re-rendering the current page.
-- Fixed browser parsing of structural XIS tags inside `<select>` elements by rewriting `xis:foreach` and `xis:if` before
+- Fixed browser parsing of structural MEAK tags inside `<select>` elements by rewriting `meak:foreach` and `meak:if` before
   browser parsing can drop unknown child tags. This covers direct `<select>` usage and select markup inside templates.
 - Fixed native component catalog generation so `@Service` classes and generated service components are included.
 - Fixed native class catalog generation for nested DTOs, records, validation objects, and inner classes used by
@@ -98,7 +105,7 @@
 
 ### Changed
 
-- Renamed the public XIS Theme template namespace from `theme:` to `xt:` so themed templates stay compact without using a
+- Renamed the public MEAK Theme template namespace from `theme:` to `xt:` so themed templates stay compact without using a
   broad or ambiguous prefix.
 - Improved themed navigation styling, including clearer nested navigation groups and more stable hover behavior.
 - Clarified the release workflow for agent-driven releases, including ZIP verification, changelog updates, documentation
@@ -129,20 +136,20 @@
   `@JavascriptExtension`, and `@LocalDatabase`.
 - Removed the unused `FrontletResponse.reloadFrontlet` shortcut to avoid confusion with targeted container/frontlet
   reloads.
-- Clarified distributed configuration by documenting the current `hosts` and `origins` setup for XIS Boot and Spring
+- Clarified distributed configuration by documenting the current `hosts` and `origins` setup for MEAK Boot and Spring
   Boot applications.
 
 ### Fixed
 
 - Server-side action errors are now surfaced through the built-in toast message UI instead of being left only in the
   rendered page markup.
-- `@XisBootTest` integration contexts now support custom annotations in scanned test applications.
-- Template validation now rejects unknown `xis:*` elements instead of silently accepting misspelled framework tags.
+- `@MeakBootTest` integration contexts now support custom annotations in scanned test applications.
+- Template validation now rejects unknown `meak:*` elements instead of silently accepting misspelled framework tags.
 
 ### Documentation
 
 - Expanded the annotation, tag, attribute, EL function, include, HTTP controller, and response API documentation.
-- Documented generated test setup, Spring bean handling in XIS tests, and release E2E expectations.
+- Documented generated test setup, Spring bean handling in MEAK tests, and release E2E expectations.
 - Updated documented Gradle plugin and dependency examples to `0.16.1`.
 
 ## 0.16.0 - 2026-05-27
@@ -169,7 +176,7 @@
 
 ### Documentation
 
-- Documented the manual release E2E suites and updated the documented XIS Gradle plugin version to `0.16.0`.
+- Documented the manual release E2E suites and updated the documented MEAK Gradle plugin version to `0.16.0`.
 
 ## 0.15.0 - 2026-05-27
 
@@ -210,20 +217,20 @@
 
 ### Added
 
-- Added Kotlin support for XIS Boot applications, including component catalog generation, Kotlin-side template resources,
-  form/action handling, and XIS Boot Native compilation.
+- Added Kotlin support for MEAK Boot applications, including component catalog generation, Kotlin-side template resources,
+  form/action handling, and MEAK Boot Native compilation.
 
 ## 0.11.2 - 2026-05-19
 
 ### Fixed
 
-- Fixed generated XIS starter tests so they create their integration context in `@BeforeEach` and explicitly register the
+- Fixed generated MEAK starter tests so they create their integration context in `@BeforeEach` and explicitly register the
   page controller.
 - Added plugin functional coverage that generates starter tests in an external Gradle consumer and runs `gradle test` for
   Java and Groovy page setups.
 - Fixed SSE reconnect handling after JavaScript encapsulation so actions wait for the restored event stream before
   publishing client events.
-- Kept the internal `window.app` object private while exposing small public `window.XIS` hooks for supported event-stream
+- Kept the internal `window.app` object private while exposing small public `window.MEAK` hooks for supported event-stream
   checks.
 - Fixed and documented Groovy template handling so HTML files next to Groovy controllers are copied into runtime
   resources.
@@ -232,7 +239,7 @@
 
 ### Fixed
 
-- Published `xis-boot-http` as part of the release so versionless XIS dependencies managed by the Gradle plugin resolve
+- Published `meak-boot-http` as part of the release so versionless MEAK dependencies managed by the Gradle plugin resolve
   correctly for external consumers.
 - Added release artifact validation and an isolated external-consumer smoke test so Maven Central release zips are checked
   without relying on `mavenLocal()`.
@@ -241,10 +248,10 @@
 
 ### Added
 
-- Added XIS Boot Native support for GraalVM native images, including generated native runners, component catalogs,
+- Added MEAK Boot Native support for GraalVM native images, including generated native runners, component catalogs,
   reflection/proxy/resource metadata, and native smoke coverage.
 - Added native database support modules for H2, PostgreSQL, MariaDB, and MongoDB.
-- Added XIS Theme DSL support for standard application layouts, forms, navigation, validation-aware generated markup,
+- Added MEAK Theme DSL support for standard application layouts, forms, navigation, validation-aware generated markup,
   and theme validation integration.
 - Added SQL date/time mapping coverage for real PostgreSQL and MariaDB system tests.
 
@@ -260,29 +267,29 @@
 
 - Added backend router controllers with `@Router` and `@Route` for route-only server-side navigation before a page
   controller is selected.
-- Added `xisValidate` as the Gradle task entry point for XIS validation checks. It validates XIS template structure,
+- Added `meakValidate` as the Gradle task entry point for MEAK validation checks. It validates MEAK template structure,
   required attributes, drag/drop and selection rules, model/form data usage, and supports `--all-errors` to report more
   than the first validation error.
-- Expanded `xisTemplates` so generated starter templates include simple output for `@ModelData`, forms for `@FormData`,
+- Expanded `meakTemplates` so generated starter templates include simple output for `@ModelData`, forms for `@FormData`,
   and buttons for standalone `@Action` methods.
-- Added Groovy support for the XIS Gradle plugin: `xisTemplates` and `xisTests` now scan Groovy controllers when the Groovy
-  plugin is applied, `xisTests` generates Groovy starter tests for Groovy page controllers, and `xisJar` can package
-  applications whose `@XISBootApplication` class is written in Groovy.
-- Added `xis-boot-test-jupiter` and `xis-boot-starter-test`. Generated tests now use `@XisBootTest`, can receive an
+- Added Groovy support for the MEAK Gradle plugin: `meakTemplates` and `meakTests` now scan Groovy controllers when the Groovy
+  plugin is applied, `meakTests` generates Groovy starter tests for Groovy page controllers, and `meakJar` can package
+  applications whose `@MeakBootApplication` class is written in Groovy.
+- Added `meak-boot-test-jupiter` and `meak-boot-starter-test`. Generated tests now use `@MeakBootTest`, can receive an
   `IntegrationTestContext` field, and compile in both Java and Groovy variants.
-- Renamed the scaffolding Gradle tasks from `templates` and `tests` to `xisTemplates` and `xisTests`.
-- Added initial `xis-sql` repository support with `@Repository`, generic `CrudRepository` methods, SQL method
-  annotations, entity mapping, and a default XIS Boot `DataSource`.
+- Renamed the scaffolding Gradle tasks from `templates` and `tests` to `meakTemplates` and `meakTests`.
+- Added initial `meak-sql` repository support with `@Repository`, generic `CrudRepository` methods, SQL method
+  annotations, entity mapping, and a default MEAK Boot `DataSource`.
 - Added optional configuration injection with `@Value(mandatory = false)`.
 - Added `@Function` and `@StoredProcedure` for SQL repository methods backed by JDBC callable statements.
 - Added `@Transactional` for SQL repository methods. Default repository methods can now group several SQL calls into one
   JDBC transaction with commit on normal return and rollback on exceptions.
 - Added request-scoped SQL transaction support through `SqlTransaction`. Connections are opened lazily, shared across SQL
   repository calls in the current request/thread, and closed at request end with automatic commit or rollback.
-- Added optional HikariCP connection pooling for the default `xis-sql` `DataSource`.
-- Added entity-driven `@Insert`, `@Update`, `@Save`, and `@Delete` handling in `xis-sql`, including composite
+- Added optional HikariCP connection pooling for the default `meak-sql` `DataSource`.
+- Added entity-driven `@Insert`, `@Update`, `@Save`, and `@Delete` handling in `meak-sql`, including composite
   primary-key support for annotated repository methods.
-- Added initial `xis-mongodb` support with Mongo document mapping, CRUD repositories, explicit `@MongoQuery` methods, and
+- Added initial `meak-mongodb` support with Mongo document mapping, CRUD repositories, explicit `@MongoQuery` methods, and
   `@MongoWatch` change-stream handlers.
 
 ### Fixed
@@ -291,31 +298,31 @@
   actions and router methods.
 - `@HtmlFile("...")` template generation now treats relative paths as relative to the controller package.
 - Development resources are resolved from source files again. Templates in `src/main/java` or `src/main/resources` are
-  reparsed after timestamp changes, and XIS Boot public assets such as CSS are read from source files during development.
+  reparsed after timestamp changes, and MEAK Boot public assets such as CSS are read from source files during development.
 
 ### Documentation
 
-- Expanded the `xisTemplates` documentation to describe the controller-first workflow and the generated template mapping
+- Expanded the `meakTemplates` documentation to describe the controller-first workflow and the generated template mapping
   for model data, form data, validation placeholders, and actions.
 
 ## 0.9.3 - 2026-05-09
 
 ### Fixed
 
-- XIS Boot now returns framework JSON error responses for unhandled server errors instead of fallback HTML error pages.
-  This keeps the browser-side XIS error handling intact instead of replacing the application view with an HTML error
+- MEAK Boot now returns framework JSON error responses for unhandled server errors instead of fallback HTML error pages.
+  This keeps the browser-side MEAK error handling intact instead of replacing the application view with an HTML error
   document.
 - The JavaScript client now handles unexpected non-JSON server error responses more robustly.
-- The Gradle plugin's `xisJar` task now fails with a clear message when no `@XISBootApplication` class generated the
+- The Gradle plugin's `meakJar` task now fails with a clear message when no `@MeakBootApplication` class generated the
   boot entry point.
 - Shared request values no longer leak into normal controller responses unless explicitly returned as model data.
-- SSE reconnect handling is more robust before normal XIS HTTP requests, and short reconnect gaps no longer drop refresh
+- SSE reconnect handling is more robust before normal MEAK HTTP requests, and short reconnect gaps no longer drop refresh
   events immediately.
 
 ### Documentation
 
-- Documented the generated XIS Boot jar name: `build/libs/<project-name>-<version>.jar`.
-- `xisJar` now uses Gradle's normal archive name without adding a `-xis` classifier.
-- Documented that `@XISBootApplication` drives annotation-processor generation of `one.xis.boot.Runner` for XIS Boot
+- Documented the generated MEAK Boot jar name: `build/libs/<project-name>-<version>.jar`.
+- `meakJar` now uses Gradle's normal archive name without adding a `-meak` classifier.
+- Documented that `@MeakBootApplication` drives annotation-processor generation of `dev.meak.boot.Runner` for MEAK Boot
   executable jars.
 - Documented the supported `@Action` + `@ModelData` combination for action results that should be rendered as model data.

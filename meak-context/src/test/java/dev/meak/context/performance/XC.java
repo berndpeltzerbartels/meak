@@ -9,5 +9,5 @@ import java.util.Collection;
 @Component
 @RequiredArgsConstructor
 public class XC {
-    private final Collection<XI> xis;
+    private final Collection<XI> meak;
 }

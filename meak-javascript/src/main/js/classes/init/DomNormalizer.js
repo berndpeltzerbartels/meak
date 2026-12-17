@@ -5,7 +5,7 @@
  * @description
  * Because some tags can get expressed by attributes and by a special element, 
  * we want to normalize the document. One of the reasons to do so is to avoid 
- * a tag handler has to deal with to types of attributes (with and without xis-namespace).
+ * a tag handler has to deal with to types of attributes (with and without meak-namespace).
  * 
  * Addidionally, on some cases, we are looking for parent tags. Normalization helps to
  * avoid double search.
@@ -92,7 +92,7 @@ class DomNormalizer {
 
     /**
     * Normalizes a html-element, which means
-    * this is not a xis-element like e.g. <m:foreach/>
+    * this is not a meak-element like e.g. <m:foreach/>
     * @private
     * @param {Element} element
     */
@@ -392,7 +392,7 @@ class DomNormalizer {
     }
 
     /**
-     * Creates a xis-if-tag and wraps the element with it
+     * Creates a meak-if-tag and wraps the element with it
      * 
      * @private
      * @param {Element} element 
@@ -428,7 +428,7 @@ class DomNormalizer {
 
 
     /**
-    * Creates a xis-foreach-tag and appends as a child of the 
+    * Creates a meak-foreach-tag and appends as a child of the
     * given element.
     * 
     * @private
@@ -444,7 +444,7 @@ class DomNormalizer {
 
     /**
     * 
-    * Creates a xis-foreach-tag and append the element as a child.
+    * Creates a meak-foreach-tag and append the element as a child.
     * @private
     * @param {Element} element 
     */

@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 
 class IDPAuthenticationServiceImplTest {
 
-    private static final String REDIRECT_URI = "http://localhost:8080/meak/auth/callback/xis-idp";
+    private static final String REDIRECT_URI = "http://localhost:8080/meak/auth/callback/meak-idp";
 
     private IDPService idpService;
     private LocalUrlHolder localUrlHolder;

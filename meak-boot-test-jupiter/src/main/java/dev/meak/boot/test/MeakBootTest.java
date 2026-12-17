@@ -8,11 +8,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Enables the XIS JUnit Jupiter integration test context for a test class.
+ * Enables the MEAK JUnit Jupiter integration test context for a test class.
  *
- * <p>The extension starts a small XIS test context, scans the configured packages, and supports the field annotations
+ * <p>The extension starts a small MEAK test context, scans the configured packages, and supports the field annotations
  * from {@code dev.meak.test} such as {@code @Mock}, {@code @Spy}, {@code @Captor}, and {@code @InTestContext}. Use this
- * annotation for page/frontlet integration tests and for component tests that should run with XIS dependency injection
+ * annotation for page/frontlet integration tests and for component tests that should run with MEAK dependency injection
  * instead of manually wiring every dependency.</p>
  */
 @Retention(RetentionPolicy.RUNTIME)
@@ -21,12 +21,12 @@ import java.lang.annotation.Target;
 public @interface MeakBootTest {
 
     /**
-     * Package names to scan for XIS components used by the test context.
+     * Package names to scan for MEAK components used by the test context.
      */
     String[] packages() default {};
 
     /**
-     * Classes whose packages should be scanned for XIS components.
+     * Classes whose packages should be scanned for MEAK components.
      */
     Class<?>[] packageClasses() default {};
 }

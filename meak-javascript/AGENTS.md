@@ -1,6 +1,6 @@
 # AGENTS
 
-This module contains the browser runtime for XIS.
+This module contains the browser runtime for MEAK.
 
 End-user relevance:
 - Not a direct dependency that users typically choose manually.

@@ -2,13 +2,13 @@
 
 ## Purpose
 
-`meak-distributed` adds optional distributed routing to XIS.
+`meak-distributed` adds optional distributed routing to MEAK.
 
 Its job is narrow:
 
 - accept a list of remote hosts from user configuration
 - expose that host list to the browser
-- let the browser load and merge each host's normal XIS client config
+- let the browser load and merge each host's normal MEAK client config
 - leave local components as same-origin
 
 It does not implement load balancing, service discovery, or config-server behavior.

@@ -36,7 +36,7 @@ class LocalAuthenticationIntegrationTest {
         void init() {
             context = AppContext.builder()
                     .withSingletonClass(TestUserAccountService.class)
-                    .withXIS().build();
+                    .withMeak().build();
         }
 
         private ClientRequest clientRequest;
@@ -72,7 +72,7 @@ class LocalAuthenticationIntegrationTest {
         void init() {
             context = AppContext.builder()
                     .withSingletonClass(TestUserAccountService.class)
-                    .withXIS().build();
+                    .withMeak().build();
         }
 
         private ClientRequest clientRequest;
@@ -106,7 +106,7 @@ class LocalAuthenticationIntegrationTest {
         void init() {
             context = AppContext.builder()
                     .withSingletonClass(TestUserAccountService.class)
-                    .withXIS().build();
+                    .withMeak().build();
             context.getSingleton(LocalUrlHolder.class).setLocalUrl("http://localhost:4711");
             var userAccount = new UserAccountImpl();
             userAccount.setUserId("alice");

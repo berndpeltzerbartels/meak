@@ -1,2 +1,2 @@
-dev.meak.processor.XISTemplateProcessor=,aggregating
-dev.meak.processor.XISTestProcessor=,aggregating
+dev.meak.processor.MeakTemplateProcessor=,aggregating
+dev.meak.processor.MeakTestProcessor=,aggregating

@@ -115,7 +115,7 @@ import java.lang.annotation.Target;
  * <p>The validation framework searches for messages and labels in the following order:</p>
  * <ol>
  *   <li>Custom application properties: {@code messages.properties}, {@code messages_de.properties}, etc.</li>
- *   <li>Default XIS properties: {@code default-messages.properties}, {@code default-messages_de.properties}, etc.</li>
+ *   <li>Default MEAK properties: {@code default-messages.properties}, {@code default-messages_de.properties}, etc.</li>
  * </ol>
  * 
  * <h2>Validator Custom Variables</h2>

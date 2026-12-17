@@ -15,7 +15,7 @@ public class MeakBootRunner {
                 .withBeanInitAnnotations(springCompatibility.getSpringInitAnnotationsInClassPath().toList())
                 .withDependencyFieldAnnotations(springCompatibility.getSpringDependencyInjectionAnnotationsInClassPath().toList())
                 .withPackage(applicationCLass.getPackage().getName())
-                .withXIS();
+                .withMeak();
         springCompatibility.getSpringBeanMethodAnnotationInClassPath().ifPresent(builder::withBeanMethodAnnotation);
         
         var context = builder.build();
@@ -39,7 +39,7 @@ public class MeakBootRunner {
     static void rejectNativeImageRuntime() {
         if (System.getProperty(NATIVE_IMAGE_PROPERTY) != null) {
             throw new IllegalStateException("MeakBootRunner is the JVM runner and must not be used inside a GraalVM "
-                    + "native image. Add meak-boot-native and build the application with the XIS Gradle plugin "
+                    + "native image. Add meak-boot-native and build the application with the MEAK Gradle plugin "
                     + "native tasks so the generated dev.meak.boot.nativeimage.NativeApp is used.");
         }
     }

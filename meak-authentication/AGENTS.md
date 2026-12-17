@@ -1,11 +1,11 @@
 # AGENTS
 
-This module implements XIS application login flows.
+This module implements MEAK application login flows.
 
 End-user relevance:
 - Users normally add this module for authentication behavior, then optionally add local credentials, external IDP, TOTP,
   or account persistence modules.
-- User-facing docs should describe login as normalized into local XIS tokens after callback.
+- User-facing docs should describe login as normalized into local MEAK tokens after callback.
 
 Security-sensitive flows:
 - Login callback state verification.
@@ -16,7 +16,7 @@ Security-sensitive flows:
 - Mapping through `UserAccountService` before local tokens are issued.
 
 Working rules:
-- Do not mix up external provider tokens with local XIS tokens.
+- Do not mix up external provider tokens with local MEAK tokens.
 - A single external IDP may redirect directly only when no local credential service is present.
 - Keep server-side authorization failures distinct from browser-visible login flow.
 

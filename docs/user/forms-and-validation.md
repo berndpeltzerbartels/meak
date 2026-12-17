@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-XIS binds form data to Java objects with `@FormData`. Actions receive typed form objects instead of manually parsing
+MEAK binds form data to Java objects with `@FormData`. Actions receive typed form objects instead of manually parsing
 request parameters.
 
 ## Basic Form Binding
@@ -208,7 +208,7 @@ If the user selects `new` and `sale`, the action receives both values in `Produc
 
 ## File Uploads
 
-Use a normal file input in the form and mark the matching form field with `@Upload`. XIS switches the submitted request
+Use a normal file input in the form and mark the matching form field with `@Upload`. MEAK switches the submitted request
 to `multipart/form-data`, binds the uploaded file to the form object, and runs upload size checks before the action
 method is called.
 
@@ -297,10 +297,10 @@ class DocumentUploadConfiguration implements UploadConfiguration {
 
 ## Type Conversion
 
-XIS deserializes submitted form values into the Java types used by the `@FormData` object. Empty strings are treated as
+MEAK deserializes submitted form values into the Java types used by the `@FormData` object. Empty strings are treated as
 missing values; with `@Mandatory`, that becomes a validation error.
 
-Numbers are parsed in two steps. XIS first accepts the canonical Java/JSON representation, then falls back to the
+Numbers are parsed in two steps. MEAK first accepts the canonical Java/JSON representation, then falls back to the
 request locale. That means a German user can enter `1.234,56` for `BigDecimal`, `Double`, or `Float`, while `1234.56`
 still works as a canonical value. Integer types also accept locale grouping, such as `1.234` in German or `1,234` in
 English, but reject fractional values like `1,5`.
@@ -380,10 +380,10 @@ record ProductForm(@UseFormatter(MoneyFormatter.class) BigDecimal price) {
 
 ## Validation
 
-XIS validates submitted form data before the action method executes. If validation fails, the action is not called and
+MEAK validates submitted form data before the action method executes. If validation fails, the action is not called and
 validation messages are available to the template.
 
-Form DTOs can be Java classes or records. On records, put validation annotations directly on the record components; XIS
+Form DTOs can be Java classes or records. On records, put validation annotations directly on the record components; MEAK
 reads those component annotations during deserialization and validation.
 
 ```java
@@ -471,7 +471,7 @@ start date" or "discount must not exceed subtotal".
 one field, for example a cross-field rule or a custom validator that reports a form-level problem. It is not the general
 application error area.
 
-When global messages exist, XIS renders this structure inside the `<m:global-messages/>` element:
+When global messages exist, MEAK renders this structure inside the `<m:global-messages/>` element:
 
 ```html
 <ul class="error">
@@ -499,7 +499,7 @@ Element syntax for field messages:
 <m:global-messages/>
 ```
 
-The same field message can be written as an attribute or as a XIS element. These two snippets are equivalent:
+The same field message can be written as an attribute or as a MEAK element. These two snippets are equivalent:
 
 ```html
 <div m:message-for="email"></div>
@@ -509,7 +509,7 @@ The same field message can be written as an attribute or as a XIS element. These
 <m:message message-for="email"/>
 ```
 
-Fields, labels, and wrappers can also get visual error state directly. Use `m:error-class` when XIS should add a CSS
+Fields, labels, and wrappers can also get visual error state directly. Use `m:error-class` when MEAK should add a CSS
 class while a validation message exists for the bound field:
 
 ```html
@@ -532,11 +532,11 @@ or layout wrappers:
 `m:error-style` is mainly useful for small prototypes or generated markup.
 
 General server errors are handled separately by the browser-side message handler. If a page contains an element with
-`id="system-messages"`, XIS can render server errors there. Validation messages may also be copied into that general
+`id="system-messages"`, MEAK can render server errors there. Validation messages may also be copied into that general
 message area, but form templates should still use `m:message-for` and `<m:global-messages/>` when the user needs to
 see the errors next to the form.
 
-Validation messages are resolved from message property files on the classpath. Application files override the XIS
+Validation messages are resolved from message property files on the classpath. Application files override the MEAK
 defaults. The same resolved bundle is also available in templates as `messages`, so ordinary UI text can use
 `${messages.title}` or `${messages['customer.form.title']}`.
 
@@ -551,7 +551,7 @@ user.password=Password
 ```
 
 Locale-specific files use the Java language suffix, for example `messages_de.properties`, `messages_fr.properties`,
-`messages_es.properties`, or `messages_pl.properties`. XIS ships default messages for English, German, French, Spanish,
+`messages_es.properties`, or `messages_pl.properties`. MEAK ships default messages for English, German, French, Spanish,
 and Polish.
 
 For a request locale such as Polish, messages are resolved in this order:
@@ -592,7 +592,7 @@ order.vat=VAT
 order.springDiscount=current spring discount
 ```
 
-If `vat` is invalid, `${label}` resolves to `VAT`. If no `@LabelKey` is present, XIS uses the Java field, parameter, or
+If `vat` is invalid, `${label}` resolves to `VAT`. If no `@LabelKey` is present, MEAK uses the Java field, parameter, or
 record component name as the label key.
 
 ## Custom Validators
@@ -651,7 +651,7 @@ class SkuValidator implements Validator<String> {
 ```
 
 Custom validation is annotation-based: the form field, record component, or parameter receives your annotation, and the
-annotation points to the validator through `@Validate`. Validators can be normal XIS components, so constructor-injected
+annotation points to the validator through `@Validate`. Validators can be normal MEAK components, so constructor-injected
 services or repositories are available for checks that need application state, such as a database lookup.
 
 ```java
@@ -728,7 +728,7 @@ action is only allowed while related data is still empty. Creating a special val
 would add a lot of ceremony and would hide the rule in the wrong place.
 
 For this special case, throw `ValidationFailedException` from an `@Action` method or from a service called by that
-action. XIS catches it during action processing and returns normal validation messages. The same exception thrown while
+action. MEAK catches it during action processing and returns normal validation messages. The same exception thrown while
 loading model data is treated as an application error, because model data loading should not be a user-correctable
 validation flow.
 

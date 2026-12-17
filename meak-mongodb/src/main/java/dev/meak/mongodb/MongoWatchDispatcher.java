@@ -33,7 +33,7 @@ class MongoWatchDispatcher {
 
     private void startWatcher(Object component, Method method, MongoWatch watch) {
         validate(method);
-        Thread thread = new Thread(() -> watch(component, method, watch), "xis-mongodb-watch-" + collectionName(watch));
+        Thread thread = new Thread(() -> watch(component, method, watch), "meak-mongodb-watch-" + collectionName(watch));
         thread.setDaemon(true);
         thread.start();
     }

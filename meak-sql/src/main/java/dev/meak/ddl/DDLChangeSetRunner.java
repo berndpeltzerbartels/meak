@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 @Component
 class DDLChangeSetRunner {
-    static final String HISTORY_TABLE = "__xis_schema_change";
+    static final String HISTORY_TABLE = "__meak_schema_change";
 
     private final DataSourceProvider dataSourceProvider;
 

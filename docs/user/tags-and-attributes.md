@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-XIS templates are HTML plus framework attributes, framework elements, and expression language. Most framework behavior
+MEAK templates are HTML plus framework attributes, framework elements, and expression language. Most framework behavior
 has an attribute form and an element form.
 
 - Attribute syntax adds an `m:*` attribute to ordinary HTML. It keeps templates close to browser-previewable HTML.
@@ -10,17 +10,17 @@ has an attribute form and an element form.
   wrapper that does not become part of the final HTML.
 
 Expression language also works in ordinary HTML attributes. For example, `data-id="${product.id}"` writes a normal
-HTML `data-id` attribute. XIS does not interpret `data-*` attributes; they remain available for browser APIs, CSS, or
+HTML `data-id` attribute. MEAK does not interpret `data-*` attributes; they remain available for browser APIs, CSS, or
 your own JavaScript.
 
-For resource attributes that the browser would load immediately, use the XIS-prefixed form. This avoids requests such as
-`/img/${file}` before XIS has evaluated the template:
+For resource attributes that the browser would load immediately, use the MEAK-prefixed form. This avoids requests such as
+`/img/${file}` before MEAK has evaluated the template:
 
 ```html
 <img m:src="/img/products/${product.image}" alt="${product.name}"/>
 ```
 
-During initialization XIS removes `m:src` and sets the real `src` attribute.
+During initialization MEAK removes `m:src` and sets the real `src` attribute.
 
 ## Conditions
 
@@ -57,7 +57,7 @@ Use `m:foreach` to repeat the content of an element.
 </ul>
 ```
 
-The host element is created once; only its content is repeated. XIS adds an index variable by appending `Index` to the
+The host element is created once; only its content is repeated. MEAK adds an index variable by appending `Index` to the
 loop variable name. In the example above, the index is `productIndex`.
 
 Element syntax:
@@ -80,7 +80,7 @@ Use `m:repeat` when the repeated element itself needs item-specific attributes:
 
 ## Page Navigation
 
-Use `m:page` for client-side XIS page navigation.
+Use `m:page` for client-side MEAK page navigation.
 
 ```html
 <a m:page="/products.html">Products</a>
@@ -132,7 +132,7 @@ Pass action parameters with child tags:
 </button>
 ```
 
-When `value` is omitted, XIS uses the text content of `<m:parameter>` as the value. Use the `value` attribute for
+When `value` is omitted, MEAK uses the text content of `<m:parameter>` as the value. Use the `value` attribute for
 short expressions and the text form when the value is easier to read as element content.
 
 ```html
@@ -285,7 +285,7 @@ The value is the key of an include registered with `@Include`, not an arbitrary 
 files by moving through resource directories; application code must explicitly expose each reusable fragment with the
 annotation.
 
-The included markup is initialized in the surrounding page or frontlet. It may contain XIS links, action buttons,
+The included markup is initialized in the surrounding page or frontlet. It may contain MEAK links, action buttons,
 parameters, and model expressions that belong to that surrounding controller. Use frontlets when the fragment needs its
 own controller, model data, or independently replaceable state.
 
@@ -293,7 +293,7 @@ own controller, model data, or independently replaceable state.
 
 Use `m:binding` on a form to load and submit form data. The standard HTML controls and the `m:*` element syntax
 below are equivalent. Prefer the attribute syntax when you want good previews in HTML design tools; prefer the element
-syntax when you want stricter XIS-specific markup.
+syntax when you want stricter MEAK-specific markup.
 
 ```html
 <form m:binding="product">
@@ -337,7 +337,7 @@ form object through `@FormData`.
 A file input is submitted as multipart form data. The matching Java form field or action parameter must be annotated
 with `@Upload`; see [File uploads](forms-and-validation.md#file-uploads) for supported Java types and upload limits.
 
-When multiple controls use the same binding, XIS submits all selected values for that binding. Use that for checkbox
+When multiple controls use the same binding, MEAK submits all selected values for that binding. Use that for checkbox
 groups or any repeated form value that should arrive as a collection:
 
 ```html
@@ -387,7 +387,7 @@ the current form result, not the general system-error area:
 <m:global-messages/>
 ```
 
-When messages are present, XIS inserts a generated `<ul class="error">` with one `<li class="error">` per message into
+When messages are present, MEAK inserts a generated `<ul class="error">` with one `<li class="error">` per message into
 the element. Style `.error` or use selectors such as `m\:global-messages ul.error` when you want to target the
 generated list specifically.
 
@@ -418,8 +418,8 @@ applied while the last form action has a validation message for that field.
 
 ## Dynamic Classes
 
-Use `m:selection-class` and `m:selection-group` for selection styling when XIS should manage the selected CSS class.
-Put `m:selection-group` on the surrounding element and `m:selection-class` on each selectable child. XIS keeps one
+Use `m:selection-class` and `m:selection-group` for selection styling when MEAK should manage the selected CSS class.
+Put `m:selection-group` on the surrounding element and `m:selection-class` on each selectable child. MEAK keeps one
 selected element per group.
 
 ```html
@@ -429,7 +429,7 @@ selected element per group.
 </nav>
 ```
 
-For HTML preview tools you can also write the attributes without the `m:` prefix. XIS normalizes both forms:
+For HTML preview tools you can also write the attributes without the `m:` prefix. MEAK normalizes both forms:
 
 ```html
 <nav selection-group>
@@ -459,13 +459,13 @@ Element syntax wraps the content that should be refreshed when that store change
 
 Supported stores are `localStorage`, `sessionStorage`, and `clientState`.
 
-XIS does not send the whole browser store to the server. It sends the keys that the current page or frontlet declares
+MEAK does not send the whole browser store to the server. It sends the keys that the current page or frontlet declares
 through controller parameters such as `@LocalStorage("cart")` or `@SessionStorage("wizard")`. Storage parameters are
 written back after an action, so mutable DTO-like values can be updated in the action and persisted in the browser.
 
 ## Raw Content
 
-`m:raw` inserts its content without normal XIS handling. Use it rarely, for content that is already trusted and already
+`m:raw` inserts its content without normal MEAK handling. Use it rarely, for content that is already trusted and already
 prepared as HTML.
 
 ```html
@@ -482,7 +482,7 @@ Use `text="true"` to insert the raw content as plain text:
 
 ## Element Required Attributes
 
-Some framework elements need one or more attributes so XIS can bind them to a controller method, model value, or target
+Some framework elements need one or more attributes so MEAK can bind them to a controller method, model value, or target
 container. The template validator reports these cases during the build.
 
 | Element | Required attributes |

@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Calls a database stored procedure through a repository proxy method.
  * <p>
- * A stored procedure may declare at most one OUT parameter. XIS treats that OUT
+ * A stored procedure may declare at most one OUT parameter. MEAK treats that OUT
  * parameter as the Java method return value.
  */
 @Retention(RetentionPolicy.RUNTIME)

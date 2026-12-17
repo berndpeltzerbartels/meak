@@ -1,6 +1,6 @@
 # AGENTS
 
-This module provides credential handling for XIS-as-IDP users and clients.
+This module provides credential handling for MEAK-as-IDP users and clients.
 
 End-user relevance:
 - Users add this when `meak-idp-server` should validate IDP user passwords or client secrets with the default

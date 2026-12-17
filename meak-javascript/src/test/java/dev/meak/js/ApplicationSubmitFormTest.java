@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ApplicationSubmitFormTest {
 
     @Test
-    void submitFormSubmitsXisFormByHtmlId() throws ScriptException {
+    void submitFormSubmitsMeakFormByHtmlId() throws ScriptException {
         var localStorage = new LocalStorage();
         localStorage.setItem("meak.clientId", "test-client");
 

@@ -7,14 +7,14 @@ import dev.meak.ImportInstances;
 public interface IDPClientConfig {
 
     /**
-     * Stable provider id used by XIS for login links and callback URLs.
+     * Stable provider id used by MEAK for login links and callback URLs.
      *
      * @return the provider id
      */
     String getIdpId();
 
     /**
-     * Base URL of the OpenID Connect issuer. XIS reads the discovery document below this URL.
+     * Base URL of the OpenID Connect issuer. MEAK reads the discovery document below this URL.
      *
      * @return the issuer base URL
      */

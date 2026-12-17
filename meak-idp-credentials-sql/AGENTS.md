@@ -1,6 +1,6 @@
 # AGENTS
 
-This module stores XIS IDP password and client-secret hashes in SQL.
+This module stores MEAK IDP password and client-secret hashes in SQL.
 
 End-user relevance:
 - Users add this with `meak-idp-credentials` when IDP credentials should live in a SQL database.

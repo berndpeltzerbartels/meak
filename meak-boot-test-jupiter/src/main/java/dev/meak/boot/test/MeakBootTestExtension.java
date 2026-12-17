@@ -147,8 +147,8 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
         return field.isAnnotationPresent(dev.meak.test.InTestContext.class);
     }
 
-    private boolean hasAnnotation(Field field, Class<? extends Annotation> xisAnnotation, String optionalAnnotationName) {
-        return field.isAnnotationPresent(xisAnnotation)
+    private boolean hasAnnotation(Field field, Class<? extends Annotation> meakAnnotation, String optionalAnnotationName) {
+        return field.isAnnotationPresent(meakAnnotation)
                 || List.of(field.getAnnotations()).stream()
                 .anyMatch(annotation -> annotation.annotationType().getName().equals(optionalAnnotationName));
     }

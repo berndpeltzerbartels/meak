@@ -2,17 +2,17 @@
 
 [Documentation map](../../../README.md)
 
-XIS integration tests run the XIS JavaScript runtime in GraalVM JavaScript, but they do not start a real browser.
+MEAK integration tests run the MEAK JavaScript runtime in GraalVM JavaScript, but they do not start a real browser.
 The test module provides a small Java implementation of common browser objects so tests can render templates, click
 elements, submit forms, navigate, and inspect the resulting DOM quickly.
 
-Use this environment for XIS behavior. Use E2E tests with a real browser when browser behavior itself is important.
+Use this environment for MEAK behavior. Use E2E tests with a real browser when browser behavior itself is important.
 
 Because tests run under GraalVM, some JavaScript or host-object interactions may be less forgiving than a browser would
 be. Keep custom JavaScript strict and explicit: declare variables, avoid relying on accidental globals, avoid assigning
 to read-only properties, and prefer simple browser APIs that are listed below.
 
-Extension files are bundled as plain scripts, not as JavaScript modules. `export` and `import` are not supported in XIS
+Extension files are bundled as plain scripts, not as JavaScript modules. `export` and `import` are not supported in MEAK
 custom JavaScript extension files.
 
 ## Available Global Objects
@@ -21,7 +21,7 @@ The integration-test script exposes these browser-like globals:
 
 | Global | What It Provides |
 | --- | --- |
-| `document` | Parsed DOM tree for the current XIS page. |
+| `document` | Parsed DOM tree for the current MEAK page. |
 | `window` | Browser window facade with location, history, scroll state, and references to document/storage/console. |
 | `localStorage` | In-memory `Storage` implementation for the test client. |
 | `sessionStorage` | In-memory `Storage` implementation for the test client. |
@@ -31,11 +31,11 @@ The integration-test script exposes these browser-like globals:
 | `atob` | Base64 decoder. |
 | `encodeURIComponent` | URL component encoder. |
 
-XIS also binds internal helpers used by its own runtime, such as `htmlToElement` and `backendBridge`.
+MEAK also binds internal helpers used by its own runtime, such as `htmlToElement` and `backendBridge`.
 
 ## Document
 
-`document` supports the operations most XIS integration tests need:
+`document` supports the operations most MEAK integration tests need:
 
 ```javascript
 document.querySelector('#save');
@@ -64,7 +64,7 @@ document.defaultView;
 
 ## Element And Node
 
-Elements support the DOM operations used by the XIS runtime and by typical integration tests:
+Elements support the DOM operations used by the MEAK runtime and by typical integration tests:
 
 ```javascript
 element.getAttribute('data-id');
@@ -106,7 +106,7 @@ Form element implementations exist for `input`, `textarea`, `select`, and `optio
 
 Drag and drop tests can use `dev.meak.test.dom.DragAndDrop`. It dispatches `dragstart`, `dragover`, and `drop` events
 with one shared `DataTransfer` object. The test browser model implements the `setData` and `getData` methods used by
-XIS drag and drop actions.
+MEAK drag and drop actions.
 
 ## Window
 
@@ -129,7 +129,7 @@ simulate the browser event loop.
 
 ## Location And History
 
-`location` supports the fields XIS navigation needs:
+`location` supports the fields MEAK navigation needs:
 
 ```javascript
 location.pathname;
@@ -182,7 +182,7 @@ If custom JavaScript depends on one of these areas, cover it with a Playwright E
 
 ## Practical Rule
 
-Use integration tests for custom JavaScript when it manipulates the XIS-rendered DOM in simple ways, registers EL
-functions, reads or writes attributes, or reacts to XIS-triggered clicks.
+Use integration tests for custom JavaScript when it manipulates the MEAK-rendered DOM in simple ways, registers EL
+functions, reads or writes attributes, or reacts to MEAK-triggered clicks.
 
 Use E2E tests when the JavaScript depends on actual browser APIs, browser layout, network behavior, or realistic events.

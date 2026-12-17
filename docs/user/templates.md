@@ -2,11 +2,11 @@
 
 [Documentation map](../../README.md)
 
-XIS templates are plain HTML with XIS attributes, XIS tags, and expression language.
+MEAK templates are plain HTML with MEAK attributes, MEAK tags, and expression language.
 
 Pages use complete HTML documents. Frontlets use template fragments.
 
-Many XIS template features can be written in two equivalent styles:
+Many MEAK template features can be written in two equivalent styles:
 
 - Attribute syntax keeps the markup close to ordinary HTML and usually previews better in design tools.
 - Element syntax uses explicit `m:*` framework elements and can be preferable when you want a more XML-like template.
@@ -25,7 +25,7 @@ Expressions use `${...}`.
 ```
 
 Expressions can access model data, loop variables, action parameters, and selected framework context values.
-They can be used in text content and in ordinary HTML attributes. XIS does not give HTML attributes such as `data-id`
+They can be used in text content and in ordinary HTML attributes. MEAK does not give HTML attributes such as `data-id`
 special meaning; it only replaces the `${...}` expression in the attribute value.
 
 ```html
@@ -33,17 +33,17 @@ special meaning; it only replaces the `${...}` expression in the attribute value
 ```
 
 For attributes that make the browser load a resource immediately, use the `m:*` form so the browser does not request
-the raw template expression before XIS has initialized the page:
+the raw template expression before MEAK has initialized the page:
 
 ```html
 <img m:src="/img/products/${product.image}" alt="${product.name}"/>
 ```
 
-XIS removes `m:src` during initialization and writes the evaluated value to the real `src` attribute.
+MEAK removes `m:src` during initialization and writes the evaluated value to the real `src` attribute.
 
 ### Client-Side Messages
 
-XIS loads the resolved message bundle during application startup and exposes it in templates as `messages`.
+MEAK loads the resolved message bundle during application startup and exposes it in templates as `messages`.
 
 ```html
 <h1>${messages.customerListTitle}</h1>
@@ -120,7 +120,7 @@ Keep complex business rules in Java `@ModelData` methods. Use template expressio
 
 ## Built-in EL Functions
 
-XIS includes a set of expression-language functions for common template work. These are built into the browser runtime.
+MEAK includes a set of expression-language functions for common template work. These are built into the browser runtime.
 
 String functions:
 
@@ -233,7 +233,7 @@ Element syntax:
 </ul>
 ```
 
-XIS adds an index variable by appending `Index` to the loop variable name. In the example above, the index is
+MEAK adds an index variable by appending `Index` to the loop variable name. In the example above, the index is
 `productIndex`.
 
 Use element syntax or `m:repeat` when attributes of the repeated element depend on the loop item:
@@ -269,7 +269,7 @@ Expressions can often be written without `${...}` when the attribute expects an 
 
 ## Navigation
 
-Use `m:page` for XIS navigation. Attribute syntax:
+Use `m:page` for MEAK navigation. Attribute syntax:
 
 ```html
 <a m:page="/products.html">Products</a>
@@ -354,7 +354,7 @@ controller can be referenced from templates. This is intentional: application co
 be included, and templates cannot browse to arbitrary HTML resources.
 
 Includes are initialized inside the surrounding page or frontlet. They are for markup reuse, but the included markup may
-still contain XIS links, action buttons, parameters, and model expressions that belong to that surrounding controller.
+still contain MEAK links, action buttons, parameters, and model expressions that belong to that surrounding controller.
 Use frontlets when the fragment needs its own controller, model data, or independently replaceable state.
 
 Frontlet container element syntax:
@@ -415,6 +415,6 @@ Reference them without `/public`:
 <img src="/images/logo.png" alt="Logo"/>
 ```
 
-JavaScript needs special care in XIS because pages and frontlets are inserted dynamically in an SPA-style runtime. Avoid
+JavaScript needs special care in MEAK because pages and frontlets are inserted dynamically in an SPA-style runtime. Avoid
 adding ordinary `<script>` tags inside page and frontlet templates until the JavaScript integration for that use case is
 documented.

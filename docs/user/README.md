@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-This is the user-facing XIS documentation.
+This is the user-facing MEAK documentation.
 
 ## Fast Path
 
@@ -10,10 +10,10 @@ Read the [Quickstart](quickstart.md) when you want a minimal running application
 
 ## Core Documentation
 
-Read these chapters to build normal XIS applications:
+Read these chapters to build normal MEAK applications:
 
 - [Runtime and dependency model](runtime-and-dependencies.md)
-- [XIS Boot Native and cloud-native native-image builds](runtime-and-dependencies.md#meak-boot-native)
+- [MEAK Boot Native and cloud-native native-image builds](runtime-and-dependencies.md#meak-boot-native)
 - [Cloud Native and native images](cloud-native.md)
 - [Gradle plugin and tools](gradle-plugin.md)
 - [Groovy support](groovy.md)
@@ -49,4 +49,4 @@ Optional or specialized capabilities are still important enough to be visible:
 - [Explicit SQL transactions](advanced/sql-transactions.md)
 - [Custom JavaScript and custom EL functions](advanced/custom-javascript.md)
 - [Integration-test browser model](advanced/integration-test-browser.md)
-- [XIS theme](advanced/theme.md)
+- [MEAK theme](advanced/theme.md)

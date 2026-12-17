@@ -26,7 +26,7 @@ java {
 var lombokVersion = rootProject.ext.libraryVersions.lombok
 
 dependencies {
-    // XIS Framework
+    // MEAK Framework
     implementation project(':meak-boot')
     implementation project(':meak-theme')
     implementation project(':meak-test')

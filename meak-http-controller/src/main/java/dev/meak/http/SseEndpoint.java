@@ -20,7 +20,7 @@ public interface SseEndpoint {
     void open(HttpRequest request, HttpResponse response, Consumer<SseEmitter> onOpen, Consumer<SseEmitter> onClose);
 
     /**
-     * Compatibility entry point for the original XIS refresh-event flow.
+     * Compatibility entry point for the original MEAK refresh-event flow.
      * New code should use {@link #open(HttpRequest, HttpResponse, Consumer, Consumer)}
      * and choose its own connection identity above the transport layer.
      */

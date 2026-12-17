@@ -7,7 +7,7 @@
 The module is intentionally close to the database model: entities are mapped from rows, repositories are interfaces, and
 SQL annotations are used when the generated CRUD methods are not enough.
 
-XIS SQL is not a persistence context like JPA. Reading a row creates an object, but changing that object never changes
+MEAK SQL is not a persistence context like JPA. Reading a row creates an object, but changing that object never changes
 the database by itself, not even inside a transaction. Database writes happen only when repository methods such as
 `@Insert`, `@Update`, `@Save`, or `@Delete` are invoked. This keeps write behavior explicit and avoids hidden flushes.
 
@@ -32,11 +32,11 @@ dependencies {
 }
 ```
 
-When the XIS Gradle plugin is used, omit the XIS version as usual.
+When the MEAK Gradle plugin is used, omit the MEAK version as usual.
 
 ## DataSource
 
-In XIS Boot applications, `meak-sql` creates a simple default `DataSource` when no other `DataSource` exists:
+In MEAK Boot applications, `meak-sql` creates a simple default `DataSource` when no other `DataSource` exists:
 
 ```properties
 meak.sql.url=jdbc:h2:file:./data/app
@@ -62,7 +62,7 @@ Production applications can provide their own `DataSource`; it automatically rep
 
 ### Optional Connection Pool
 
-XIS can create a HikariCP-backed pool when HikariCP is on the application classpath and pooling is enabled:
+MEAK can create a HikariCP-backed pool when HikariCP is on the application classpath and pooling is enabled:
 
 `build.gradle`
 
@@ -105,7 +105,7 @@ meak.sql.pool.max-lifetime=1800000
 Invalid pool values fail fast. `minimum-idle` must not be greater than `maximum-pool-size`, and all numeric pool values
 must be greater than zero.
 
-In Spring applications, a Spring-managed `DataSource` is imported into the XIS context. XIS does not create a second
+In Spring applications, a Spring-managed `DataSource` is imported into the MEAK context. MEAK does not create a second
 `DataSource` in that case.
 
 ## DDL Builder And Change Sets
@@ -138,7 +138,7 @@ class SchemaSetup {
 For application schema evolution, prefer change sets. A change set class is annotated with `@ChangeSet`. Each change
 method is annotated with `@Change`, returns `void`, and receives exactly one `DDL` parameter. The change-set id and
 change id are persisted and should be treated as stable identifiers.
-`@ChangeSet` is a component stereotype for XIS and Spring applications. There is no need to add `@Component`,
+`@ChangeSet` is a component stereotype for MEAK and Spring applications. There is no need to add `@Component`,
 `@Service`, or a Spring component annotation to the same class.
 Inside change sets, `createTable(...)` and named indexes are the preferred default because they render plain SQL
 statements. The tolerant `createTableIfNotExists(...)` and `.indexIfNotExists("ix_name")` variants remain part of the
@@ -195,9 +195,9 @@ class CustomerCleanupSchema {
 }
 ```
 
-XIS discovers change-set classes as normal application components and executes them automatically during context startup
+MEAK discovers change-set classes as normal application components and executes them automatically during context startup
 when `meak-sql` and a `DataSource` are present. The internal runner creates and uses the history table
-`__xis_schema_change`. It runs only changes that are not yet recorded there. Change sets form one linear chain: exactly
+`__meak_schema_change`. It runs only changes that are not yet recorded there. Change sets form one linear chain: exactly
 one `@ChangeSet` has no `previous`, every following change set points to its predecessor, and forks or cycles fail fast.
 Inside one change set, methods are executed alphabetically by their `@Change` id. If a previously executed
 `(changeSetId, changeId)` no longer exists in the discovered change sets, startup fails so accidental refactoring does
@@ -219,7 +219,7 @@ Use `@Column` when the database column name does not follow those conventions. U
 that are not backed by a column. `@NoColumn` is explicit SQL documentation: the property is never read from or written
 to SQL, even if a matching column exists. `@Ignore` is still supported as an older equivalent.
 
-XIS distinguishes three mapped property kinds:
+MEAK distinguishes three mapped property kinds:
 
 - SQL-simple values such as strings, numbers, booleans, enums, UUIDs, and date/time values are mapped as normal JDBC
   values.
@@ -227,15 +227,15 @@ XIS distinguishes three mapped property kinds:
 - Properties annotated with `@JsonColumn` are mapped to one SQL column containing JSON. Use this for small value objects
   or collections of values that belong to the owning row and should not become their own table.
 
-XIS does not need an `@Id` annotation or another primary-key marker. XIS does not generate tables, so the database is
-already the source of truth for table structure. Its metadata tells XIS which columns form the primary key, and that
+MEAK does not need an `@Id` annotation or another primary-key marker. MEAK does not generate tables, so the database is
+already the source of truth for table structure. Its metadata tells MEAK which columns form the primary key, and that
 information does not have to be repeated in Java. Generated `CrudRepository` methods are intentionally limited to
 tables with exactly one primary-key column. For composite primary keys, define the needed repository methods explicitly
 with `@Select`, `@Insert`, `@Update`, `@Save`, or `@Delete`.
 
 Records can be annotated with `@Entity` too. This is useful for immutable read models or for inserts and saves where
 all primary-key values are already present. Records cannot receive generated primary-key values after an insert, because
-record components are not writable. Use a normal class when XIS should write generated keys back to the entity instance.
+record components are not writable. Use a normal class when MEAK should write generated keys back to the entity instance.
 
 `@OptionalColumn` marks a property as mapped only when the column exists. It is mainly intended for reusable entities:
 for example a library class may expose roles as a JSON column while one application persists them in the same table and
@@ -251,7 +251,7 @@ class Employee extends UserAccountImpl {
 ```
 
 `UserAccountImpl` already marks its OpenID Connect profile fields as optional SQL columns. Its `roles` property is both
-`@OptionalColumn` and `@JsonColumn`: if `employees.roles` exists, XIS reads and writes it as JSON. If the column is
+`@OptionalColumn` and `@JsonColumn`: if `employees.roles` exists, MEAK reads and writes it as JSON. If the column is
 missing, generated `@Insert`, `@Update`, and `@Save` statements omit it and result mapping leaves the property
 unchanged.
 `userId` is not optional because it is the stable local user id used for authentication tokens. This is intentionally
@@ -263,7 +263,7 @@ names.
 This example maps one customer with many orders. The Java model follows the database model: the `orders.customer_id`
 foreign key points to `customers.id`.
 
-Keep relation graphs small and intentional. XIS does not support lazy loading, and it is usually a better design to load
+Keep relation graphs small and intentional. MEAK does not support lazy loading, and it is usually a better design to load
 only the aggregate you actually need. Relations such as invoice and invoice item are natural candidates for one loaded
 object graph. Broad models such as `Customer` with every `Order`, every contact, and every secondary object hanging off
 it are usually harder to reason about and easier to break. Prefer separate repositories and explicit queries when
@@ -430,7 +430,7 @@ Entity parameters can be used directly:
 Customer insert(Customer customer);
 ```
 
-If the annotation value is empty, the method must have exactly one entity parameter. XIS reads the table metadata and
+If the annotation value is empty, the method must have exactly one entity parameter. MEAK reads the table metadata and
 builds the statement:
 
 ```java
@@ -466,7 +466,7 @@ entity parameter and the SQL uses its properties, those properties are still bou
 
 `@Save` has two modes.
 
-Without SQL, `@Save` is metadata-driven. It has exactly one entity parameter. XIS reads the table primary key from
+Without SQL, `@Save` is metadata-driven. It has exactly one entity parameter. MEAK reads the table primary key from
 database metadata, checks whether a row with that key already exists, and then inserts or updates. Single-column and
 composite primary keys are supported for the saved root entity.
 
@@ -504,9 +504,9 @@ Without SQL, `@Delete` deletes one entity instance:
 boolean deleteCustomer(Customer customer);
 ```
 
-XIS reads primary-key and foreign-key metadata from the database. It deletes child collections from the leaves toward
+MEAK reads primary-key and foreign-key metadata from the database. It deletes child collections from the leaves toward
 the
-root and then deletes the root row. If a foreign key declares `ON DELETE CASCADE`, XIS skips the redundant direct delete
+root and then deletes the root row. If a foreign key declares `ON DELETE CASCADE`, MEAK skips the redundant direct delete
 for that child table, but still evaluates deeper child relations first because those deeper constraints may not cascade.
 For composite primary keys, `@Delete` deletes the root entity by all primary-key columns. Object graph cascade handling
 is available for single-column primary-key relations.
@@ -523,14 +523,14 @@ This form does not inspect entity metadata and does not cascade through object r
 
 ## Transactions
 
-XIS Boot uses interface-based advice for cross-cutting behavior. It does not modify concrete classes and does not use
+MEAK Boot uses interface-based advice for cross-cutting behavior. It does not modify concrete classes and does not use
 bytecode generation. This keeps the runtime simple, fast, easy to debug, and friendly to native-image builds.
 
-**`@Transactional`, like other XIS AOP annotations, only works when the component has an application interface and is
-called through that interface. XIS intentionally avoids bytecode enhancement.**
+**`@Transactional`, like other MEAK AOP annotations, only works when the component has an application interface and is
+called through that interface. MEAK intentionally avoids bytecode enhancement.**
 
 `@Transactional` is `dev.meak.sql.Transactional`. It is advice, not a marker that repository handlers inspect directly.
-That is important: XIS can only apply it when it creates an interface proxy. Calling a concrete implementation directly
+That is important: MEAK can only apply it when it creates an interface proxy. Calling a concrete implementation directly
 is
 just a normal Java method call and will not open a transaction.
 
@@ -593,8 +593,8 @@ service through the interface. Injecting `CustomerServiceImpl` instead of `Custo
 The JDBC connection is opened lazily. Entering a transactional method only marks the current request/thread as
 transactional. The connection is opened when the first repository method actually needs it.
 
-If the method completes normally, XIS commits the transaction. If it throws, XIS rolls it back. Nested transactional
-calls join the already active transaction. XIS intentionally keeps the rule simple: there are no JPA-style rollback
+If the method completes normally, MEAK commits the transaction. If it throws, MEAK rolls it back. Nested transactional
+calls join the already active transaction. MEAK intentionally keeps the rule simple: there are no JPA-style rollback
 rules for checked versus unchecked exceptions.
 
 `@Transactional` is still available for repository default methods. It is useful when the transaction boundary is truly
@@ -638,7 +638,7 @@ During an HTTP request, an open transaction is completed automatically when requ
 BigDecimal calculateDiscount(@Param("customerId") long customerId);
 ```
 
-XIS calls it through JDBC as a callable statement with a function return slot:
+MEAK calls it through JDBC as a callable statement with a function return slot:
 
 ```text
 { ? = call calculate_discount(?) }

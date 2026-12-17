@@ -1,4 +1,8 @@
 pluginManagement {
+    if (!System.getProperty('maven.repo.local')) {
+        System.setProperty('maven.repo.local', new File(System.getProperty('user.home'), '.m2/meak-active').absolutePath)
+    }
+
 
     def props = new Properties()
     def propertiesFile = new File(settingsDir, "gradle.properties")
@@ -35,8 +39,6 @@ include 'meak-spring'
 include 'meak-context'
 include 'meak-test'
 include 'meak-boot-test-jupiter'
-//include 'xis-micronaut'
-//include 'xis-micronaut-test-app'
 include 'meak-server'
 include 'meak-javascript'
 include 'meak-javascript-jquery'

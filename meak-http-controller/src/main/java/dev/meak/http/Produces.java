@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Declares the response content type for a plain HTTP controller method.
  *
- * <p>If this annotation is absent, XIS infers a content type from the request suffix when possible and otherwise uses
+ * <p>If this annotation is absent, MEAK infers a content type from the request suffix when possible and otherwise uses
  * the default response serialization rules. Use {@link ResponseEntity} when the content type is only one part of a
  * response that also needs a status code or dynamic headers.</p>
  */

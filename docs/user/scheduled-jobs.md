@@ -2,10 +2,10 @@
 
 [Documentation map](../../README.md)
 
-Use `@Scheduled` when a XIS Boot application needs periodic background work. Typical examples are reminder delivery,
+Use `@Scheduled` when a MEAK Boot application needs periodic background work. Typical examples are reminder delivery,
 cleanup jobs, polling small external systems, or cache refreshes.
 
-XIS creates a `Scheduler` component automatically during context startup. After all components are constructed,
+MEAK creates a `Scheduler` component automatically during context startup. After all components are constructed,
 dependencies are injected, and initialization methods have run, the scheduler registers and starts all methods annotated
 with `@Scheduled`.
 
@@ -50,11 +50,11 @@ void refreshDashboardCache() {
 }
 ```
 
-If a scheduled invocation throws an exception, XIS logs the error and keeps the scheduler alive for later invocations.
+If a scheduled invocation throws an exception, MEAK logs the error and keeps the scheduler alive for later invocations.
 
 ## Scheduler Component
 
-The scheduler is a normal XIS context singleton. Applications usually do not need it directly, but it can be injected
+The scheduler is a normal MEAK context singleton. Applications usually do not need it directly, but it can be injected
 when infrastructure code wants to stop scheduled work explicitly.
 
 ```java

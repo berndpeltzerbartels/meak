@@ -115,7 +115,7 @@ public class GenerateNativeRunnerTask extends DefaultTask {
                         %s.%s.run(
                                 %s.class,
                                 args,
-                                new dev.meak.generated.XisGeneratedApplicationComponents());
+                                new dev.meak.generated.MeakGeneratedApplicationComponents());
                     }
                 }
                 """.formatted(nativeRuntimePackage.get(), nativeRuntimePackage.get(), nativeRunnerClassName(),

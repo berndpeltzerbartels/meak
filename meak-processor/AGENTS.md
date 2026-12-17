@@ -8,7 +8,7 @@ End-user relevance:
 Working rules:
 - Preserve deterministic generated output where possible.
 - Processor errors should help users fix their application syntax instead of pointing at framework internals.
-- Changes here can affect XIS Boot runner generation, template validation, and test generation.
+- Changes here can affect MEAK Boot runner generation, template validation, and test generation.
 
 Important files:
 - `src/main/java/dev/meak/remote/processor/MainProcessor.java`

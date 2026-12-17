@@ -53,7 +53,6 @@ dependencies {
     implementation project(':meak-authentication')
     implementation project(':meak-authentication-api')
     compileOnly(project(":meak-token"))
-    //implementation project(':xis-security:xis-login')
 
     // Annotation processors
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
@@ -111,7 +110,7 @@ publishing {
 
                 scm {
                     connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
-                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak.git'
                     url = 'https://github.com/berndpeltzerbartels/meak'
                 }
             }

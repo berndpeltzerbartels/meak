@@ -88,11 +88,11 @@ public interface HttpRequest {
     void addHeader(String name, String value);
 
     /**
-     * Returns whether the request reached XIS through a secure HTTPS connection.
+     * Returns whether the request reached MEAK through a secure HTTPS connection.
      * <p>
      * This is intentionally based on the externally visible scheme, not merely
      * on an internal socket detail. A production deployment may terminate TLS in
-     * a proxy and forward the request to XIS over plain HTTP; in that case
+     * a proxy and forward the request to MEAK over plain HTTP; in that case
      * {@code X-Forwarded-Proto: https} still means the browser sees HTTPS and
      * authentication cookies must keep their {@code Secure} attribute. For the
      * boot adapter, {@code X-Internal-Scheme} is used as the local fallback when

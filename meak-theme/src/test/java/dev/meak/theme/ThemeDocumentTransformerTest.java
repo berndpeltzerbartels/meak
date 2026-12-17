@@ -176,6 +176,15 @@ class ThemeDocumentTransformerTest {
     }
 
     @Test
+    void rendersTheDefaultMeakNavigationLogo() {
+        var document = parser.parse("<html><body><xt:navigation></xt:navigation></body></html>");
+
+        var html = transformer.transform(document).toHtml();
+
+        assertTrue(html.contains("<img src=\"/default-theme-logo.svg\" alt=\"MEAK\">"));
+    }
+
+    @Test
     void expandsGridWithFieldSpans() {
         var document = parser.parse("""
                 <html>

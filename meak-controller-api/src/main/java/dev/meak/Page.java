@@ -8,7 +8,7 @@ import org.springframework.core.annotation.AliasFor;
 import java.lang.annotation.*;
 
 /**
- * Marks a class as a XIS page controller and maps it to a browser URL.
+ * Marks a class as a MEAK page controller and maps it to a browser URL.
  *
  * <p>The annotation value is the public page path, for example
  * {@code @Page("/products/{id}.html")}. Path variables declared in the value

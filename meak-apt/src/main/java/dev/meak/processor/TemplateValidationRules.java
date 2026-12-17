@@ -46,7 +46,7 @@ class TemplateValidationRules {
     private void validateKnownFrameworkElement(TemplateElement element, ValidationErrorCollector errors) {
         String localName = element.raw().getLocalName();
         if (localName.startsWith("m:") && !FRAMEWORK_ELEMENTS.contains(localName)) {
-            errors.add(element.line(), "Unknown XIS element <" + localName + ">.");
+            errors.add(element.line(), "Unknown MEAK element <" + localName + ">.");
         }
     }
 

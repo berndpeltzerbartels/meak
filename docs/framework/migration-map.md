@@ -1,6 +1,6 @@
 # Documentation Migration Map
 
-The old documentation app in `/Users/bernd/projects/xis-docs` contains useful source material. This map records how the
+The archived documentation app contains useful source material. This map records how the
 Markdown documentation should absorb it.
 
 ## Migrated Into User Docs
@@ -8,19 +8,19 @@ Markdown documentation should absorb it.
 | Old source area | Markdown target |
 | --- | --- |
 | Quickstart installation, main class, welcome page, hello world | `docs/user/quickstart.md` |
-| Introduction and Why XIS | `README.md`, `docs/user/quickstart.md` |
+| Introduction and Why MEAK | `README.md`, `docs/user/quickstart.md` |
 | Pages, frontlets, includes | `docs/user/core-model.md` |
 | Page links, deep linking, action return types | `docs/user/navigation.md` |
 | Expression language | `docs/user/templates.md` |
 | Framework attributes and framework tags | `docs/user/tags-and-attributes.md` |
 | Form binding, form actions, validation | `docs/user/forms-and-validation.md` |
-| Runtime selection, XIS Boot overview | `docs/user/runtime-and-dependencies.md` |
+| Runtime selection, MEAK Boot overview | `docs/user/runtime-and-dependencies.md` |
 | Testing and `meak-test` usage | `docs/user/examples-and-tests.md` |
 | Documentation layering for advanced topics | `docs/user/advanced/README.md` |
 | Lifecycle and request/update flow | `docs/user/request-lifecycle.md` |
 | Custom JavaScript and custom EL functions | `docs/user/advanced/custom-javascript.md` |
-| XIS theme | `docs/user/advanced/theme.md` |
-| Security, roles, local login, external OpenID Connect, XIS as IDP | `docs/user/security.md` |
+| MEAK theme | `docs/user/advanced/theme.md` |
+| Security, roles, local login, external OpenID Connect, MEAK as IDP | `docs/user/security.md` |
 
 ## Core Topics Still To Deepen
 

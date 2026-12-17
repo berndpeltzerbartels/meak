@@ -82,7 +82,7 @@ class RootPageService {
         } else if (resources.exists(DEFAULT_ROOT_PAGE)) {
             return DEFAULT_ROOT_PAGE;
         }
-        throw new IllegalStateException("No root page found. Please provide an 'index.html' or use the XIS default root page.");
+        throw new IllegalStateException("No root page found. Please provide an 'index.html' or use the MEAK default root page.");
     }
 
 

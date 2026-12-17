@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * method throws an exception, the transaction is rolled back. Nested
  * transactional calls join the already active transaction.</p>
  *
- * <p>XIS Boot applies this annotation through interface advice. Put it on a
+ * <p>MEAK Boot applies this annotation through interface advice. Put it on a
  * service interface, a service interface method, an implementing class, or an
  * implementing method, and inject the service through its interface.
  * Repository interfaces and default methods can also use this annotation for

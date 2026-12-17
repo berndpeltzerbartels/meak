@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-`meak-mongodb` provides a small MongoDB integration for XIS Boot applications and for applications that want to use
+`meak-mongodb` provides a small MongoDB integration for MEAK Boot applications and for applications that want to use
 MongoDB
 without Spring Data.
 
@@ -32,7 +32,7 @@ dependencies {
 }
 ```
 
-When the XIS Gradle plugin is used, omit the XIS version as usual. The MongoDB Java driver is brought by `meak-mongodb`;
+When the MEAK Gradle plugin is used, omit the MEAK version as usual. The MongoDB Java driver is brought by `meak-mongodb`;
 you do not need to add it separately for normal use.
 
 ## Configuration
@@ -98,11 +98,11 @@ interface CustomerRepository extends MongoCrudRepository<Customer, String> {
 - `count`
 
 `@MongoQuery` takes MongoDB JSON. Positional placeholders such as `?0` are replaced with method arguments. This is
-deliberately explicit: XIS does not try to invent a query language or derive MongoDB queries from method names.
+deliberately explicit: MEAK does not try to invent a query language or derive MongoDB queries from method names.
 
 ## Change Streams
 
-MongoDB change streams can be connected to XIS components with `@MongoWatch`:
+MongoDB change streams can be connected to MEAK components with `@MongoWatch`:
 
 ```java
 @Component

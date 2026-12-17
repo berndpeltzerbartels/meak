@@ -1,6 +1,6 @@
-# XIS Controller API
+# MEAK Controller API
 
-`meak-controller-api` contains the public annotations and small helper types that application code uses to describe XIS
+`meak-controller-api` contains the public annotations and small helper types that application code uses to describe MEAK
 pages, frontlets, actions, model data, parameters, storage access, formatting, authorization, and refresh behavior.
 
 This module is not one of the primary runtime choices, but it is part of the core programming model. Applications
@@ -10,7 +10,7 @@ usually receive it transitively through the selected runtime:
 - `meak-spring`
 
 Most applications should depend on one runtime module and import the annotations from `dev.meak`. Add
-`meak-controller-api` directly only when you intentionally build a library that should compile against the XIS controller
+`meak-controller-api` directly only when you intentionally build a library that should compile against the MEAK controller
 API without selecting a runtime.
 
 ## Dependency Model
@@ -165,7 +165,7 @@ controller package.
 `@Frontlet` marks a class as a reusable UI frontlet controller. Frontlets can be embedded in pages or other frontlets and have
 their own model data and actions.
 
-If no explicit frontlet id is provided, XIS uses the Java class simple name. In larger applications, an explicit id avoids
+If no explicit frontlet id is provided, MEAK uses the Java class simple name. In larger applications, an explicit id avoids
 collisions between frontlet classes with the same simple name in different packages.
 
 | Attribute | Type | Required | Default | Description |
@@ -217,7 +217,7 @@ Classes annotated with `@Include` must be concrete classes. They are registered 
 `@ModelData` marks a method as a source of data for the current page or frontlet. The return value is exposed to the
 template and can be used in expressions such as `${product.name}`.
 
-If `value` is empty, XIS derives the model name from the method name. Getter-style names are converted to property
+If `value` is empty, MEAK derives the model name from the method name. Getter-style names are converted to property
 names, for example `getUser()` becomes `user`.
 
 | Attribute | Type | Required | Default | Description |
@@ -312,7 +312,7 @@ The value is expected to be a `String`.
 
 ### `@UserId`
 
-`@UserId` injects the authenticated user id when XIS authentication is active. Use it when an action or model method
+`@UserId` injects the authenticated user id when MEAK authentication is active. Use it when an action or model method
 must be associated with a verified user rather than an anonymous client.
 
 The value is expected to be a `String`. Without authentication, user-based targeting and user-id injection are not
@@ -342,7 +342,7 @@ still requires an authenticated user but no named role; prefer `@Authenticated` 
 
 ### `@OwnedBy`
 
-`@OwnedBy` connects a submitted object to an application-defined `OwnershipGuard`. XIS calls the guard after
+`@OwnedBy` connects a submitted object to an application-defined `OwnershipGuard`. MEAK calls the guard after
 deserialization and before the controller action is invoked. The guard receives the deserialized object and the trusted
 `UserContext`, so application code can load the referenced resource and decide whether the current user may access it.
 
@@ -369,13 +369,13 @@ Use it on a page or frontlet controller that should reload when a related action
 ### `@LocalStorage`
 
 `@LocalStorage` binds a controller parameter or method return value to a value stored in the browser's `localStorage`.
-For parameters, the client sends the configured key to the server, XIS deserializes the value, and changes made to the
+For parameters, the client sends the configured key to the server, MEAK deserializes the value, and changes made to the
 object can be written back after the action. For methods, the return value is written to the configured key.
 
 Local storage persists across browser sessions. Use `@NullAllowed` if a missing value should be passed as `null`
 instead of initialized with a default value.
 
-XIS discovers the used keys from controller parameters and storage methods and sends only those keys for the current
+MEAK discovers the used keys from controller parameters and storage methods and sends only those keys for the current
 page or frontlet. After method invocation, parameter values and annotated method return values are written back to
 browser storage. Returning `null` removes the value on the client.
 
@@ -392,7 +392,7 @@ ends.
 Use it for workflows such as multi-step forms where state should survive reloads inside one tab but not persist as long
 as `localStorage`.
 
-Like `@LocalStorage`, XIS sends only configured keys for the current page or frontlet and writes parameter values or
+Like `@LocalStorage`, MEAK sends only configured keys for the current page or frontlet and writes parameter values or
 annotated method return values back after method invocation. Returning `null` removes the value on the client.
 
 | Attribute | Type | Required | Default | Description |
@@ -401,13 +401,13 @@ annotated method return values back after method invocation. Returning `null` re
 
 ### `@ClientState`
 
-`@ClientState` binds a controller parameter or method return value to short-lived XIS client-side state. Unlike browser
+`@ClientState` binds a controller parameter or method return value to short-lived MEAK client-side state. Unlike browser
 `localStorage` and `sessionStorage`, this state is held by the JavaScript runtime and is not meant as durable browser
 storage.
 
 Use it for short-lived interaction state that should not be persisted across browser sessions. Good examples are
 selected items, expanded panels, temporary form context, and small UI flags that would otherwise require extra
-controller plumbing. Do not treat client state as the standard place for every variable. XIS is not a frontend-only
+controller plumbing. Do not treat client state as the standard place for every variable. MEAK is not a frontend-only
 framework; model data, frontlet parameters, modal parameters, action parameters, shared values, and server-side flow
 remain the normal tools when they describe the interaction directly.
 
@@ -478,7 +478,7 @@ non-null. Primitive element types are already non-null by nature.
 ### `@ImportInstances`
 
 `@ImportInstances` marks an interface whose implementations should be imported from the host framework, such as Spring,
-into the private XIS context.
+into the private MEAK context.
 
 This annotation is primarily framework-level API. Application authors usually interact with it indirectly through
 extension interfaces such as `Formatter`.
@@ -502,7 +502,7 @@ public interface Formatter<T> {
 }
 ```
 
-Formatter implementations can be imported from the host framework into XIS because the interface is annotated with
+Formatter implementations can be imported from the host framework into MEAK because the interface is annotated with
 `@ImportInstances`.
 
 ### `Response`
@@ -537,7 +537,7 @@ constructor. Like `PageResponse`, it supports `localStorage(...)`, `sessionStora
 Those store updates are written before the browser opens the target URL, so the target page can read them immediately
 with `@LocalStorage`, `@SessionStorage`, or `@ClientState`.
 
-Use `PageResponse` when the destination is a known XIS page controller. Use `PageUrlResponse` when the action already
+Use `PageResponse` when the destination is a known MEAK page controller. Use `PageUrlResponse` when the action already
 has a URL.
 
 ### `FrontletResponse`
@@ -588,13 +588,13 @@ return new FrontletResponse(ProductFrontlet.class)
 | `@RefreshOnUpdateEvents` | class | none | Declares refresh event keys this controller reacts to. |
 | `@LocalStorage` | method, parameter | `value` | Binds browser `localStorage`. |
 | `@SessionStorage` | method, parameter | `value` | Binds browser `sessionStorage`. |
-| `@ClientState` | method, parameter | `value` | Binds XIS client-side state. |
+| `@ClientState` | method, parameter | `value` | Binds MEAK client-side state. |
 | `@SharedValue` | method, parameter | `value` | Provides or injects a named value inside one controller processing flow. |
 | `@Title` | method, parameter | none | Provides or receives the page title. |
 | `@UseFormatter` | field, parameter, annotation, record component | `value` | Applies a formatter. |
 | `@Mandatory` | field, parameter, record component | none | Marks a value as required. |
 | `@AllElementsMandatory` | field, parameter, record component | none | Requires all collection/array elements to be non-null. |
-| `@ImportInstances` | class/interface | none | Imports host-framework implementations into the XIS context. |
+| `@ImportInstances` | class/interface | none | Imports host-framework implementations into the MEAK context. |
 
 ### Helper Types
 

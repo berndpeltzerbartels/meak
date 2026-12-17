@@ -164,7 +164,7 @@ class AuthenticationControllerTest {
 
     @Test
     void externalLoginWithoutUserAccountServiceCopiesRolesFromReadableExternalAccessToken() {
-        var issuer = "http://localhost:8080/realms/xis";
+        var issuer = "http://localhost:8080/realms/meak";
         var state = StateParameter.create("/protected.html", issuer);
         var tokenService = mock(TokenService.class);
         var localTokenService = mock(LocalTokenService.class);

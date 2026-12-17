@@ -1,9 +1,9 @@
 # AGENTS
 
-This module is one of the two primary end-user runtime choices for XIS.
+This module is one of the two primary end-user runtime choices for MEAK.
 
 End-user relevance:
-- Intended for end users building standalone XIS applications.
+- Intended for end users building standalone MEAK applications.
 - A project should use either `meak-boot` or `meak-spring`, not both together.
 - `meak-boot` intentionally exposes `meak-context` because standalone boot applications need that integration path.
 

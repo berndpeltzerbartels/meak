@@ -9,7 +9,7 @@ import java.lang.reflect.AnnotatedElement;
 /**
  * Implements validation logic for a custom validation annotation.
  *
- * <p>Validators are imported by XIS through {@link ImportInstances}. A validator
+ * <p>Validators are imported by MEAK through {@link ImportInstances}. A validator
  * usually reads metadata from {@code annotatedElement}, checks the submitted
  * value, and throws {@link ValidatorException} when the value is invalid.</p>
  *

@@ -35,9 +35,9 @@ class TOTPAuthenticationIntegrationTest {
     @BeforeEach
     void setUp() {
         System.setProperty("meak.totp.encryption-key", "integration-test-key");
-        System.setProperty("meak.totp.issuer", "XIS Integration Test");
+        System.setProperty("meak.totp.issuer", "MEAK Integration Test");
         context = AppContext.builder()
-                .withXIS()
+                .withMeak()
                 .withPackage("dev.meak.totp")
                 .withSingletonClass(Credentials.class)
                 .withSingletonClass(Store.class)
@@ -138,7 +138,7 @@ class TOTPAuthenticationIntegrationTest {
 
     private IntegrationTestContext loginTestContext() {
         System.setProperty("meak.totp.encryption-key", "login-flow-test-key");
-        System.setProperty("meak.totp.issuer", "XIS Login Flow Test");
+        System.setProperty("meak.totp.issuer", "MEAK Login Flow Test");
         return IntegrationTestContext.builder()
                 .withPackage("dev.meak.auth")
                 .withPackage("dev.meak.totp")

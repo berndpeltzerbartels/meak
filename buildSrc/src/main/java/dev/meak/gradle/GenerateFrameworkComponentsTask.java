@@ -99,7 +99,7 @@ public class GenerateFrameworkComponentsTask extends DefaultTask {
         var packageRegistryClasses = new ArrayList<RegistryClass>();
         for (var entry : componentsByPackage.entrySet()) {
             var packageName = entry.getKey();
-            var className = "XisGenerated" + projectSuffix + "Components";
+            var className = "MeakGenerated" + projectSuffix + "Components";
             writePackageRegistry(outputDir, packageName, className, entry.getValue());
             packageRegistryClasses.add(new RegistryClass(packageName, className));
         }
@@ -235,7 +235,7 @@ public class GenerateFrameworkComponentsTask extends DefaultTask {
     }
 
     private String writeModuleRegistry(File outputDir, String projectSuffix, List<RegistryClass> registryClasses) throws IOException {
-        var className = "XisGenerated" + projectSuffix + "ModuleComponents";
+        var className = "MeakGenerated" + projectSuffix + "ModuleComponents";
         var source = """
                 package dev.meak.generated;
 

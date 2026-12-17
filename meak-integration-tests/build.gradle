@@ -1,11 +1,11 @@
-import dev.meak.gradle.XISPlugin
+import dev.meak.gradle.MeakPlugin
 
 plugins {
     id 'java'
     id 'groovy'
     id 'maven-publish'
     // id 'signing'
-    id 'xis'
+    id 'meak'
 }
 
 
@@ -95,7 +95,7 @@ test {
     }
 }
 
-apply plugin: XISPlugin
+apply plugin: MeakPlugin
 
 sourceSets {
     main {

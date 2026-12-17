@@ -6,7 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Starts a MongoDB change-stream watcher for a XIS component method.
+ * Starts a MongoDB change-stream watcher for a MEAK component method.
  *
  * <p>The method must accept either {@link MongoChangeEvent} or the mapped
  * document type directly.</p>

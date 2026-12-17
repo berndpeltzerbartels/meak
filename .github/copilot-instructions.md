@@ -1,6 +1,6 @@
-# XIS Framework - AI Coding Agent Instructions
+# MEAK Framework - AI Coding Agent Instructions
 
-XIS is a Java web framework for server-side rendered HTML with plain HTML templates and explicit Java controllers. Avoid template engines - XIS promotes clear separation between Java logic and HTML structure.
+MEAK is a Java web framework for server-side rendered HTML with plain HTML templates and explicit Java controllers. Avoid template engines - MEAK promotes clear separation between Java logic and HTML structure.
 
 ## Core Architecture
 
@@ -31,7 +31,7 @@ XIS is a Java web framework for server-side rendered HTML with plain HTML templa
 4. Frontlets/Pages resolved via `PageControllerWrappers`/`FrontletControllerWrappers`
 
 ### Multi-Framework Support
-- **Spring**: Use `@Component` + XIS annotations
+- **Spring**: Use `@Component` + MEAK annotations
 - **Micronaut**: Controllers implement framework-specific interfaces
 - Framework adapters (`MicronautController`, Spring equivalents) bridge to `FrontendService`
 
@@ -45,7 +45,7 @@ XIS is a Java web framework for server-side rendered HTML with plain HTML templa
 ### Build & Test
 - **Gradle multi-project**: Root + ~30 modules (core: `meak-server`, `meak-context`, `meak-controller-api`)
 - **Integration tests**: Use `IntegrationTestContext.builder().withSingleton(PageClass.class).build()`
-- **Selenide tests**: Full browser testing in `xis-selenide-tests`
+- **Browser tests**: Run the shared end-to-end suite and the Chess and CRM example suites.
 
 ### File Organization
 ```

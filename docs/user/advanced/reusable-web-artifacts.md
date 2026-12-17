@@ -2,12 +2,12 @@
 
 [Documentation map](../../../README.md)
 
-XIS libraries can ship usable web functionality, not only Java classes. A reusable artifact can contain controllers,
+MEAK libraries can ship usable web functionality, not only Java classes. A reusable artifact can contain controllers,
 default templates, static resources, CSS, and JavaScript extensions. The application gets a working default UI from the
 library and can still replace the parts that should follow its own product design.
 
 This matters because reuse in web applications often fails at the template boundary. A backend component may be reusable,
-but the HTML around it usually has to fit the consuming application. XIS keeps that boundary explicit.
+but the HTML around it usually has to fit the consuming application. MEAK keeps that boundary explicit.
 
 ## Replaceable Templates
 
@@ -28,7 +28,7 @@ class CompanyLoginController {
 }
 ```
 
-With this setup XIS resolves templates in this order:
+With this setup MEAK resolves templates in this order:
 
 1. `/account/login.html`, usually supplied by the application.
 2. `/company-default-login.html`, supplied by the library artifact.
@@ -64,7 +64,7 @@ Reusable artifacts can also ship browser-side extensions. Put extension declarat
 src/main/resources/META-INF/meak/js/extensions
 ```
 
-and list JavaScript resource paths in that file. XIS reads every extension declaration on the classpath and bundles the
+and list JavaScript resource paths in that file. MEAK reads every extension declaration on the classpath and bundles the
 listed scripts into the browser runtime.
 
 This makes company-specific or product-specific browser behavior easy to ship as a dependency:
@@ -83,7 +83,7 @@ company/browser/company-ui.js
 company/browser/usage-tracking.js
 ```
 
-The listed scripts may also come from transitive dependencies. XIS' `meak-javascript-jquery` module uses that variant: it
+The listed scripts may also come from transitive dependencies. MEAK' `meak-javascript-jquery` module uses that variant: it
 depends on the jQuery WebJar and registers the WebJar's `jquery.min.js` resource.
 
 This allows a library to deliver several layers together:
@@ -94,7 +94,7 @@ This allows a library to deliver several layers together:
 - custom EL functions
 - browser behavior that belongs to the feature
 
-Use this sparingly. Normal application behavior should stay in Java controllers and XIS templates. JavaScript extensions
+Use this sparingly. Normal application behavior should stay in Java controllers and MEAK templates. JavaScript extensions
 are useful when the reusable feature really needs browser-specific behavior, custom expression-language functions, or an
 integration with a browser library.
 

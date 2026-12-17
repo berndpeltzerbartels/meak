@@ -10,6 +10,6 @@ public class MainPage {
 
     @Title
     public String title() {
-        return "Contact Manager - XIS Theme Example";
+        return "Contact Manager - MEAK Theme Example";
     }
 }

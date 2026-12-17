@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import dev.meak.sql.Entity;
 
-@Entity("xis_local_credentials")
+@Entity("meak_local_credentials")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

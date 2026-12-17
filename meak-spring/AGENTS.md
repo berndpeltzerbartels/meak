@@ -1,9 +1,9 @@
 # AGENTS
 
-This module is one of the two primary end-user runtime choices for XIS.
+This module is one of the two primary end-user runtime choices for MEAK.
 
 End-user relevance:
-- Intended for end users integrating XIS into Spring-based applications.
+- Intended for end users integrating MEAK into Spring-based applications.
 - A project should use either `meak-spring` or `meak-boot`, not both together.
 - This module already exposes the HTTP annotation API that Spring-side users may need.
 

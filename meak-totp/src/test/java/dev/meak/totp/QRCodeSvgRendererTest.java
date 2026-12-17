@@ -8,7 +8,7 @@ class QRCodeSvgRendererTest {
 
     @Test
     void rendersSvgQrCode() {
-        String svg = new QRCodeSvgRenderer().render("otpauth://totp/XIS:mara?secret=ABC&issuer=XIS");
+        String svg = new QRCodeSvgRenderer().render("otpauth://totp/MEAK:mara?secret=ABC&issuer=MEAK");
 
         assertThat(svg).startsWith("<svg");
         assertThat(svg).contains("<path fill=\"#000\"");

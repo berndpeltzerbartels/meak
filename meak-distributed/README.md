@@ -1,16 +1,16 @@
-# XIS Distributed
+# MEAK Distributed
 
-`meak-distributed` adds distributed routing support to XIS applications.
+`meak-distributed` adds distributed routing support to MEAK applications.
 
 It is intended for applications where pages and frontlets may be served by different servers, while the browser still
-behaves like one coherent XIS application.
+behaves like one coherent MEAK application.
 
 ## What The Module Does
 
 The module contributes:
 
 - a `MeakDistributedConfig` contract for the remote host list
-- a default `application.properties` based implementation for XIS Boot and Spring Boot
+- a default `application.properties` based implementation for MEAK Boot and Spring Boot
 - a `/meak/distributed/hosts` endpoint that exposes the host list to the browser
 - a distributed CORS policy based on that host list
 
@@ -19,7 +19,7 @@ remote host it loads the normal `/meak/config` from that host and merges the ret
 client config. Requests for those merged pages and frontlets are then sent to the host they came from.
 
 There are no server-side page or frontlet host mappings in this module. The remote applications describe their own
-pages and frontlets through their normal XIS client config.
+pages and frontlets through their normal MEAK client config.
 
 ## Main API
 
@@ -35,7 +35,7 @@ Applications can provide their own implementation when they want full control ov
 
 ## Dependencies
 
-For standalone XIS Boot:
+For standalone MEAK Boot:
 
 ```groovy
 dependencies {
@@ -96,7 +96,7 @@ When `meak-distributed` is on the classpath, this property is required unless th
 
 ## Java Configuration
 
-For dynamic XIS Boot deployments, implement `MeakDistributedConfig` as a normal XIS component:
+For dynamic MEAK Boot deployments, implement `MeakDistributedConfig` as a normal MEAK component:
 
 ```java
 import dev.meak.context.Component;
@@ -172,4 +172,4 @@ The module is covered by unit tests for:
 - distributed CORS origins
 - the host-list endpoint
 
-Browser-level end-to-end coverage can live in `xis-end-to-end-tests` with separate shell and remote runtimes.
+Browser-level end-to-end coverage can live in `meak-end-to-end-tests` with separate shell and remote runtimes.

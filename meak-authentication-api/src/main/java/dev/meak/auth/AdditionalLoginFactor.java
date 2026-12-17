@@ -8,9 +8,9 @@ import java.util.Optional;
  * Optional extension point for authentication modules that add another local login factor after username/password
  * validation.
  * <p>
- * Implementations are regular XIS components. If a module such as {@code meak-totp} is on the classpath, the local login
+ * Implementations are regular MEAK components. If a module such as {@code meak-totp} is on the classpath, the local login
  * form asks the factor whether an additional field is needed for the submitted user and verifies the submitted value
- * before XIS creates a login code.
+ * before MEAK creates a login code.
  */
 @ImportInstances
 public interface AdditionalLoginFactor {

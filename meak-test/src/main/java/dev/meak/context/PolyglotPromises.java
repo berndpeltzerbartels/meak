@@ -2,13 +2,43 @@ package dev.meak.context;
 
 import org.graalvm.polyglot.Value;
 
+import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public final class PolyglotPromises {
 
+    private static final ThreadLocal<ArrayDeque<Runnable>> deferred = new ThreadLocal<>();
+
     private PolyglotPromises() {
+    }
+
+    public static Object execute(Supplier<Object> invocation) {
+        if (deferred.get() != null) {
+            return await(invocation.get());
+        }
+        var callbacks = new ArrayDeque<Runnable>();
+        deferred.set(callbacks);
+        try {
+            var result = await(invocation.get());
+            while (!callbacks.isEmpty()) {
+                callbacks.removeFirst().run();
+            }
+            return result;
+        } finally {
+            deferred.remove();
+        }
+    }
+
+    static void afterJavascript(Runnable callback) {
+        var callbacks = deferred.get();
+        if (callbacks == null) {
+            callback.run();
+        } else {
+            callbacks.addLast(callback);
+        }
     }
 
     public static Object await(Object value) {

@@ -21,7 +21,7 @@ public class TestContextBuilder extends AppContextBuilderImpl implements AppCont
         return this;
     }
 
-    public TestContextBuilder withXisApi() {
+    public TestContextBuilder withMeakApi() {
         withPackage("dev.meak");
         return this;
     }
@@ -29,7 +29,7 @@ public class TestContextBuilder extends AppContextBuilderImpl implements AppCont
 
 
     /*
-    private Set<Class<? extends Annotation>> getAllXISAnnotations() {
+    private Set<Class<? extends Annotation>> getAllMeakAnnotations() {
         return new Reflections("dev.meak", new TypeAnnotationsScanner(), new SubTypesScanner()).getTypesAnnotatedWith(Target.class).stream()
                 .filter(Class::isAnnotation)
                 .map(c -> (Class<? extends Annotation>) c).collect(Collectors.toSet());

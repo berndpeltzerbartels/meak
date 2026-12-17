@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Binds a value from the browser's localStorage to an action method parameter or method return value.
  *
- * <p>XIS scans controller method parameters and annotated methods and writes
+ * <p>MEAK scans controller method parameters and annotated methods and writes
  * the referenced storage keys into the client configuration for the
  * current page or frontlet. The browser sends only those configured keys to the
  * server, not the whole localStorage. The configured keys are sent for the

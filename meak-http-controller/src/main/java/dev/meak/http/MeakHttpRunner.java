@@ -14,7 +14,7 @@ public class MeakHttpRunner {
         rejectNativeImageRuntime();
         var context = AppContext.builder()
                 .withPackage(applicationClass.getPackage().getName())
-                .withXIS()
+                .withMeak()
                 .build();
         NettyServer server = context.getSingleton(NettyServer.class);
         if (args != null && args.length > 0) {

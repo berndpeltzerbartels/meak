@@ -22,7 +22,7 @@ class TOTPSetupPageIntegrationTest {
     @BeforeEach
     void setUp() {
         System.setProperty("meak.totp.encryption-key", "setup-page-integration-test-key");
-        System.setProperty("meak.totp.issuer", "XIS Setup Page Integration Test");
+        System.setProperty("meak.totp.issuer", "MEAK Setup Page Integration Test");
         context = IntegrationTestContext.builder()
                 .withPackage("dev.meak.totp")
                 .withSingleton(Credentials.class)

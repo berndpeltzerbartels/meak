@@ -12,7 +12,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 /**
  * Runs an application-defined ownership check for a submitted object.
  * <p>
- * The annotated value is already deserialized when XIS calls the configured {@link OwnershipGuard}. XIS provides the
+ * The annotated value is already deserialized when MEAK calls the configured {@link OwnershipGuard}. MEAK provides the
  * trusted {@link UserContext}; the guard owns the application-specific decision whether the current user may access the
  * submitted object.
  */

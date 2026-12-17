@@ -2,8 +2,8 @@
 
 [Documentation map](../../../README.md) | [Advanced topics](README.md)
 
-XIS Boot has a small AOP-style mechanism for cross-cutting behavior. It is deliberately narrower than AspectJ or Spring
-AOP: advice is applied only to components that are used through an interface. XIS does not modify classes and does not
+MEAK Boot has a small AOP-style mechanism for cross-cutting behavior. It is deliberately narrower than AspectJ or Spring
+AOP: advice is applied only to components that are used through an interface. MEAK does not modify classes and does not
 use bytecode generation.
 
 This limitation is intentional. Interface proxies keep the runtime friendly to native-image builds, avoid bytecode and
@@ -100,7 +100,7 @@ reflection. The object injected into interface consumers is a JDK proxy.
 ## Limits
 
 - A component must be used through an interface to be advised.
-- XIS validates advice placement at context startup. Advice on a class without a usable interface, or on a method that
+- MEAK validates advice placement at context startup. Advice on a class without a usable interface, or on a method that
   is not declared by such an interface, fails fast.
 - Injecting the concrete implementation class bypasses advice.
 - Self-invocation is not intercepted. A call like `this.update(...)` inside `CustomerServiceImpl` is a normal Java call.

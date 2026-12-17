@@ -6,17 +6,17 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Configuration interface for distributed / micro-frontend XIS deployments.
+ * Configuration interface for distributed / micro-frontend MEAK deployments.
  * <p>
  * This interface models only the remote host topology of a distributed
- * application. The browser loads each remote host's normal XIS client config
+ * application. The browser loads each remote host's normal MEAK client config
  * and derives remote page/frontlet routing from that.
  * <p>
  * Implementations may perform expensive discovery while building the host list. They
  * should not be called once per routing decision by the framework.
  * <p>
  * {@link ImportInstances} is attached for internal framework integration so that
- * runtime-specific beans can be imported into the XIS context. It is not part of the
+ * runtime-specific beans can be imported into the MEAK context. It is not part of the
  * public application contract.
  */
 @ImportInstances
@@ -25,7 +25,7 @@ public interface MeakDistributedConfig {
     List<String> getHosts();
 
     /**
-     * Returns browser origins that may call remote XIS endpoints in this
+     * Returns browser origins that may call remote MEAK endpoints in this
      * distributed application.
      * <p>
      * Implementations may return an empty set when no cross-origin calls are

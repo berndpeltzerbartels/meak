@@ -1,4 +1,4 @@
-# XIS Documentation
+# MEAK Documentation
 
 The canonical documentation start page is the repository root [README](../README.md).
 

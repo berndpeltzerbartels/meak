@@ -6,15 +6,15 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Compatibility layer for Spring Framework annotations in XIS-Boot.
+ * Compatibility layer for Spring Framework annotations in MEAK-Boot.
  * <p>
- * <b>Important:</b> XIS-Boot is designed to be significantly simpler and more lightweight than the Spring
+ * <b>Important:</b> MEAK-Boot is designed to be significantly simpler and more lightweight than the Spring
  * Framework application context. Consequently, many Spring features and annotations are not supported.
  * However, some commonly used Spring annotations are recognized to ease migration and provide familiar patterns
  * for developers coming from Spring.
  * </p>
  * <p>
- * To see which Spring annotations are currently supported by XIS-Boot, refer to the constant sets defined in this class:
+ * To see which Spring annotations are currently supported by MEAK-Boot, refer to the constant sets defined in this class:
  * <ul>
  *   <li>{@link #SPRING_COMPONENT_ANNOTATIONS} - Component stereotypes (@Component, @Service, @Repository, etc.)</li>
  *   <li>{@link #SPRING_INIT_ANNOTATIONS} - Lifecycle callbacks (@PostConstruct for javax and jakarta)</li>

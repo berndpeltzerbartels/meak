@@ -1,6 +1,6 @@
 # AGENTS
 
-This module contains the HTTP annotation and controller API used by XIS internals and selected integrations.
+This module contains the HTTP annotation and controller API used by MEAK internals and selected integrations.
 
 End-user relevance:
 - Usually not a first-choice dependency for end users.
@@ -9,7 +9,7 @@ End-user relevance:
 
 Dependency guidance:
 - Keep this module explicit when possible.
-- Do not assume that end users should write their own endpoints; the primary XIS story is that they should not need to.
+- Do not assume that end users should write their own endpoints; the primary MEAK story is that they should not need to.
 - If public usage becomes more important later, document that intentionally rather than letting it happen accidentally through transitive spread.
 
 Working rules:

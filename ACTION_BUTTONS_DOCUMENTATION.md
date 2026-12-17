@@ -1,7 +1,7 @@
 # Action Buttons Documentation
 
 ## Übersicht
-Action Buttons erweitern das Action-System von XIS um Button-Elemente, die sich kontextabhängig verhalten.
+Action Buttons erweitern das Action-System von MEAK um Button-Elemente, die sich kontextabhängig verhalten.
 
 ## Verwendung
 

@@ -16,7 +16,7 @@ import java.lang.annotation.Target;
  * The value is persisted as the stable change-set id. Use {@link #previous()} to
  * chain change sets in execution order.
  * <p>
- * This annotation is also a XIS and Spring component stereotype, so change-set
+ * This annotation is also a MEAK and Spring component stereotype, so change-set
  * classes do not need an additional component annotation.
  */
 @Retention(RetentionPolicy.RUNTIME)

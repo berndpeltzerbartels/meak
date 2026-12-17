@@ -21,5 +21,5 @@ Working rules:
   - internal modules that should stay hidden
 
 Important files:
-- `src/main/java/dev/meak/plugin/XISPlugin.java`: central dependency policy.
+- `src/main/java/dev/meak/plugin/MeakPlugin.java`: central dependency policy.
 - `build.gradle`: plugin publication and packaging metadata.

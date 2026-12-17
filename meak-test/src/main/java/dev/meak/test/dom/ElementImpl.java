@@ -188,7 +188,7 @@ public class ElementImpl extends NodeImpl implements Element {
         Object result = null;
         if (eventListeners.containsKey(event)) {
             for (var listener : eventListeners.get(event)) {
-                result = PolyglotPromises.await(listener.apply(data));
+                result = PolyglotPromises.execute(() -> listener.apply(data));
             }
         }
         return result;
@@ -224,7 +224,7 @@ public class ElementImpl extends NodeImpl implements Element {
             return;
         }
         getChildNodes().clear();
-        if (needsXisParserForSelectContent(html)) {
+        if (needsMeakParserForSelectContent(html)) {
             appendChildrenParsedAsElementContent(html);
         } else {
             Document doc = Jsoup.parseBodyFragment(html);
@@ -236,7 +236,7 @@ public class ElementImpl extends NodeImpl implements Element {
         updateChildNodes();
     }
 
-    private boolean needsXisParserForSelectContent(String html) {
+    private boolean needsMeakParserForSelectContent(String html) {
         return html.contains("<m:foreach") && ("select".equals(localName) || html.contains("<select"));
     }
 

@@ -10,7 +10,7 @@ import java.util.List;
  * Allows controller methods to enqueue toast messages for the current frontend response.
  *
  * <p>Declare this type as an action method parameter and call {@link #show(String)}
- * or {@link #show(String, ToastLevel)} while handling the action. XIS adds the
+ * or {@link #show(String, ToastLevel)} while handling the action. MEAK adds the
  * collected messages to the response and the browser displays them with the
  * configured toast UI.</p>
  */

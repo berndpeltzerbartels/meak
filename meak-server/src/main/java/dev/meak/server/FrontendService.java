@@ -3,7 +3,7 @@ package dev.meak.server;
 import dev.meak.resource.Resource;
 
 /**
- * Internal service used by the runtime adapters to serve the XIS frontend.
+ * Internal service used by the runtime adapters to serve the MEAK frontend.
  */
 public interface FrontendService {
 

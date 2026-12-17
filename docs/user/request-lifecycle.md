@@ -2,12 +2,12 @@
 
 [Documentation map](../../README.md)
 
-This chapter gives you the mental model for when XIS calls controller methods and how a browser interaction becomes a
+This chapter gives you the mental model for when MEAK calls controller methods and how a browser interaction becomes a
 new rendered page or frontlet.
 
 ## Initial Page Load
 
-When the browser opens a page URL, XIS matches the URL to a `@Page` controller.
+When the browser opens a page URL, MEAK matches the URL to a `@Page` controller.
 
 ```java
 @Page("/products/{id}.html")
@@ -20,13 +20,13 @@ class ProductPage {
 }
 ```
 
-The initial load runs the page data methods, evaluates template expressions, processes XIS tags and attributes, and
+The initial load runs the page data methods, evaluates template expressions, processes MEAK tags and attributes, and
 renders the HTML document. If the page contains frontlet containers, the configured frontlets are loaded as part of that
 rendering flow.
 
 ## Navigation Without Actions
 
-Normal page and frontlet links do not call an action method. They only tell XIS what should be displayed next.
+Normal page and frontlet links do not call an action method. They only tell MEAK what should be displayed next.
 
 ```html
 <a m:page="/products/42.html">Open product</a>
@@ -71,9 +71,9 @@ For the full matrix, including container rules, frontlet-to-frontlet replacement
 [Navigation and responses](navigation.md).
 
 `@Action` is also a lifecycle filter. A method annotated with `@Action` runs only when that exact action is triggered,
-no matter which other XIS annotations are present on the same method. For example, `@Action @ModelData` is not part of
+no matter which other MEAK annotations are present on the same method. For example, `@Action @ModelData` is not part of
 the initial model load, and `@Action @FormData` is not a normal form initializer. The additional annotation only tells
-XIS how to use the return value after the action has actually run.
+MEAK how to use the return value after the action has actually run.
 
 An action method may also be annotated with `@ModelData`. In that case the action still runs because the user triggered
 it, and its return value is also written into the model data of the current response. This is useful for small UI
@@ -193,7 +193,7 @@ PageResponse save(@FormData("product") ProductForm product) {
 }
 ```
 
-XIS deserializes submitted values into the `@FormData` object and validates its annotations. If validation fails, the
+MEAK deserializes submitted values into the `@FormData` object and validates its annotations. If validation fails, the
 action method is not called. The page or frontlet is rendered again with the submitted values and validation messages.
 
 Like `@ModelData`, form initialization can be limited to a lifecycle phase. This is useful when an initial form should
@@ -213,8 +213,8 @@ PipelineStepForm emptyStepForm(@SharedValue("pipeline") Pipeline pipeline) {
 ```
 
 An action can also return the form data for the next render by combining `@Action` and `@FormData`. The returned value
-is used for that form directly; XIS does not issue a second form-model request for the same form binding.
-Because `@Action` is a lifecycle filter, this method is not called when XIS initializes the form. It runs only when
+is used for that form directly; MEAK does not issue a second form-model request for the same form binding.
+Because `@Action` is a lifecycle filter, this method is not called when MEAK initializes the form. It runs only when
 `selectStep` is triggered.
 
 ```java
@@ -256,7 +256,7 @@ method in the same processing flow needs their value.
 
 ## Client State
 
-`@LocalStorage`, `@SessionStorage`, and `@ClientState` read named values that XIS knows the controller may need. XIS
+`@LocalStorage`, `@SessionStorage`, and `@ClientState` read named values that MEAK knows the controller may need. MEAK
 does not send the whole browser state. It scans controller annotations and only transfers keys that may be used by the
 current controller.
 

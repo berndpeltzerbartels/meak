@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
  * Marks a class as a plain HTTP controller.
  *
  * <p>Plain HTTP controllers are intended for connecting external applications, scripts, webhooks, and integration
- * partners to a XIS application. They are deliberately separate from page and frontlet controllers: methods annotated
+ * partners to a MEAK application. They are deliberately separate from page and frontlet controllers: methods annotated
  * with {@link Get}, {@link Post}, {@link Put}, {@link Delete}, {@link Head}, {@link Options}, or {@link Trace} do not
  * render templates. Their return values are written directly to the HTTP response body, or wrapped in
  * {@link ResponseEntity} when status codes and dynamic headers are needed.</p>

@@ -13,20 +13,20 @@ import java.lang.annotation.*;
  *
  * <p>A frontlet is usually selected explicitly from an HTML template, for example
  * with {@code m:default-frontlet}, {@code m:frontlet}, or by returning the
- * frontlet class from an action method. In those cases XIS resolves the target
+ * frontlet class from an action method. In those cases MEAK resolves the target
  * frontlet by its id. If no explicit id is provided, the simple Java class name is
  * used. Both {@link #value()} and {@link #id()} can define that id. If both are
  * set, {@link #id()} wins.</p>
  *
  * <p>{@link #containerId()} can be used when the frontlet normally belongs to one
  * container. It is most useful for frontlet classes returned from action methods or
- * for URL-selected frontlets, because XIS can then determine the target container
+ * for URL-selected frontlets, because MEAK can then determine the target container
  * from the annotation. Template attributes such as {@code m:target-container}
  * may still override the target for a concrete link or button.</p>
  *
  * <p>{@link #url()} restricts the frontlet to browser URLs that match the given
  * pattern. Combined with {@link #containerId()}, this lets a page define an empty
- * container and lets XIS choose the matching frontlet for the current URL. This is
+ * container and lets MEAK choose the matching frontlet for the current URL. This is
  * different from passing data to a frontlet instance: a frontlet can read path
  * variables from the current page URL with {@link PathVariable} even when the
  * frontlet itself has no {@code url}. Use {@link FrontletParameter} for values that
@@ -36,7 +36,7 @@ import java.lang.annotation.*;
  * at least one of them an explicit id.</p>
  *
  * <p>This annotation also enables integration with the dependency injection runtime
- * used by the selected XIS integration. It is itself marked with {@link Component},
+ * used by the selected MEAK integration. It is itself marked with {@link Component},
  * so classes annotated with {@code @Frontlet} are automatically discovered and
  * registered for dependency injection. There is no need to annotate the class
  * separately with {@code @Component}.</p>

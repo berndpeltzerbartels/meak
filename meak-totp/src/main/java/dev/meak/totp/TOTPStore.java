@@ -8,7 +8,7 @@ import java.util.OptionalLong;
 /**
  * Application-owned storage for TOTP secrets.
  * <p>
- * XIS encrypts newly created secrets before calling {@link #saveEncryptedSecret(String, String)}. Implementations must
+ * MEAK encrypts newly created secrets before calling {@link #saveEncryptedSecret(String, String)}. Implementations must
  * persist and return exactly that encrypted value; they do not need to know the raw authenticator secret.
  */
 @ImportInstances

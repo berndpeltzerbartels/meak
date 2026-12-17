@@ -1,6 +1,6 @@
 # AGENTS
 
-This module contains the transport-independent server orchestration for XIS.
+This module contains the transport-independent server orchestration for MEAK.
 
 End-user relevance:
 - Not a module that end users should normally depend on directly.

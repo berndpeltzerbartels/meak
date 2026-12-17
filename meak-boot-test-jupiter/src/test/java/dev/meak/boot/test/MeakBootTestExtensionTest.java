@@ -60,7 +60,7 @@ class MeakBootTestExtensionTest {
     }
 
     @Test
-    void createsTestClassThroughXisContextAndRegistersTestFields(IntegrationTestContext context) {
+    void createsTestClassThroughMeakContextAndRegistersTestFields(IntegrationTestContext context) {
         assertNotNull(context);
         assertSame(context, this.context);
         assertNotNull(captor);

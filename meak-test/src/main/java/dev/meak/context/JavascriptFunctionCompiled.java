@@ -25,7 +25,7 @@ public class JavascriptFunctionCompiled implements JavascriptFunction {
     @Override
     @SuppressWarnings("unchecked")
     public Object execute(Object... args) {
-        return PolyglotPromises.await(functionObj.apply(args));
+        return PolyglotPromises.execute(() -> functionObj.apply(args));
     }
 
 

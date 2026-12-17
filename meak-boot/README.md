@@ -1,8 +1,8 @@
-# XIS Boot
+# MEAK Boot
 
-`meak-boot` is the lightweight standalone runtime for XIS applications.
+`meak-boot` is the lightweight standalone runtime for MEAK applications.
 
-It is meant for applications that want to run XIS without Spring Boot. The goal is a small runtime model with very little magic:
+It is meant for applications that want to run MEAK without Spring Boot. The goal is a small runtime model with very little magic:
 
 - package scanning
 - dependency injection
@@ -34,7 +34,7 @@ For context and DI rules, see [meak-context/README.md](../meak-context/README.md
 
 Use `meak-boot` when you want:
 
-- a standalone XIS application
+- a standalone MEAK application
 - a small runtime with predictable behavior
 - simple configuration without Spring Boot
 - fast startup and low conceptual overhead
@@ -60,7 +60,7 @@ public class DemoApplication {
 }
 ```
 
-The runtime scans the package of the application class and builds a lightweight XIS `AppContext`.
+The runtime scans the package of the application class and builds a lightweight MEAK `AppContext`.
 
 ## Configuration
 
@@ -196,7 +196,7 @@ If no argument is provided, the runtime uses the default server port configured 
 
 ## Summary
 
-`meak-boot` is the standalone, lightweight way to run XIS.
+`meak-boot` is the standalone, lightweight way to run MEAK.
 
 It gives you:
 

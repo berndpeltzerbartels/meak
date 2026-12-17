@@ -16,7 +16,7 @@ class SqlLocalCredentialRepositoryTest {
         dataSource.setURL("jdbc:h2:mem:local-credentials-test;DB_CLOSE_DELAY=-1");
 
         AppContext context = AppContext.builder()
-                .withXIS()
+                .withMeak()
                 .withPackage("dev.meak.sql")
                 .withPackage("dev.meak.auth")
                 .withPackage("dev.meak.auth.sql")

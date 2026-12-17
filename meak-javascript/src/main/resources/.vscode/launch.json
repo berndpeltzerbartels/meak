@@ -12,7 +12,7 @@
             "address": "127.0.0.1",
             "port": 4242,
             "localRoot": "",
-            "remoteRoot": "/Users/bernd/workspaces/xis-remote/meak-javascript/src/main/resources"
+            "remoteRoot": "/Users/bernd/workspaces/meak-remote/meak-javascript/src/main/resources"
         }
     ]
 }

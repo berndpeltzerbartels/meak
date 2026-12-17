@@ -1,11 +1,11 @@
 # AGENTS
 
-This file is the repo-wide memory for Codex work on XIS. Module-level `AGENTS.md` files may add local rules for
+This file is the repo-wide memory for Codex work on MEAK. Module-level `AGENTS.md` files may add local rules for
 specific packages, but the rules here apply to the whole repository.
 
 ## Product Direction
 
-XIS is a Java web framework for building SPA-style applications with plain Java and plain HTML. The public user story
+MEAK is a Java web framework for building SPA-style applications with plain Java and plain HTML. The public user story
 should stay simple: users write Java controllers, pages/frontlets, and templates, and usually do not need a separate
 client build or custom JavaScript.
 
@@ -19,23 +19,23 @@ Distributed application configuration is host-list based. Users provide remote h
 `MeakDistributedConfig#getHosts()` or the `meak.distributed.hosts` property. The browser loads `/meak/config` from those
 hosts, merges the remote client configs, and derives remote page/frontlet routing from the merged metadata. Do not
 reintroduce server-side page/frontlet host maps such as frontlet hosts, frontlet URLs, or page hosts.
-For distributed SSO, the browser must send XIS token cookies to remote XIS runtimes for both XHR and SSE. The JavaScript
+For distributed SSO, the browser must send MEAK token cookies to remote MEAK runtimes for both XHR and SSE. The JavaScript
 client uses credentialed XHR and opens SSE streams for all configured remote hosts. External OIDC callbacks are normalized
-to local XIS tokens, so distributed XIS runtimes must share local token verification keys (for example via a shared
+to local MEAK tokens, so distributed MEAK runtimes must share local token verification keys (for example via a shared
 `LocalKeyProvider`/keystore setup) if they should accept cookies issued by the shell. The remote runtime's
 `ExternalIDPConfig` still matters when that runtime starts or renews an external login flow itself.
 
-External OpenID Connect login is normalized after the callback: XIS reads the ID token and issues local XIS application
-tokens. Without a `UserAccountService`, the OIDC `sub` claim becomes the XIS user id; if the provider access token is a
+External OpenID Connect login is normalized after the callback: MEAK reads the ID token and issues local MEAK application
+tokens. Without a `UserAccountService`, the OIDC `sub` claim becomes the MEAK user id; if the provider access token is a
 readable JWT with roles in `realm_access.roles` or `resource_access.account.roles`, those roles are copied into the local
-XIS token. Opaque provider tokens, such as common Google access tokens, yield empty local roles unless the application
-maps the account through `UserAccountService.saveUserAccount`. When a custom `UserAccountService` exists, XIS saves or updates
+MEAK token. Opaque provider tokens, such as common Google access tokens, yield empty local roles unless the application
+maps the account through `UserAccountService.saveUserAccount`. When a custom `UserAccountService` exists, MEAK saves or updates
 the user account before issuing the local token; this is for profile storage, approval workflows, or role enrichment.
-Local username/password login is separate from account mapping: `LocalCredentialService` controls whether XIS offers the
+Local username/password login is separate from account mapping: `LocalCredentialService` controls whether MEAK offers the
 local form and validates credentials. `meak-local-credentials` provides the Password4j/Argon2id implementation;
 `meak-local-credentials-sql` provides the SQL password-hash repository. A single external IDP can redirect directly to the
 provider when no local credentials service is present.
-For XIS as an IDP server, user passwords and client secrets are also separate from `IDPService`: use
+For MEAK as an IDP server, user passwords and client secrets are also separate from `IDPService`: use
 `IDPCredentialService`. `meak-idp-credentials` provides the Password4j/Argon2id implementation; `meak-idp-credentials-sql`
 provides SQL hash storage for IDP user passwords and client secrets.
 Use `@Authenticated` for "authenticated user required, no named role required". Empty `@Roles` remains compatible but
@@ -48,7 +48,7 @@ proof for method-level behavior. `@Roles` is for named role requirements and sho
 The EL functions `isUserInRole(role)` and `isUserInRoles(role, ...)` are browser-side visibility helpers only. They may
 be used in `m:if`, including with separate role arguments or an array, but examples must still protect the server-side
 controller, frontlet, action, parameter, or DTO with `@Authenticated`/`@Roles`.
-For custom browser interactions that need to submit an existing XIS form, use the public JavaScript helper
+For custom browser interactions that need to submit an existing MEAK form, use the public JavaScript helper
 `MEAK.submitForm(htmlFormId, actionName)`. Do not point users at internal handler APIs such as
 `app.tagHandlers.getHandler(...)`.
 
@@ -64,8 +64,8 @@ user-facing docs should present them as modal dialogs, not as a frontlet variant
 `@ModalParameter`. E2E coverage should include validation staying inside the modal and `reloadParent()` reloading the
 page or exactly the frontlet instance that opened the modal.
 
-For dynamic browser resource attributes, prefer XIS-prefixed attributes such as
-`<img m:src="/img/${file}" alt="">`. XIS removes `m:src` during initialization and then writes the evaluated value
+For dynamic browser resource attributes, prefer MEAK-prefixed attributes such as
+`<img m:src="/img/${file}" alt="">`. MEAK removes `m:src` during initialization and then writes the evaluated value
 to the real `src`, avoiding early browser requests for raw template expressions.
 
 ## Public Dependencies
@@ -74,8 +74,8 @@ Only mention artifacts that end users should normally declare directly:
 
 - `meak-boot`
 - `meak-spring`
-- `meak-test` only when the application does not use the XIS Gradle plugin and wants the lower-level integration-test API
-- `meak-boot-starter-test` only when the application does not use the XIS Gradle plugin and wants `@MeakBootTest` or generated-test style
+- `meak-test` only when the application does not use the MEAK Gradle plugin and wants the lower-level integration-test API
+- `meak-boot-starter-test` only when the application does not use the MEAK Gradle plugin and wants `@MeakBootTest` or generated-test style
 - `meak-authentication`
 - `meak-local-credentials`
 - `meak-local-credentials-sql`
@@ -89,21 +89,21 @@ Only mention artifacts that end users should normally declare directly:
 
 Other modules are internal or transitive unless a specific user-facing reason says otherwise. Do not document internal
 SPI modules as user dependencies.
-When the XIS Gradle plugin is used, do not tell users to add `meak-test` or `meak-boot-starter-test`; the plugin configures
+When the MEAK Gradle plugin is used, do not tell users to add `meak-test` or `meak-boot-starter-test`; the plugin configures
 the matching test dependency.
 
-The XIS Gradle plugin should align versionless `dev.meak:*` dependencies to its own version, including Spring apps that
+The MEAK Gradle plugin should align versionless `dev.meak:*` dependencies to its own version, including Spring apps that
 also use Spring dependency management.
-For XIS Boot, `xisJar` relies on the annotation processor-generated `dev.meak.boot.Runner`; user applications need
+For MEAK Boot, `meakJar` relies on the annotation processor-generated `dev.meak.boot.Runner`; user applications need
 exactly one `@MeakBootApplication` class so the generated runner can delegate to `MeakBootRunner`.
-The Gradle plugin also provides `xisRun` for XIS Boot projects. It depends on `xisJar` and starts the generated
-jar, so changes to the XIS Boot jar path should keep both tasks aligned.
+The Gradle plugin also provides `meakRun` for MEAK Boot projects. It depends on `meakJar` and starts the generated
+jar, so changes to the MEAK Boot jar path should keep both tasks aligned.
 
 Unhandled controller exceptions must be logged server-side before they are converted into the `ErrorResponse` that is
 sent to the frontend. The frontend error transport is useful for users, but it must not be the only place where a stack
 trace is visible during development.
 
-SSE must reconnect on terminal failures and be checked before normal XIS HTTP requests, but failed SSE reconnects must
+SSE must reconnect on terminal failures and be checked before normal MEAK HTTP requests, but failed SSE reconnects must
 not block those requests. If `/meak/events` cannot authenticate renewed tokens, it should return `401` and open no stream;
 normal page/action/model requests remain responsible for the visible login/forbidden flow. Do not catch unrelated
 runtime failures in the SSE authentication path, because real backend errors must stay visible.
@@ -122,12 +122,12 @@ Do not build a parallel user manual inside agent-only files. `AGENTS.md` files s
 source code, Javadoc, tests, and `docs/user/`, and record project-specific guardrails. If a user-facing rule belongs in
 the manual, update the public documentation instead of hiding it here.
 
-When creating or reviewing example XIS applications, prefer public annotations and helpers from `meak-controller-api`,
+When creating or reviewing example MEAK applications, prefer public annotations and helpers from `meak-controller-api`,
 the selected runtime (`meak-boot` or `meak-spring`), and documented feature modules. Do not solve around the framework with
 custom JavaScript, raw HTTP endpoints, servlet code, or direct DOM handler calls unless the task is explicitly about
 that integration layer.
 
-When a feature supports both XIS tags and `m:*` attributes, show both forms where the distinction matters. Users should
+When a feature supports both MEAK tags and `m:*` attributes, show both forms where the distinction matters. Users should
 be able to choose XML-like tags or design-tool-friendly attributes without guessing whether one form is supported.
 
 Keep advanced topics separate when they would distract from building a first useful app. Quickstart material should be
@@ -145,12 +145,12 @@ runtime coverage. Distributed routing changes should run the distributed E2E sui
 runtimes, the host-list endpoint, client config merging, CORS, page routing, and frontlet routing.
 
 Before Docker-backed system or platform tests, restart or start Colima and confirm Docker is reachable. The local Docker
-context commonly points at Colima, and stale or stopped Colima sockets make Testcontainers fail before the actual XIS
+context commonly points at Colima, and stale or stopped Colima sockets make Testcontainers fail before the actual MEAK
 tests run.
 
 ## Security Review Rules
 
-When asked for a security review, check both dependency exposure and XIS-created attack surfaces. Dependency CVEs matter,
+When asked for a security review, check both dependency exposure and MEAK-created attack surfaces. Dependency CVEs matter,
 but do not let them crowd out framework-owned issues such as authentication flow, token verification, redirect handling,
 cookie flags, authorization annotations, uploads, template/client-side injection, SQL placeholder binding, distributed
 CORS/credentials, and logging of sensitive data. Prefer source-backed findings with file paths and tests or concrete
@@ -210,8 +210,7 @@ The release flow is:
 5. Run the full available test suite without waiting for a special reminder. Phrases such as "full test" mean all
    framework, integration, JavaScript, plugin, and end-to-end tests that are available for the release. This includes
    manually started E2E repositories that are not wired into the main Gradle build, currently including
-   `/Users/bernd/projects/xis-end-to-end-tests`, `/Users/bernd/projects/xis-chess-example-simple-e2e`, and
-   `/Users/bernd/projects/xis-crm-example-e2e` when they exist locally.
+   the shared browser suite and the Chess and CRM browser suites when their checkouts exist locally.
 6. Before running `systemTest` or `createReleaseZip`, restart or start Colima and verify `docker info` succeeds.
 7. Build the release ZIP from that confirmed release branch. The ZIP task also runs the system tests that verify the
    supported platform variants.

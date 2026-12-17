@@ -3,7 +3,7 @@
 This module provides the default local username/password credential service.
 
 End-user relevance:
-- Users add this when XIS should offer local username/password login.
+- Users add this when MEAK should offer local username/password login.
 - SQL persistence is provided separately by `meak-local-credentials-sql`.
 
 Security rules:

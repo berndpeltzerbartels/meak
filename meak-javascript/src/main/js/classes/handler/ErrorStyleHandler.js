@@ -16,8 +16,8 @@ class ErrorStyleHandler extends TagHandler {
     refresh(data) {
         this.data = data;
         this.binding =  data.validationPath + '/' + this.bindingExpression.evaluate(data);
-        this.errorClass = this.errorStyleClassExpression.evaluate(data);
-        this.errorStyle = this.errorStyleExpression.evaluate(data);
+        this.errorClass = this.errorStyleClassExpression?.evaluate(data);
+        this.errorStyle = this.errorStyleExpression?.evaluate(data);
         const formHandler = this.findParentFormHandler();
         formHandler.onMessageHandlerRefreshed(this, this.binding);
         return this.refreshDescendantHandlers(data);

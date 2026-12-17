@@ -15,7 +15,7 @@ import java.lang.annotation.Target;
  * from the leaves toward the root before the entity row is deleted.
  * <p>
  * If the database declares {@code ON DELETE CASCADE} for a direct child relation,
- * XIS does not send an additional delete for that direct child table. It still
+ * MEAK does not send an additional delete for that direct child table. It still
  * evaluates deeper child relations first, because those deeper foreign keys may
  * not cascade.
  * <p>

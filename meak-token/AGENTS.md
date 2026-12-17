@@ -1,10 +1,10 @@
 # AGENTS
 
-This module creates and verifies local XIS JWT tokens.
+This module creates and verifies local MEAK JWT tokens.
 
 End-user relevance:
 - End users usually interact with this through authentication modules and key-provider configuration.
-- Distributed XIS runtimes must share compatible local token verification keys if they should accept cookies issued by a
+- Distributed MEAK runtimes must share compatible local token verification keys if they should accept cookies issued by a
   shell runtime.
 
 Security-sensitive flows:

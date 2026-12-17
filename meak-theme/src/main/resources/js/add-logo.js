@@ -1,6 +1,3 @@
-// Custom event type for theme content updates
-var THEME_CONTENT_LOADED = 'xis_theme_content_loaded';
-
 function addNavLogo() {
    var nav = findNavElement();
    if (nav && !containsLogo(nav)) {
@@ -43,6 +40,7 @@ function addLogoDiv(nav) {
         if (!logoImg.dataset.fallbackApplied) {
             logoImg.dataset.fallbackApplied = 'true';
             logoImg.src = '/default-theme-logo.svg';
+            logoImg.alt = 'MEAK';
         }
     };
     div.appendChild(logoImg);

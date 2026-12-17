@@ -2,8 +2,8 @@
 
 [Documentation map](../../README.md)
 
-Routers are an optional navigation tool. They are not a core concept that every XIS application has to use. Unlike
-frameworks where every route has to be declared in a router, XIS normally maps pages directly through `@Page`. Most
+Routers are an optional navigation tool. They are not a core concept that every MEAK application has to use. Unlike
+frameworks where every route has to be declared in a router, MEAK normally maps pages directly through `@Page`. Most
 pages can and should be linked directly with `m:page`, ordinary links, forms, or action responses.
 
 Use a router only when several links or several actions point to the same business destination, but server-side business
@@ -71,7 +71,7 @@ PageResponse editProduct(@PathVariable("id") long id) {
 
 ## How Routing Works
 
-A router is a backend-only controller. It has no HTML template. XIS matches the router URL, calls the matching `@Route`
+A router is a backend-only controller. It has no HTML template. MEAK matches the router URL, calls the matching `@Route`
 method, and then processes the returned navigation target through the normal response model.
 
 The class-level `@Router` path and method-level `@Route` path are joined:
@@ -87,7 +87,7 @@ class ProductRouter {
 }
 ```
 
-This matches `/products/42.html`. If the combined route does not end with `.html`, XIS adds `.html`.
+This matches `/products/42.html`. If the combined route does not end with `.html`, MEAK adds `.html`.
 
 Route methods may use the same injected request data as ordinary controller methods, such as `@PathVariable`,
 `@QueryParameter`, `@ClientId`, `UserContext`, and storage parameters.
@@ -109,7 +109,7 @@ class EntryRouter {
 }
 ```
 
-If a router has exactly one route, `@WelcomePage` may also be placed on the router class. XIS fails during startup if
+If a router has exactly one route, `@WelcomePage` may also be placed on the router class. MEAK fails during startup if
 that would be ambiguous, for example when a class-level welcome router declares more than one `@Route`.
 
 ## Return Values
@@ -127,7 +127,7 @@ which frontlet is mounted, model that through the target page, query/path parame
 
 ## Validation
 
-`@Route` is only valid on `@Router` controllers. XIS fails during application startup if a route method is placed on a
+`@Route` is only valid on `@Router` controllers. MEAK fails during application startup if a route method is placed on a
 page or frontlet controller, if it is also annotated with `@Action`, or if its return type is not a supported navigation
 type.
 

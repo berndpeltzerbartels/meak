@@ -25,8 +25,8 @@ class AopProxyTest {
 
         assertEquals("[Hello Bernd]", greeting);
         assertEquals(1, CountingAdvice.invocations);
-        assertTrue(consumer.greetingService instanceof XisProxy);
-        assertInstanceOf(GreetingServiceImpl.class, ((XisProxy) consumer.greetingService).xisTarget());
+        assertTrue(consumer.greetingService instanceof MeakProxy);
+        assertInstanceOf(GreetingServiceImpl.class, ((MeakProxy) consumer.greetingService).meakTarget());
     }
 
     @Test
@@ -38,11 +38,11 @@ class AopProxyTest {
                 .build();
         BeanConsumer consumer = context.getSingleton(BeanConsumer.class);
 
-        String greeting = consumer.greetingService.greet("XIS");
+        String greeting = consumer.greetingService.greet("MEAK");
 
-        assertEquals("[Hello XIS]", greeting);
+        assertEquals("[Hello MEAK]", greeting);
         assertEquals(1, CountingAdvice.invocations);
-        assertTrue(consumer.greetingService instanceof XisProxy);
+        assertTrue(consumer.greetingService instanceof MeakProxy);
     }
 
     @Test
@@ -58,7 +58,7 @@ class AopProxyTest {
 
         assertEquals("[Hi Constructor]", greeting);
         assertEquals(1, CountingAdvice.invocations);
-        assertTrue(consumer.greetingService instanceof XisProxy);
+        assertTrue(consumer.greetingService instanceof MeakProxy);
     }
 
     @Test
@@ -74,7 +74,7 @@ class AopProxyTest {
 
         assertEquals("[Hello Dependency]", greeting);
         assertEquals(1, CountingAdvice.invocations);
-        assertTrue(consumer.greetingService instanceof XisProxy);
+        assertTrue(consumer.greetingService instanceof MeakProxy);
     }
 
     @Test

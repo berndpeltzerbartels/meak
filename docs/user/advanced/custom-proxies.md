@@ -3,7 +3,7 @@
 [Documentation map](../../../README.md) | [Advanced topics](README.md)
 
 Custom proxies are an advanced extension point for libraries that want to expose interface-based components without
-making application code construct them by hand. XIS SQL repositories use this mechanism: an interface is annotated, XIS
+making application code construct them by hand. MEAK SQL repositories use this mechanism: an interface is annotated, MEAK
 finds the annotation, asks the configured factory for a proxy, and then injects the proxy like any other component.
 
 Most applications should use existing proxy-based modules such as `meak-sql`. Create your own proxy annotation when you
@@ -65,7 +65,7 @@ class AuditClientProxyFactory implements ProxyFactory<CustomerAudit> {
 }
 ```
 
-The factory itself can use constructor injection. In XIS Boot it is created by the XIS context. In Spring Boot, XIS
+The factory itself can use constructor injection. In MEAK Boot it is created by the MEAK context. In Spring Boot, MEAK
 registers interfaces annotated with proxy annotations as Spring beans and lets Spring create the factory, so Spring beans
 such as `DataSource`, HTTP clients, or project services can be injected into the factory.
 
@@ -114,7 +114,7 @@ module.
 
 ## Spring Boot Notes
 
-XIS Spring scans the Spring Boot application packages for interfaces annotated with annotations that themselves carry
+MEAK Spring scans the Spring Boot application packages for interfaces annotated with annotations that themselves carry
 `@Proxy`. For every matching interface it registers a Spring bean backed by the proxy factory.
 
 This means:
@@ -124,7 +124,7 @@ This means:
 - libraries can provide proxy annotations without requiring handwritten Spring configuration in every application
 
 If a factory depends on optional infrastructure, make sure that infrastructure is available in the Spring context. For
-example, SQL repository factories need a `DataSource`; `meak-spring` supplies the default XIS SQL datasource when
+example, SQL repository factories need a `DataSource`; `meak-spring` supplies the default MEAK SQL datasource when
 `meak-sql` is on the classpath and the application has not defined its own `DataSource`.
 
 ## When Not To Use This

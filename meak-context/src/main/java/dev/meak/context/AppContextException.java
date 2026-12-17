@@ -1,7 +1,7 @@
 package dev.meak.context;
 
 /**
- * Runtime exception thrown while building or using a XIS application context.
+ * Runtime exception thrown while building or using a MEAK application context.
  */
 public class AppContextException extends RuntimeException {
     /**

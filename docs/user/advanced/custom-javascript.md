@@ -2,20 +2,20 @@
 
 [Documentation map](../../../README.md)
 
-XIS applications are single-page applications. Do not rely on `<script>` tags inside page or frontlet templates:
+MEAK applications are single-page applications. Do not rely on `<script>` tags inside page or frontlet templates:
 browsers do not execute script tags that are inserted into the DOM later as part of a page/frontlet update.
 
-Use a JavaScript extension when project code needs browser-side behavior that is not covered by normal XIS templates.
+Use a JavaScript extension when project code needs browser-side behavior that is not covered by normal MEAK templates.
 
-Integration tests do not run this JavaScript in a real browser. They use GraalVM JavaScript plus XIS' small Java
-implementation of common browser objects. This is good for fast tests of XIS DOM behavior, custom EL functions, and
+Integration tests do not run this JavaScript in a real browser. They use GraalVM JavaScript plus MEAK' small Java
+implementation of common browser objects. This is good for fast tests of MEAK DOM behavior, custom EL functions, and
 simple DOM manipulation, but it is not a full Web Platform implementation. See
 [Integration-test browser model](integration-test-browser.md) for the supported objects and the known limits.
 
-Write extension files as strict, browser-compatible plain JavaScript. XIS bundles extension files into the generated
+Write extension files as strict, browser-compatible plain JavaScript. MEAK bundles extension files into the generated
 browser runtime; they are not loaded as JavaScript modules. Do not use `export` / `import` syntax in these files.
 
-XIS exposes only a small public browser API as `window.MEAK`. The internal application runtime is intentionally not
+MEAK exposes only a small public browser API as `window.MEAK`. The internal application runtime is intentionally not
 published as `window.app`, so separate static scripts cannot mutate framework internals by accident. JavaScript
 extension
 files can use this API while the bundle is loaded, for example to register expression-language functions.
@@ -42,12 +42,12 @@ src/main/resources/js/app-functions.js
 src/main/resources/js/analytics.js
 ```
 
-XIS reads every `META-INF/meak/js/extensions` file on the classpath, loads the listed JavaScript files, and bundles them
-with the XIS browser runtime. This also works from dependency JARs.
+MEAK reads every `META-INF/meak/js/extensions` file on the classpath, loads the listed JavaScript files, and bundles them
+with the MEAK browser runtime. This also works from dependency JARs.
 
 ## Add A JavaScript Extension Dependency
 
-Some browser libraries can be added as ordinary dependencies. For example, XIS provides a small jQuery extension
+Some browser libraries can be added as ordinary dependencies. For example, MEAK provides a small jQuery extension
 artifact:
 
 ```groovy
@@ -56,11 +56,11 @@ dependencies {
 }
 ```
 
-That artifact depends on the jQuery WebJar and registers the minified jQuery file as a XIS JavaScript extension. The
+That artifact depends on the jQuery WebJar and registers the minified jQuery file as a MEAK JavaScript extension. The
 application does not need to copy `jquery.min.js` into its own resources.
 
 Use this style when a library should be shared by several applications or when you want a dependency to bring its own
-browser integration. The JavaScript is still bundled into the XIS browser runtime; it is not loaded from a CDN.
+browser integration. The JavaScript is still bundled into the MEAK browser runtime; it is not loaded from a CDN.
 
 ## Add Custom EL Functions
 
@@ -105,7 +105,7 @@ decisions. Keep validation, permissions, persistence, and business decisions in 
 
 ## Publish Your Own JavaScript Extension Artifact
 
-XIS searches the whole classpath for JavaScript extension registries. That makes it easy to create your own artifact
+MEAK searches the whole classpath for JavaScript extension registries. That makes it easy to create your own artifact
 that adds JavaScript to every application that depends on it. A reusable JavaScript extension artifact is just a JAR
 with
 normal resources. The artifact can contain application code, a company-specific helper library, or a small wrapper
@@ -144,7 +144,7 @@ src/main/resources/company/browser/usage-tracking.js
 ```
 
 When an application adds this artifact as a dependency, `JavascriptExtensionLoader` finds the registry file, reads the
-listed JavaScript resources, and appends them to the XIS browser runtime.
+listed JavaScript resources, and appends them to the MEAK browser runtime.
 
 Use the artifact from an application like any other dependency:
 
@@ -172,11 +172,11 @@ document.addEventListener('click', event => {
 });
 ```
 
-Keep this kind of code small and defensive. XIS will load it for the application, not for a single page only.
+Keep this kind of code small and defensive. MEAK will load it for the application, not for a single page only.
 
-## Submit A XIS Form From JavaScript
+## Submit A MEAK Form From JavaScript
 
-Most forms should be submitted by a normal XIS submit button:
+Most forms should be submitted by a normal MEAK submit button:
 
 ```html
 
@@ -184,7 +184,7 @@ Most forms should be submitted by a normal XIS submit button:
 ```
 
 For browser interactions that are not naturally a button click, for example drag and drop, a JavaScript extension can
-submit an existing XIS form by its ordinary HTML `id`:
+submit an existing MEAK form by its ordinary HTML `id`:
 
 ```html
 <form id="moveForm" m:binding="move">
@@ -201,7 +201,7 @@ function submitMove(from, to) {
 }
 ```
 
-The second argument is the `@Action` name. XIS still performs normal form binding, validation, and action response
+The second argument is the `@Action` name. MEAK still performs normal form binding, validation, and action response
 handling; the JavaScript only decides when to submit.
 
 ## CSS And Static Assets
@@ -221,15 +221,15 @@ Reference them from templates without the `public` segment:
 ```
 
 CSS and JavaScript files under classpath `public` resources are also added to the root page automatically. Use
-`META-INF/meak/js/extensions` instead when JavaScript should become part of the XIS browser runtime bundle. See
+`META-INF/meak/js/extensions` instead when JavaScript should become part of the MEAK browser runtime bundle. See
 [Runtime and dependencies](../runtime-and-dependencies.md#static-resources).
 
-If you use `meak-theme`, prefer `public/theme.css` for small variable overrides. See [XIS theme](theme.md).
+If you use `meak-theme`, prefer `public/theme.css` for small variable overrides. See [MEAK theme](theme.md).
 
 ## When To Use This
 
 Use custom JavaScript for small browser-side extension points, custom EL functions, third-party browser libraries, or
 application-wide instrumentation.
 
-Do not use it to reimplement XIS navigation, form binding, validation, or frontlet updates. Those are framework
-features and should stay in Java controllers and XIS templates.
+Do not use it to reimplement MEAK navigation, form binding, validation, or frontlet updates. Those are framework
+features and should stay in Java controllers and MEAK templates.

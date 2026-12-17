@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a method to be called after the component is constructed and all dependencies are injected.
- * This is the XIS equivalent of Spring's {@code @PostConstruct} or Java EE's {@code @PostConstruct}.
+ * This is the MEAK equivalent of Spring's {@code @PostConstruct} or Java EE's {@code @PostConstruct}.
  *
  * <p>The annotated method must be no-arg and can have any return type (which will be ignored).
  * If the method throws an exception, component initialization fails.</p>

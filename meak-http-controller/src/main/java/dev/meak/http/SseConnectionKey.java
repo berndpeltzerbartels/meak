@@ -3,8 +3,8 @@ package dev.meak.http;
 /**
  * Application-level identity for one or more SSE connections.
  * <p>
- * The transport does not assign semantics to this key. XIS refresh events can
- * use {@code ("xis-client", clientId)}, while a standalone application can use
+ * The transport does not assign semantics to this key. MEAK refresh events can
+ * use {@code ("meak-client", clientId)}, while a standalone application can use
  * keys such as {@code ("game-player", playerId)} or {@code ("game-match", matchId)}.
  */
 public record SseConnectionKey(String scope, String id) {

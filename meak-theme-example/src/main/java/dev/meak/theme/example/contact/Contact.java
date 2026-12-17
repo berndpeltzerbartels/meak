@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Contact record demonstrating XIS validation with records.
+ * Contact record demonstrating MEAK validation with records.
  * Tests: @Mandatory, @EMail, custom @PhoneNumber validation, and @LabelKey.
  * 
  * @LabelKey uses context-specific keys ("contact-email" vs generic "email")

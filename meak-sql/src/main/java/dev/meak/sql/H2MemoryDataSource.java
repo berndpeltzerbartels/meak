@@ -112,7 +112,7 @@ class H2MemoryDataSource implements DataSource {
             return;
         }
         shutdownHookRegistered = true;
-        Runtime.getRuntime().addShutdownHook(new Thread(this::closeKeepAliveConnection, "xis-h2-memory-datasource-close"));
+        Runtime.getRuntime().addShutdownHook(new Thread(this::closeKeepAliveConnection, "meak-h2-memory-datasource-close"));
     }
 
     private static Connection nonClosingConnection(Connection connection) {

@@ -1,8 +1,8 @@
-# XIS Architecture
+# MEAK Architecture
 
 ## Purpose
 
-This document describes the current target architecture of XIS with a focus on:
+This document describes the current target architecture of MEAK with a focus on:
 
 - normal same-origin deployments
 - optional distributed applications
@@ -15,15 +15,15 @@ It is written for humans and AI agents. It prefers explicit rules over prose.
 
 ## Core Principle
 
-XIS is a server-driven UI framework.
+MEAK is a server-driven UI framework.
 
 The browser does not own application routing or backend contracts. Instead:
 
 - Java page and frontlet controllers define behavior
 - HTML templates define structure
-- XIS JavaScript performs transport, rendering, navigation, and refresh handling
+- MEAK JavaScript performs transport, rendering, navigation, and refresh handling
 
-The browser may contact different servers for different pages or frontlets, but this remains an implementation detail of XIS, not of application code.
+The browser may contact different servers for different pages or frontlets, but this remains an implementation detail of MEAK, not of application code.
 
 ## Distributed Goal
 
@@ -31,8 +31,8 @@ The distributed-application goal is:
 
 - pages may be delivered by different servers
 - frontlets may be delivered by different servers
-- the browser still presents one coherent XIS application
-- XIS JavaScript decides which server to call for each page or frontlet
+- the browser still presents one coherent MEAK application
+- MEAK JavaScript decides which server to call for each page or frontlet
 - application code should not manually orchestrate cross-server transport
 
 In other words:
@@ -42,7 +42,7 @@ In other words:
 - another page may come from server C
 - the browser must still assemble these parts into one running UI
 
-This is the architectural reason why XIS needs optional host metadata for pages and frontlets.
+This is the architectural reason why MEAK needs optional host metadata for pages and frontlets.
 
 ## Deployment Modes
 
@@ -53,7 +53,7 @@ This is the default mode.
 In same-origin mode:
 
 - pages and frontlets are served from the same host as the main application
-- XIS JavaScript uses relative `/meak/...` URLs
+- MEAK JavaScript uses relative `/meak/...` URLs
 - no host metadata is required
 - no distributed module is required
 
@@ -67,8 +67,8 @@ In distributed mode:
 
 - different pages may live on different hosts
 - different frontlets may live on different hosts
-- the browser still runs one XIS application
-- XIS JavaScript chooses the correct target host per page or frontlet
+- the browser still runs one MEAK application
+- MEAK JavaScript chooses the correct target host per page or frontlet
 
 Distributed mode must not make same-origin mode harder.
 
@@ -97,7 +97,7 @@ This is the right default and should be preserved.
 
 ## Page and Frontlet Addressing
 
-XIS uses two main identifiers:
+MEAK uses two main identifiers:
 
 - `pageId`
   Usually the normalized page path, for example `/product/*.html`
@@ -124,8 +124,8 @@ The authoritative mapping should remain server-side.
 
 That means:
 
-- each participating XIS server instance knows the page/frontlet-to-host mapping
-- the server exposes resolved host metadata to the browser as part of normal XIS configuration
+- each participating MEAK server instance knows the page/frontlet-to-host mapping
+- the server exposes resolved host metadata to the browser as part of normal MEAK configuration
 - the browser uses this metadata when it must call another host
 
 ### Why this is better than a client-only config file
@@ -144,7 +144,7 @@ So the better split is:
 
 ### Practical Interpretation
 
-Each XIS instance that serves pages or frontlets in a distributed deployment should have access to the same logical mapping.
+Each MEAK instance that serves pages or frontlets in a distributed deployment should have access to the same logical mapping.
 
 That mapping can come from:
 
@@ -153,7 +153,7 @@ That mapping can come from:
 - mounted config
 - cloud configuration system
 
-But from the browser perspective, it should simply arrive through normal XIS config.
+But from the browser perspective, it should simply arrive through normal MEAK config.
 
 ## Configuration Strategy
 
@@ -180,7 +180,7 @@ The exact interface name can differ, but the idea is:
 
 - the distributed module owns the abstraction
 - host frameworks provide implementations
-- XIS imports these implementations through `@ImportInstances`
+- MEAK imports these implementations through `@ImportInstances`
 
 This configuration must express:
 
@@ -220,7 +220,7 @@ If users want file-based configuration, that belongs at the runtime integration 
 
 - Spring reads `application.yml`
 - Spring binds it into a bean implementing the distributed mapping interface
-- XIS imports that bean through `@ImportInstances`
+- MEAK imports that bean through `@ImportInstances`
 
 This keeps the core architecture clean.
 
@@ -250,14 +250,14 @@ That would be lightweight technically, but it is not the best user experience.
 
 Problems:
 
-- one more special XIS-only config file
+- one more special MEAK-only config file
 - worse integration with framework-native config systems
 - less convenient for profile-specific cloud setups
 - users of Spring usually expect everything relevant to fit into `application.yml`
 
 Conclusion:
 
-Do not make a dedicated XIS-specific properties file the primary required model.
+Do not make a dedicated MEAK-specific properties file the primary required model.
 
 ### Important Rule
 
@@ -358,9 +358,9 @@ Bad examples:
 - `http://orders-service.default.svc.cluster.local`
 - `http://localhost:8080` in production
 
-### What XIS Should Provide
+### What MEAK Should Provide
 
-XIS should give users:
+MEAK should give users:
 
 - an explicit host resolver SPI
 - an explicit Java extension interface for distributed host mappings
@@ -368,13 +368,13 @@ XIS should give users:
 - clear distinction between same-origin and distributed mode
 - examples for ingress-based deployments
 
-XIS should not require users to understand hidden reverse-proxy internals unless their deployment already depends on them.
+MEAK should not require users to understand hidden reverse-proxy internals unless their deployment already depends on them.
 
 ## CORS
 
 Distributed mode implies cross-origin browser requests.
 
-That means every server that may receive cross-origin XIS requests must set appropriate CORS headers.
+That means every server that may receive cross-origin MEAK requests must set appropriate CORS headers.
 
 Important:
 
@@ -396,9 +396,9 @@ These are deployment concerns and should be documented clearly for users.
 
 ## JavaScript Client Responsibilities
 
-The XIS browser client should:
+The MEAK browser client should:
 
-- load the normal XIS configuration
+- load the normal MEAK configuration
 - keep the same-origin fast path when no host is present
 - prepend scheme + host only when a page or frontlet has an explicit remote host
 - continue using relative URLs for same-origin components
@@ -413,7 +413,7 @@ Refresh events:
 
 - send only event keys
 - do not transport business payloads
-- trigger reload of affected pages or frontlets through normal XIS requests
+- trigger reload of affected pages or frontlets through normal MEAK requests
 
 In distributed deployments this means:
 
@@ -424,11 +424,11 @@ This fits the distributed model well.
 
 ## Load Balancing
 
-XIS should not try to become a general-purpose load balancer.
+MEAK should not try to become a general-purpose load balancer.
 
 For the first usable distributed version:
 
-- XIS resolves component ownership
+- MEAK resolves component ownership
 - the configured host may itself be a load-balanced public endpoint
 - real balancing remains the responsibility of ingress, gateway, proxy, or platform tooling
 
@@ -444,7 +444,7 @@ A list of hosts per component may be possible later, but it is not needed for th
 - The server remains the source of truth for host resolution.
 - The browser performs the actual cross-host requests.
 - CORS must be configured on every participating server.
-- XIS should not add config-server or server-to-server aggregation complexity in the first finished version.
+- MEAK should not add config-server or server-to-server aggregation complexity in the first finished version.
 
 ## Recommended Next Step
 

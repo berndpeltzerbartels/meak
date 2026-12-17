@@ -46,7 +46,7 @@ class SpringFilter extends HttpFilter {
             request = multipartRequest;
         }
         try {
-            doXisFilter(request, httpServletResponse, chain);
+            doMeakFilter(request, httpServletResponse, chain);
         } finally {
             if (multipartRequest != null) {
                 multipartResolver.cleanupMultipart(multipartRequest);
@@ -54,7 +54,7 @@ class SpringFilter extends HttpFilter {
         }
     }
 
-    private void doXisFilter(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, FilterChain chain) throws IOException, ServletException {
+    private void doMeakFilter(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, FilterChain chain) throws IOException, ServletException {
         if (!isInitialized()) {
             httpServletResponse.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return;

@@ -111,7 +111,7 @@ class ModalManager {
         });
 
         const container = document.createElement('m:frontlet-container');
-        container.setAttribute('container-id', '__xis-modal-' + (++this.counter));
+        container.setAttribute('container-id', '__meak-modal-' + (++this.counter));
         container.className = 'meak-modal-content';
 
         shell.appendChild(closeButton);

@@ -3,18 +3,18 @@
 [Documentation map](../../../README.md)
 
 Microfrontend Architecture means that a service does not only own business logic and data access; it can also own the
-frontend fragment that presents that part of the domain. In XIS, those fragments are pages and frontlets. A browser
-application can therefore be composed from more than one XIS runtime, for example a shell application that renders the
+frontend fragment that presents that part of the domain. In MEAK, those fragments are pages and frontlets. A browser
+application can therefore be composed from more than one MEAK runtime, for example a shell application that renders the
 main page while selected pages or frontlets are served by another process.
 
-Most applications do not need this. The normal mode is same-origin: the page, its frontlets, and all XIS endpoints come
+Most applications do not need this. The normal mode is same-origin: the page, its frontlets, and all MEAK endpoints come
 from the same host.
 
 ## Dependencies
 
-Add `meak-distributed` to each participating XIS application.
+Add `meak-distributed` to each participating MEAK application.
 
-For standalone XIS Boot:
+For standalone MEAK Boot:
 
 ```groovy
 plugins {
@@ -55,7 +55,7 @@ dependencies {
 
 ## Routing Model
 
-Each participating XIS runtime still exposes its normal `/meak/config`. The shell additionally asks its own runtime for
+Each participating MEAK runtime still exposes its normal `/meak/config`. The shell additionally asks its own runtime for
 the distributed host list and then loads `/meak/config` from every listed host. The browser merges those configs.
 
 After merging:
@@ -68,7 +68,7 @@ There are no page or frontlet mappings in `application.properties`.
 
 ## Properties Configuration
 
-For simple XIS Boot and Spring Boot deployments, configure the remote host list in `application.properties`:
+For simple MEAK Boot and Spring Boot deployments, configure the remote host list in `application.properties`:
 
 ```properties
 meak.distributed.hosts=https://components.example.com,https://checkout.example.com
@@ -93,7 +93,7 @@ When `meak-distributed` is on the classpath, this property is required unless th
 
 ## Java Configuration
 
-For dynamic XIS Boot deployments, implement `MeakDistributedConfig` as a normal XIS component:
+For dynamic MEAK Boot deployments, implement `MeakDistributedConfig` as a normal MEAK component:
 
 ```java
 import dev.meak.context.Component;

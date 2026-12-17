@@ -1,9 +1,9 @@
 # AGENTS
 
-This module implements XIS as an OpenID Connect-like IDP server.
+This module implements MEAK as an OpenID Connect-like IDP server.
 
 End-user relevance:
-- Users add this module when XIS itself should be the identity provider.
+- Users add this module when MEAK itself should be the identity provider.
 - User passwords and client secrets belong to `IDPCredentialService`, not `IDPService`.
 
 Working rules:

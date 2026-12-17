@@ -2,6 +2,8 @@ package dev.meak.context;
 
 import dev.meak.RefreshEvent;
 import dev.meak.RefreshEventPublisher;
+import dev.meak.auth.token.UserSecurityService;
+import dev.meak.server.SseService;
 
 /**
  * Test implementation of {@link RefreshEventPublisher} for integration tests.
@@ -9,10 +11,13 @@ import dev.meak.RefreshEventPublisher;
  * <p>Instead of opening a real network transport, this publisher triggers the
  * active JS-side push simulation directly.
  */
-@DefaultComponent
-public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEventSimulatorAware {
+public class TestRefreshEventPublisher extends SseService implements PushEventSimulatorAware {
 
     private final java.util.List<PushEventSimulator> simulators = new java.util.ArrayList<>();
+
+    public TestRefreshEventPublisher(UserSecurityService userSecurityService) {
+        super(userSecurityService);
+    }
 
     @Override
     public void setPushEventSimulator(PushEventSimulator simulator) {
@@ -23,17 +28,15 @@ public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEve
 
     @Override
     public void publish(RefreshEvent refreshEvent) {
-        synchronized (IntegrationTestContext.SYNC_LOCK) {
-            assertSimulatorPresent();
-            simulators.forEach(simulator -> simulator.simulatePushEvent(refreshEvent.getEventKey()));
-        }
+        publishToAll(refreshEvent.getEventKey());
     }
 
     @Override
     public void publishToAll(String eventKey) {
         synchronized (IntegrationTestContext.SYNC_LOCK) {
             assertSimulatorPresent();
-            simulators.forEach(simulator -> simulator.simulatePushEvent(eventKey));
+            // A controller called by JavaScript must return before the refresh can reenter it.
+            simulators.forEach(simulator -> PolyglotPromises.afterJavascript(() -> simulator.simulatePushEvent(eventKey)));
         }
     }
 

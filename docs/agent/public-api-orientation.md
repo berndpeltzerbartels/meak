@@ -5,9 +5,9 @@ and tested examples.
 
 ## First Principles
 
-- XIS apps are normally plain Java controllers plus plain HTML templates.
+- MEAK apps are normally plain Java controllers plus plain HTML templates.
 - A new example app should use either `meak-boot` or `meak-spring`.
-- Use XIS annotations and response types before inventing raw endpoints, custom JavaScript, or direct browser plumbing.
+- Use MEAK annotations and response types before inventing raw endpoints, custom JavaScript, or direct browser plumbing.
 - Use `frontlet` in new public text, examples, and tests.
 - If syntax is uncertain, inspect the annotation Javadoc, runtime parser, or tests before writing an example.
 
@@ -30,7 +30,7 @@ and tested examples.
 - Use `@Authenticated` for login-required examples without named roles. Use `@Roles` only for named role requirements.
 - Browser-side role helpers such as `isUserInRole(...)` are visibility helpers only; the server-side controller/action
   still needs `@Authenticated` or `@Roles`.
-- For existing XIS forms triggered from custom browser code, use `MEAK.submitForm(htmlFormId, actionName)`.
+- For existing MEAK forms triggered from custom browser code, use `MEAK.submitForm(htmlFormId, actionName)`.
 - Prefer `m:*` dynamic resource attributes such as `m:src` for values that would otherwise cause early browser
   requests with unevaluated template expressions.
 

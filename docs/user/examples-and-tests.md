@@ -2,24 +2,24 @@
 
 [Documentation map](../../README.md)
 
-XIS documentation examples are part of the public API. A user should be able to copy a documented example into an
+MEAK documentation examples are part of the public API. A user should be able to copy a documented example into an
 application and use it as a starting point.
 
-XIS also provides fast integration tests. These tests create a lightweight XIS application context, render pages through
+MEAK also provides fast integration tests. These tests create a lightweight MEAK application context, render pages through
 the same controller/template lifecycle as the runtime, and let you inspect and interact with the resulting document.
 
-If your build uses the [XIS Gradle plugin and tools](gradle-plugin.md), the XIS test starter and the JUnit 5 test
+If your build uses the [MEAK Gradle plugin and tools](gradle-plugin.md), the MEAK test starter and the JUnit 5 test
 platform are configured for you. Do not add `meak-test` or `meak-boot-starter-test` yourself in that case; the plugin
 keeps
 the test dependency on the same version as the plugin.
 
 ## Generate Starter Tests
 
-If your build uses the XIS Gradle plugin, the `xisTests` task can generate missing integration-test skeletons for page
+If your build uses the MEAK Gradle plugin, the `meakTests` task can generate missing integration-test skeletons for page
 controllers:
 
 ```bash
-./gradlew xisTests
+./gradlew meakTests
 ```
 
 For a page controller such as:
@@ -34,7 +34,7 @@ the task creates:
 src/test/java/example/dashboard/DashboardPageTest.java
 ```
 
-The generated test uses `@MeakBootTest`, registers the page controller in the XIS test context, opens the page URL from
+The generated test uses `@MeakBootTest`, registers the page controller in the MEAK test context, opens the page URL from
 `@Page`, and starts with a minimal document assertion. It does not overwrite an existing test file:
 
 ```java
@@ -64,21 +64,21 @@ class DashboardPageTest {
 }
 ```
 
-When the XIS Gradle plugin generated this test, the required `meak-boot-starter-test` dependency has already been added
+When the MEAK Gradle plugin generated this test, the required `meak-boot-starter-test` dependency has already been added
 by
 the plugin.
 
 This works well with the template generator:
 
 ```bash
-./gradlew xisTemplates xisTests
+./gradlew meakTemplates meakTests
 ```
 
 A practical TDD workflow is:
 
 1. Create the page class with `@Page`.
 2. Sketch the `@ModelData`, `@FormData`, and `@Action` methods that define the page contract.
-3. Run `./gradlew xisTemplates xisTests`.
+3. Run `./gradlew meakTemplates meakTests`.
 4. Edit the generated test so it describes the UI behavior.
 5. Implement the controller, services, and HTML template until the test passes.
 
@@ -87,9 +87,9 @@ page still has missing behavior.
 
 ## Test A Page
 
-For plugin-based builds, the most compact style is `@MeakBootTest`. The extension creates the XIS integration-test
-context, injects it into an `IntegrationTestContext` field, and supports XIS context annotations on the test class. This
-test style is independent of the application runtime: generated tests use the XIS test context for XIS Boot and Spring
+For plugin-based builds, the most compact style is `@MeakBootTest`. The extension creates the MEAK integration-test
+context, injects it into an `IntegrationTestContext` field, and supports MEAK context annotations on the test class. This
+test style is independent of the application runtime: generated tests use the MEAK test context for MEAK Boot and Spring
 Boot applications alike.
 
 ```java
@@ -122,7 +122,7 @@ class ProductPageTest {
 }
 ```
 
-Test fields annotated with `dev.meak.test.@InTestContext` are created once, registered in the XIS context, and injected
+Test fields annotated with `dev.meak.test.@InTestContext` are created once, registered in the MEAK context, and injected
 into
 the test instance. Use this when the test needs a real, inspectable collaborator instead of a mock.
 
@@ -148,13 +148,13 @@ class ProductPageTest {
 ```
 
 Use `dev.meak.test.@Mock`, `@Spy`, and `@Captor` for Mockito-style test doubles. `@InTestContext`, `@Mock`, and `@Spy`
-all register their field value in the XIS context, so constructor injection in controllers and services sees the same
+all register their field value in the MEAK context, so constructor injection in controllers and services sees the same
 instance as the test.
 
 If the test needs an object produced by a factory method, register a configuration class in the scanned test package and
-use XIS `dev.meak.context.Bean` methods. The generated test runs against the XIS integration-test context, not a Spring
+use MEAK `dev.meak.context.Bean` methods. The generated test runs against the MEAK integration-test context, not a Spring
 `ApplicationContext`, so Spring `org.springframework.context.annotation.Bean` methods are not picked up here unless you
-configure that annotation explicitly on a manually built context. The test class itself is part of the XIS context, and
+configure that annotation explicitly on a manually built context. The test class itself is part of the MEAK context, and
 scanned test components participate in normal constructor injection and bean creation.
 
 ```java
@@ -189,7 +189,7 @@ class ProductPageTest {
 ```
 
 If the application already has a small Spring-style test configuration that you want to reuse, build the test context
-explicitly and tell XIS which annotations should mark configuration classes and factory methods:
+explicitly and tell MEAK which annotations should mark configuration classes and factory methods:
 
 ```java
 package example.products;
@@ -234,9 +234,9 @@ class ProductPageTest {
 ```
 
 For small explicit tests, or for builds that do not use the plugin test starter, create an `IntegrationTestContext`
-yourself with the page controller and the services it needs. You can pass classes, which XIS will instantiate, or
+yourself with the page controller and the services it needs. You can pass classes, which MEAK will instantiate, or
 ready-made instances such as mocks, test containers, or objects that cannot be created by a no-argument constructor or
-an ordinary XIS `@Bean` method.
+an ordinary MEAK `@Bean` method.
 
 ```java
 package example.products;
@@ -340,7 +340,7 @@ or navigation result.
 
 ## Test Drag And Drop
 
-Use `DragAndDrop` from `meak-test` for XIS drag and drop actions. The helper sends `dragstart`, `dragover`, and `drop`
+Use `DragAndDrop` from `meak-test` for MEAK drag and drop actions. The helper sends `dragstart`, `dragover`, and `drop`
 with one shared `DataTransfer` object, so the test follows the same public interaction model as the browser feature.
 
 ```java
@@ -423,7 +423,7 @@ withoutPackage("example.external")
 build();
 ```
 
-The XIS test context recognizes XIS context annotations and common Spring stereotypes for component discovery, but it is
+The MEAK test context recognizes MEAK context annotations and common Spring stereotypes for component discovery, but it is
 not a real Spring application context. It is deliberately smaller and faster.
 
 ## Authentication In Tests
@@ -449,7 +449,7 @@ Use this for pages that inject `@UserId` or require `@Roles`.
 
 ## Test Dependencies Without The Plugin
 
-With the XIS Gradle plugin, the generated-test dependency is automatic. Without the plugin, add the starter explicitly:
+With the MEAK Gradle plugin, the generated-test dependency is automatic. Without the plugin, add the starter explicitly:
 
 `build.gradle`
 
@@ -494,7 +494,7 @@ Not every migrated example is test-backed yet. Treat that as documentation debt,
 
 ## What Makes a Good Example
 
-A good XIS example names the files:
+A good MEAK example names the files:
 
 ```text
 src/main/java/example/products/ProductPage.java

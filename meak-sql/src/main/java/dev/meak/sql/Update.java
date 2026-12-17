@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * placeholders may also refer directly to entity properties.
  * <p>
  * If no SQL statement is supplied, the method must have exactly one entity
- * parameter. XIS updates all non-primary-key columns and uses all primary-key
+ * parameter. MEAK updates all non-primary-key columns and uses all primary-key
  * columns in the {@code where} clause.
  */
 @Retention(RetentionPolicy.RUNTIME)

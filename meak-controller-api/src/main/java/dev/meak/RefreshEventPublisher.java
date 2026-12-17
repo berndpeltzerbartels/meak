@@ -7,7 +7,7 @@ import java.util.Set;
  *
  * <p>Inject this interface into application services when server-side state
  * changes outside the current browser action and interested pages/frontlets
- * should update through the XIS event channel.</p>
+ * should update through the MEAK event channel.</p>
  */
 public interface RefreshEventPublisher {
 

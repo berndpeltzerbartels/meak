@@ -4,7 +4,7 @@ import dev.meak.context.AppContext;
 import dev.meak.http.netty.NettyServer;
 
 /**
- * Starts a XIS Boot application from generated native component catalogs.
+ * Starts a MEAK Boot application from generated native component catalogs.
  * <p>
  * This runner is intended for native images and other closed-world runtimes.
  * It avoids application package scanning and uses generated direct class
@@ -17,13 +17,13 @@ final class MeakBootNativeRunner {
 
     public static void run(Class<?> applicationClass, String[] args, NativeComponentRegistry... applicationRegistries) {
         var builder = new NativeAppContextBuilder()
-                .withRegistry(new XisGeneratedBootFrameworkComponents());
+                .withRegistry(new MeakGeneratedBootFrameworkComponents());
         builder.withRegistries(applicationRegistries);
         startServer(builder.build(), args);
     }
 
     /**
-     * Creates a context that contains only the generated XIS Boot framework
+     * Creates a context that contains only the generated MEAK Boot framework
      * components.
      * <p>
      * This method is mainly useful while bootstrapping native support. A real
@@ -32,7 +32,7 @@ final class MeakBootNativeRunner {
      */
     public static void runFrameworkOnly(String[] args) {
         var context = new NativeAppContextBuilder()
-                .withRegistry(new XisGeneratedBootFrameworkComponents())
+                .withRegistry(new MeakGeneratedBootFrameworkComponents())
                 .build();
         startServer(context, args);
     }

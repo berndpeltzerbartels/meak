@@ -47,8 +47,8 @@ class CartPage {
 <span id="cart-count">${itemCount}</span>
 ```
 
-When the browser receives `cart-updated`, XIS reloads the model data for the current page if that page declares the key.
-If the page does not declare it, XIS checks the currently visible frontlets and refreshes those whose controller declares
+When the browser receives `cart-updated`, MEAK reloads the model data for the current page if that page declares the key.
+If the page does not declare it, MEAK checks the currently visible frontlets and refreshes those whose controller declares
 the key.
 
 Event keys must be declared. Publishing an unknown key is treated as a programming error, because otherwise a typo would
@@ -113,7 +113,7 @@ class CartSummaryFrontlet {
 <m:frontlet-container container-id="cart-summary" default-frontlet="CartSummaryFrontlet"/>
 ```
 
-XIS does not provide a targeted partial reload for arbitrary page markup. A targeted fragment refresh needs a frontlet.
+MEAK does not provide a targeted partial reload for arbitrary page markup. A targeted fragment refresh needs a frontlet.
 Do not use `PageResponse` from a frontlet action just to force the whole page to reload for a header counter; that makes
 the action depend on page navigation when the actual intent is only to refresh a small UI fragment.
 
@@ -146,7 +146,7 @@ class CartPage {
 ```
 
 `publishToAll(...)` sends the event to every connected or recently connected client. If a client is reconnecting its
-SSE stream, XIS keeps the refresh event briefly and delivers it after the reconnect. Use this for public or shared state
+SSE stream, MEAK keeps the refresh event briefly and delivers it after the reconnect. Use this for public or shared state
 such as a scoreboard.
 
 ## Publish To One Client
@@ -176,7 +176,7 @@ class CartPage {
 ```
 
 A client is one browser connection. Two tabs or two devices of the same logged-in user are different clients. If the
-client is briefly between SSE connections, XIS queues the event for the reconnect interval instead of dropping it.
+client is briefly between SSE connections, MEAK queues the event for the reconnect interval instead of dropping it.
 
 ## Publish To One User
 
@@ -211,7 +211,7 @@ class UserCartPage {
 }
 ```
 
-User targeting requires authentication, because XIS must know which connected or recently connected clients belong to
+User targeting requires authentication, because MEAK must know which connected or recently connected clients belong to
 which user. It is not the same as client targeting: one user can have several clients. Brief reconnect gaps are handled
 the same way as client targeting.
 

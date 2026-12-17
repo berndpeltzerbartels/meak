@@ -10,7 +10,7 @@ import java.util.Optional;
 @Repository
 interface LocalCredentialsSqlRepository {
 
-    @Select("select user_id, password_hash from xis_local_credentials where user_id = {userId}")
+    @Select("select user_id, password_hash from meak_local_credentials where user_id = {userId}")
     Optional<LocalCredentialsRecord> findByUserId(@Param("userId") String userId);
 
     @Save

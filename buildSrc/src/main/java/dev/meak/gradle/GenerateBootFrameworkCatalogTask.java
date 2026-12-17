@@ -33,7 +33,7 @@ public class GenerateBootFrameworkCatalogTask extends DefaultTask {
 
     public GenerateBootFrameworkCatalogTask() {
         nativeRuntimePackage.convention("dev.meak.boot.nativeimage");
-        generatedClassName.convention("XisGeneratedBootFrameworkComponents");
+        generatedClassName.convention("MeakGeneratedBootFrameworkComponents");
     }
 
     @InputFiles

@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * placeholders may also refer directly to entity properties.
  * <p>
  * If no SQL statement is supplied, the method must have exactly one entity
- * parameter. XIS builds an insert statement from the entity mapping and database
+ * parameter. MEAK builds an insert statement from the entity mapping and database
  * metadata.
  */
 @Retention(RetentionPolicy.RUNTIME)

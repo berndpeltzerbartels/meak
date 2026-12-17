@@ -8,7 +8,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a MongoDB repository interface for XIS context proxy creation.
+ * Marks a MongoDB repository interface for MEAK context proxy creation.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)

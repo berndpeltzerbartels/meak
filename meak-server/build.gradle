@@ -45,7 +45,6 @@ dependencies {
     implementation project(':meak-gson')
     implementation project(':meak-validation')
     implementation project(':meak-adapter-spi')
-//    implementation project(':xis-security:meak-token')
     implementation(project(":meak-http-controller"))
     implementation(project(":meak-security-common"))
     // Compile-only dependencies
@@ -108,7 +107,7 @@ publishing {
 
                 scm {
                     connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
-                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak.git'
                     url = 'https://github.com/berndpeltzerbartels/meak'
                 }
             }

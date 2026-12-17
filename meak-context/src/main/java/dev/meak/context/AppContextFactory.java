@@ -384,7 +384,7 @@ class AppContextFactory implements SingletonCreationListener {
             throw new IllegalStateException("Scheduled method must not be static: " + method);
         }
         if (isSingletonMethod(method)) {
-            throw new IllegalStateException("Scheduled method must not be combined with other XIS method annotations: " + method);
+            throw new IllegalStateException("Scheduled method must not be combined with other MEAK method annotations: " + method);
         }
 
         var scheduled = method.getAnnotation(Scheduled.class);

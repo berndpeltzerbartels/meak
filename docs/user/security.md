@@ -2,10 +2,10 @@
 
 [Documentation map](../../README.md)
 
-XIS security is role-based. Add `meak-authentication` when pages or actions should require a login. The normal page,
+MEAK security is role-based. Add `meak-authentication` when pages or actions should require a login. The normal page,
 frontlet, action, form, and navigation APIs stay the same.
 
-`build.gradle` for XIS Boot:
+`build.gradle` for MEAK Boot:
 
 ```groovy
 plugins {
@@ -164,7 +164,7 @@ The `save` action requires both `USER` and `DATA_EDITOR`: `USER` from the page a
 ## Ownership Checks
 
 Use `@OwnedBy` when submitted form/action data references an object that must belong to the currently authenticated
-user. XIS runs the configured `OwnershipGuard` after the object has been deserialized and before the action method is
+user. MEAK runs the configured `OwnershipGuard` after the object has been deserialized and before the action method is
 called. The guard receives the submitted object and the trusted `UserContext`; the application owns the actual lookup or
 policy decision.
 
@@ -213,7 +213,7 @@ record CustomerForm(String customerId, String name) {
 In Spring applications, make the guard a Spring bean, for example with `org.springframework.stereotype.Component`,
 instead of `dev.meak.context.Component`.
 
-Ownership violations behave like role violations. The action is not called. In a frontend request XIS turns the
+Ownership violations behave like role violations. The action is not called. In a frontend request MEAK turns the
 security failure into the same login redirect flow used by `@Roles` and `@Authenticated`, so the browser opens the login
 page with the current page as `redirect_uri`.
 
@@ -230,7 +230,7 @@ void save(@OwnedBy(CustomerOwnershipGuard.class)
 Nested objects are checked individually while they are deserialized. If a nested object or field has its own `@OwnedBy`,
 that nested object must also pass its guard.
 
-XIS does not cache ownership decisions. The framework does not know which fields identify the protected resource, and
+MEAK does not cache ownership decisions. The framework does not know which fields identify the protected resource, and
 all other submitted values may legally change. If a guard needs caching, keep that cache inside the application code
 where the stable resource id and operation are known.
 
@@ -304,7 +304,7 @@ class AppUser implements UserAccount {
 }
 ```
 
-In a local-only application XIS does not call `saveUserAccount`; throwing `UnsupportedOperationException` makes an
+In a local-only application MEAK does not call `saveUserAccount`; throwing `UnsupportedOperationException` makes an
 accidental call visible. For external OpenID Connect logins this is different: `saveUserAccount` is part of the
 successful
 login flow and must not throw.
@@ -327,18 +327,18 @@ class AppUsers implements UserAccountService<AppUser> {
 Applications that do not use the SQL default can implement `LocalCredentialRepository` or replace
 `LocalCredentialService` entirely. A replacement service is responsible for secure password storage and verification.
 
-When an unauthenticated user opens a protected page, XIS returns a `401` response with a `Location` header. The browser
+When an unauthenticated user opens a protected page, MEAK returns a `401` response with a `Location` header. The browser
 client follows that location and opens the login page. With local authentication the target is:
 
 ```text
 /login.html?redirect_uri=...
 ```
 
-After a successful login, XIS redirects back to the original page.
+After a successful login, MEAK redirects back to the original page.
 
 ## Custom Login Template
 
-The login page is a normal XIS template. The only special part is that XIS already provides the controller, form object,
+The login page is a normal MEAK template. The only special part is that MEAK already provides the controller, form object,
 and action behind it. Add a `login.html` resource to the application classpath to override the framework default
 template.
 
@@ -369,7 +369,7 @@ template.
 The form binding, field bindings, hidden `state`, and `login` action name belong to the framework contract. The
 surrounding markup, labels, layout, CSS classes, and text are application design.
 
-Local login uses normal XIS validation. When credentials are wrong, the login action is not executed and a global
+Local login uses normal MEAK validation. When credentials are wrong, the login action is not executed and a global
 validation message is returned. Render it with `<m:global-messages/>` inside the `login` form. Field messages and
 error
 highlighting use the same tags and attributes as any other form: `m:message-for`, `m:error-class`,
@@ -414,12 +414,12 @@ dependencies {
 }
 ```
 
-The module is optional. If it is present, XIS validates the application at startup:
+The module is optional. If it is present, MEAK validates the application at startup:
 
 - exactly one `TOTPStore` implementation must exist
 - `meak.totp.encryption-key` must be configured
 
-The store belongs to the application because only the application knows where user security data should live. XIS never
+The store belongs to the application because only the application knows where user security data should live. MEAK never
 hands raw authenticator secrets to the store. It encrypts a generated Base32 secret first and stores only the encrypted
 value.
 
@@ -471,7 +471,7 @@ meak.totp.issuer=Example CRM
 
 When a user has no stored TOTP secret, password login stays password-only. When a secret exists, the login validator
 requires the `totpCode` field before it creates the local login code. If the store persists the last accepted time step,
-XIS rejects a repeated code from the same 30-second window.
+MEAK rejects a repeated code from the same 30-second window.
 
 `meak-totp` also contributes an HTTP controller for provisioning:
 
@@ -492,7 +492,7 @@ when the page structure itself should be replaced.
 
 ## External IDP
 
-External identity providers are supported through OpenID Connect. XIS uses the provider discovery document at
+External identity providers are supported through OpenID Connect. MEAK uses the provider discovery document at
 `/.well-known/openid-configuration`, the authorization code flow, the token endpoint, and the provider JWKS endpoint.
 Other login protocols such as SAML are not supported.
 
@@ -514,12 +514,12 @@ class KeycloakLogin implements ExternalIDPConfig {
 
     @Override
     public String getIdpServerUrl() {
-        return "http://localhost:8080/realms/xis";
+        return "http://localhost:8080/realms/meak";
     }
 
     @Override
     public String getClientId() {
-        return "xis-app";
+        return "meak-app";
     }
 
     @Override
@@ -543,23 +543,23 @@ class KeycloakLogin implements ExternalIDPConfig {
 }
 ```
 
-If the application has exactly one external IDP and no local login, XIS redirects directly to that IDP login URL. If the
-application has local authentication or multiple external IDPs, XIS uses `/login.html` so the user can choose or use the
+If the application has exactly one external IDP and no local login, MEAK redirects directly to that IDP login URL. If the
+application has local authentication or multiple external IDPs, MEAK uses `/login.html` so the user can choose or use the
 local login form.
 
 `@UserId` receives the OpenID Connect `sub` claim for external providers. That value is usually a stable provider id,
 not necessarily the visible login name or email address.
 
-After the callback, XIS always issues its own local application token. With no custom `UserAccountService`, XIS uses the
+After the callback, MEAK always issues its own local application token. With no custom `UserAccountService`, MEAK uses the
 external `sub` as the local user id. If the provider access token is a readable JWT with roles in `realm_access.roles`
 or
-`resource_access.account.roles`, those roles are copied into the local XIS token. If the provider token is opaque or
+`resource_access.account.roles`, those roles are copied into the local MEAK token. If the provider token is opaque or
 does
 not carry application roles, protect pages with `@Authenticated` or provide a `UserAccountService` that maps the
 external user
 to local roles in `saveUserAccount`.
 
-By default XIS requests the `openid` scope. Providers may require additional scopes for role claims. Override
+By default MEAK requests the `openid` scope. Providers may require additional scopes for role claims. Override
 `getScope()` in `ExternalIDPConfig` when the provider needs them:
 
 ```java
@@ -583,10 +583,10 @@ instead of `keycloak`.
 The Keycloak issuer URL is the realm URL:
 
 ```text
-http://localhost:8080/realms/xis
+http://localhost:8080/realms/meak
 ```
 
-That is the value for `getIdpServerUrl()`. XIS reads the discovery document from:
+That is the value for `getIdpServerUrl()`. MEAK reads the discovery document from:
 
 ```text
 http://localhost:8080/realms/meak/.well-known/openid-configuration
@@ -607,7 +607,7 @@ Google publishes an OpenID Connect discovery document. Use this issuer URL:
 https://accounts.google.com
 ```
 
-Configure the Google OAuth client as a web application and add the XIS callback URL as an authorized redirect URI:
+Configure the Google OAuth client as a web application and add the MEAK callback URL as an authorized redirect URI:
 
 ```text
 http://localhost:8080/meak/auth/callback/google
@@ -618,8 +618,8 @@ instead of `google`.
 
 Google's token response contains an `id_token`, which is the OpenID Connect identity JWT. The `access_token` is meant
 for
-Google APIs. XIS therefore reads the Google `id_token` after the callback and issues its own application token. For a
-simple community login, no `UserAccountService` is required: the Google `sub` claim becomes the XIS user id and the
+Google APIs. MEAK therefore reads the Google `id_token` after the callback and issues its own application token. For a
+simple community login, no `UserAccountService` is required: the Google `sub` claim becomes the MEAK user id and the
 local
 token has no named roles.
 
@@ -627,11 +627,11 @@ Use a `UserAccountService` only when the application wants to store or enrich th
 approval
 workflow, profile data, or application roles. Use the application's own concrete `UserAccount` implementation as the
 generic
-type. During the callback, XIS copies Google profile claims from the `id_token` into that object before
+type. During the callback, MEAK copies Google profile claims from the `id_token` into that object before
 `saveUserAccount` is
 called.
 
-`saveUserAccount` is called after the external provider has successfully authenticated the user and before XIS creates
+`saveUserAccount` is called after the external provider has successfully authenticated the user and before MEAK creates
 its
 own local application token. This is the hook for creating or updating the application's account for that external user:
 store profile data, attach approval state, or assign application roles. If the application does not need local user data
@@ -687,8 +687,8 @@ class AppUser implements UserAccount {
 
 For a real application, replace the in-memory map with your user database or approval workflow. If the application only
 needs a community login, leave the `UserAccountService` out and protect pages with `@Authenticated`. If the application
-needs named roles, provide a `UserAccountService` and assign roles in `saveUserAccount`. XIS calls
-`saveUserAccount` during the Google callback before it creates the local XIS token, so role assignments made there are
+needs named roles, provide a `UserAccountService` and assign roles in `saveUserAccount`. MEAK calls
+`saveUserAccount` during the Google callback before it creates the local MEAK token, so role assignments made there are
 part
 of the token used for the redirected page.
 
@@ -709,7 +709,7 @@ Google also uses the standard OpenID Connect discovery document.
 ### Local Authentication Only
 
 Provide a `LocalCredentialService` and a real `UserAccountService`. The default `LocalCredentialService` is available
-through `meak-local-credentials`. When a protected page is opened without a valid login, XIS redirects to:
+through `meak-local-credentials`. When a protected page is opened without a valid login, MEAK redirects to:
 
 ```text
 /login.html?redirect_uri=...
@@ -721,7 +721,7 @@ The login page renders the local form. A custom `login.html` only needs the `log
 ### Local Authentication And One External OpenID Connect Provider
 
 Provide a `LocalCredentialService`, a real `UserAccountService`, and one `ExternalIDPConfig`. When a protected page is
-opened without a valid login, XIS still redirects to `/login.html` instead of redirecting directly to the provider.
+opened without a valid login, MEAK still redirects to `/login.html` instead of redirecting directly to the provider.
 
 The login page renders the local form and one provider link. A custom `login.html` should render both the local form and
 the `externalIdpIds` / `externalIdpUrls` provider link.
@@ -729,14 +729,14 @@ the `externalIdpIds` / `externalIdpUrls` provider link.
 ### Local Authentication And Multiple External OpenID Connect Providers
 
 Provide a `LocalCredentialService`, a real `UserAccountService`, and multiple `ExternalIDPConfig` instances. When a
-protected page is opened without a valid login, XIS redirects to `/login.html`.
+protected page is opened without a valid login, MEAK redirects to `/login.html`.
 
 The login page renders the local form and one link per provider. A custom template should render the local form and loop
 over `externalIdpIds`, using `externalIdpUrls[idpId]` as the link target.
 
 ### One External OpenID Connect Provider Without Local Authentication
 
-Provide one `ExternalIDPConfig` and no `LocalCredentialService`. XIS then redirects directly to that provider when a
+Provide one `ExternalIDPConfig` and no `LocalCredentialService`. MEAK then redirects directly to that provider when a
 protected page is opened without a valid login.
 
 `/login.html` is normally skipped in this setup. If it is opened explicitly, the local form is not rendered because the
@@ -746,38 +746,38 @@ application has no local credentials service.
 
 Provide multiple `ExternalIDPConfig` instances and no `LocalCredentialService`. When a protected page is opened without
 a
-valid login, XIS redirects to `/login.html` so the user can choose the provider.
+valid login, MEAK redirects to `/login.html` so the user can choose the provider.
 
 The login page renders only provider links. A custom `login.html` must render `externalIdpIds` and `externalIdpUrls`; it
 should not show a local username/password form unless the application also provides a `LocalCredentialService`.
 
-`UserAccountService` is optional when the application only uses external providers. XIS reads the OpenID Connect
+`UserAccountService` is optional when the application only uses external providers. MEAK reads the OpenID Connect
 `id_token`
 after the callback and issues its own local application token. If no `UserAccountService` is present, the OpenID Connect
-`sub` claim becomes the XIS user id. If the provider access token is a readable JWT with roles in `realm_access.roles`
-or `resource_access.account.roles`, XIS copies those roles into the local token. Providers such as Google usually issue
+`sub` claim becomes the MEAK user id. If the provider access token is a readable JWT with roles in `realm_access.roles`
+or `resource_access.account.roles`, MEAK copies those roles into the local token. Providers such as Google usually issue
 access tokens for their own APIs instead; in that case the local token has no named roles unless the application maps
 the account through a `UserAccountService`.
 
-## XIS As An OpenID Connect Provider
+## MEAK As An OpenID Connect Provider
 
-XIS can also run as an OpenID Connect provider. Use this setup when one application should own authentication and issue
+MEAK can also run as an OpenID Connect provider. Use this setup when one application should own authentication and issue
 tokens for other applications.
 
 This is useful when authentication is more than a simple password check. For example, an account may need a
 pre-registration step, documents may need to be checked, or a human reviewer may need to approve the account before the
 user can log in. In that case the IDP application can own the registration and approval workflow. The consuming
-applications only need to trust the tokens issued by the XIS IDP.
+applications only need to trust the tokens issued by the MEAK IDP.
 
-It is also useful for SSO across multiple applications. Several XIS applications, or applications written in other
-languages, can use the same XIS IDP as their OpenID Connect provider. The application-specific login logic stays in one
+It is also useful for SSO across multiple applications. Several MEAK applications, or applications written in other
+languages, can use the same MEAK IDP as their OpenID Connect provider. The application-specific login logic stays in one
 place, while every client application receives standard access, refresh, and ID tokens.
 
 Another reason is token normalization. The IDP application decides how users are authenticated and which claims are
-issued. Client applications then see one predictable token format from the XIS IDP instead of having to know the
+issued. Client applications then see one predictable token format from the MEAK IDP instead of having to know the
 application-specific account model behind it.
 
-To implement a XIS IDP, add `meak-idp-server` and provide an `IDPService`. The service is responsible for:
+To implement a MEAK IDP, add `meak-idp-server` and provide an `IDPService`. The service is responsible for:
 
 - returning user information
 - returning access-token and ID-token claims
@@ -787,11 +787,11 @@ Add one repository implementation to validate user passwords and client secrets.
 `meak-idp-credentials-sql`; it brings `meak-idp-credentials` and `meak-sql` transitively.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:${xisVersion}"
-implementation "dev.meak:meak-idp-credentials-sql:${xisVersion}"
+implementation "dev.meak:meak-idp-server:${meakVersion}"
+implementation "dev.meak:meak-idp-credentials-sql:${meakVersion}"
 ```
 
-In a Spring application, the service can be a Spring bean. In a XIS Boot application, use a XIS component instead.
+In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.
 
 ```java
 package example.idp;
@@ -817,7 +817,7 @@ class AppIDPService implements IDPService {
             "orders-app",
             new IDPClientInfoImpl(
                     "orders-app",
-                    Set.of("http://localhost:8080/meak/auth/callback/xis-idp")
+                    Set.of("http://localhost:8080/meak/auth/callback/meak-idp")
             )
     );
 
@@ -851,14 +851,14 @@ class AppIDPService implements IDPService {
 `IDPUserInfo` connects the authenticated user to the client application. `IDPClientInfo` registers a client id, client
 id and the exact callback URLs that may receive authorization codes. User passwords and client secrets are owned by
 `IDPCredentialService`; the default implementation stores Password4j Argon2id hashes through `IDPCredentialRepository`.
-The consuming XIS application uses the matching client id, client secret, and callback URL in its `ExternalIDPConfig`.
+The consuming MEAK application uses the matching client id, client secret, and callback URL in its `ExternalIDPConfig`.
 
 `accessTokenClaims` and `idTokenClaims` only need to fill the application-specific claims, such as username, display
-name, email, and roles. XIS fills the technical token fields such as `sub`, `iss`, `iat`, `exp`, `nbf`, and `client_id`
+name, email, and roles. MEAK fills the technical token fields such as `sub`, `iss`, `iat`, `exp`, `nbf`, and `client_id`
 when the token is issued.
 
 The IDP publishes the OpenID Connect discovery document, JWKS, login page, and token endpoint. Client applications then
-configure the XIS IDP like any other external OpenID Connect provider by using `ExternalIDPConfig` and the IDP base URL.
+configure the MEAK IDP like any other external OpenID Connect provider by using `ExternalIDPConfig` and the IDP base URL.
 
 To create or update credentials, inject `IDPCredentialService` and call `setUserPassword` or `setClientSecret`. Do this
 from an application setup flow, an admin UI, or a controlled bootstrap component. The service hashes the submitted
@@ -889,44 +889,44 @@ class IDPBootstrapCredentials {
 }
 ```
 
-## SSO In Distributed XIS Applications
+## SSO In Distributed MEAK Applications
 
-Distributed XIS applications can share one login across a shell application and remote XIS runtimes. The browser logs in
-at one application, receives the XIS `access_token` and `refresh_token` cookies, and sends those cookies to the remote
-XIS
+Distributed MEAK applications can share one login across a shell application and remote MEAK runtimes. The browser logs in
+at one application, receives the MEAK `access_token` and `refresh_token` cookies, and sends those cookies to the remote
+MEAK
 runtime when a remote page, frontlet, action, or SSE event stream is used.
 
-After an external OpenID Connect callback, XIS issues local XIS tokens. That is intentional: the application can map or
-enrich external identities once and then work with one XIS token shape. In a distributed XIS application, every
-participating XIS runtime that should accept the same login must therefore be able to validate those local XIS tokens.
+After an external OpenID Connect callback, MEAK issues local MEAK tokens. That is intentional: the application can map or
+enrich external identities once and then work with one MEAK token shape. In a distributed MEAK application, every
+participating MEAK runtime that should accept the same login must therefore be able to validate those local MEAK tokens.
 Use a shared `LocalKeyProvider` setup, for example a shared keystore or mounted key material, instead of the default
 in-memory development keys.
 
-For XIS as an IDP, this is the intended setup:
+For MEAK as an IDP, this is the intended setup:
 
 - the shell application uses `meak-authentication` and `meak-idp-client`
-- each remote XIS application also uses `meak-authentication` and configures the same XIS IDP issuer
+- each remote MEAK application also uses `meak-authentication` and configures the same MEAK IDP issuer
 - distributed routing comes from `meak-distributed`
-- remote hosts are listed in the distributed configuration so XIS opens remote XIS requests and remote SSE connections
-- participating XIS applications use shared local token keys so they can validate the XIS cookies issued by the shell
+- remote hosts are listed in the distributed configuration so MEAK opens remote MEAK requests and remote SSE connections
+- participating MEAK applications use shared local token keys so they can validate the MEAK cookies issued by the shell
 
 The remote application does not receive the shell application's server-side state. It receives the same token cookies
 and
-validates the XIS token signature locally. Its `ExternalIDPConfig` is still needed when the remote application may start
+validates the MEAK token signature locally. Its `ExternalIDPConfig` is still needed when the remote application may start
 or renew an external login flow itself.
 
-For Keycloak, use the same principle. Every participating XIS application must be able to validate the same Keycloak
-issuer and then issue or accept local XIS tokens consistently. If an application should use Keycloak roles directly, the
-Keycloak access token must be a JWT with the role claims XIS expects. Configure redirect URIs for applications that may
+For Keycloak, use the same principle. Every participating MEAK application must be able to validate the same Keycloak
+issuer and then issue or accept local MEAK tokens consistently. If an application should use Keycloak roles directly, the
+Keycloak access token must be a JWT with the role claims MEAK expects. Configure redirect URIs for applications that may
 initiate login directly.
 
 For different domains, remember normal browser cookie rules. The browser only sends cookies to hosts for which the
 cookie
 is valid. Same-site local development such as different `localhost` ports works naturally; separate production domains
-may require a shared parent domain and matching cookie configuration. If that is not possible, use a central XIS IDP or
+may require a shared parent domain and matching cookie configuration. If that is not possible, use a central MEAK IDP or
 another broker pattern and keep application domains planned around browser cookie rules.
 
-The built-in IDP login flow is still a XIS login flow backed by `IDPService`. If the IDP application needs a more
+The built-in IDP login flow is still a MEAK login flow backed by `IDPService`. If the IDP application needs a more
 complex
 interactive process, such as multi-step registration or manual account approval, model that process in the IDP
 application and allow credential validation only after the account is ready.

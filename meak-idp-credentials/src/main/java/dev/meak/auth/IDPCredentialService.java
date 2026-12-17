@@ -3,7 +3,7 @@ package dev.meak.auth;
 import dev.meak.ImportInstances;
 
 /**
- * Validates and manages credentials owned by a XIS IDP server.
+ * Validates and manages credentials owned by a MEAK IDP server.
  * <p>
  * User passwords authenticate users at the IDP login form. Client secrets authenticate registered OpenID Connect
  * clients at the token endpoint. Implementations must store both as password hashes, not as clear text secrets.

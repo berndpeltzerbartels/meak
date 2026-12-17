@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Marks a no-argument component method for scheduled execution by the XIS context.
+ * Marks a no-argument component method for scheduled execution by the MEAK context.
  * <p>
  * Exactly one of {@link #fixedRate()} and {@link #fixedDelay()} must be greater than {@code 0}.
  * Fixed rate measures the interval between method starts. Fixed delay measures the interval from the end of one

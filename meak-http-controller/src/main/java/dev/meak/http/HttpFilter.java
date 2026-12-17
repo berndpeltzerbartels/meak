@@ -5,7 +5,7 @@ import lombok.NonNull;
 /**
  * Intercepts plain HTTP requests before they reach a controller method.
  *
- * <p>Filters are XIS components. Implementations may inspect or modify the
+ * <p>Filters are MEAK components. Implementations may inspect or modify the
  * request and response, then call {@link FilterChain#doFilter(HttpRequest,
  * HttpResponse)} to continue processing.</p>
  */

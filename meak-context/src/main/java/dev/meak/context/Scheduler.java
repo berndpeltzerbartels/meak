@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Runtime component that executes methods annotated with {@link Scheduled}.
  * <p>
- * The XIS context creates this component automatically. Application components can inject it if they need to stop
+ * The MEAK context creates this component automatically. Application components can inject it if they need to stop
  * scheduled work explicitly, but normal applications only use {@link Scheduled} on component methods.
  */
 @Slf4j
@@ -88,7 +88,7 @@ public class Scheduler {
 
         @Override
         public Thread newThread(Runnable runnable) {
-            Thread thread = new Thread(runnable, "xis-scheduler-" + ++counter);
+            Thread thread = new Thread(runnable, "meak-scheduler-" + ++counter);
             thread.setDaemon(true);
             return thread;
         }

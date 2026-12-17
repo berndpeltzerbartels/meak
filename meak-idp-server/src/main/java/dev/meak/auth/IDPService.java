@@ -9,7 +9,7 @@ import java.util.Optional;
  * It provides methods to retrieve access token claims, ID token claims,
  * and client information.
  * This service is used to manage user authentication and authorization
- * in the XIS platform in case XIS is used as an IDP.
+ * in the MEAK platform in case MEAK is used as an IDP.
  */
 @ImportInstances
 public interface IDPService {

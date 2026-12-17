@@ -503,8 +503,8 @@ class Client {
         data.setValue(['messages'], app.messages || {});
         data.setValue(['validation'], validatorMessages);
         data.setValue(['validation','globalMessages'], Array.isArray(validatorMessages.globalMessages) ? validatorMessages.globalMessages : []);
-        data.setValue(['_xis', 'authenticated'], serverResponse.authenticated);
-        data.setValue(['_xis', 'roles'], serverResponse.userRoles);
+        data.setValue(['_meak', 'authenticated'], serverResponse.authenticated);
+        data.setValue(['_meak', 'roles'], serverResponse.userRoles);
         data.setValue(['origin'], window.location.origin);
         data.setValue(['frontletParameters'], serverResponse.frontletParameters);
         data.setValue(['modalParameters'], serverResponse.modalParameters);

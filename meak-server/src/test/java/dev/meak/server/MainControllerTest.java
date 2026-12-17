@@ -99,7 +99,7 @@ class MainControllerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void subscribeToEventsRegistersEmitterWithXisSseService() {
+    void subscribeToEventsRegistersEmitterWithMeakSseService() {
         var frontendService = mock(FrontendService.class);
         var sseEndpoint = mock(SseEndpoint.class);
         var sseService = mock(SseService.class);

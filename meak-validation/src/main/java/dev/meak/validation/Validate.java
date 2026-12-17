@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
 /**
  * Meta-annotation for building a custom validation annotation.
  *
- * <p>The annotation points XIS to the validator class and to the message keys
+ * <p>The annotation points MEAK to the validator class and to the message keys
  * used for field-specific and global validation messages. Put {@code @Validate}
  * on your own annotation, then use that annotation on form fields, record
  * components, or action parameters.</p>

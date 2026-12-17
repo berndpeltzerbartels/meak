@@ -59,7 +59,7 @@ dependencies {
     implementation "com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion"
 
 
-    // XIS Boot is an application runtime, so it ships a small default SLF4J provider.
+    // MEAK Boot is an application runtime, so it ships a small default SLF4J provider.
     // Applications can still exclude or replace it with their own logging backend.
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     runtimeOnly("org.slf4j:slf4j-simple:$slf4jVersion")
@@ -122,7 +122,7 @@ publishing {
 
                 scm {
                     connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
-                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak.git'
                     url = 'https://github.com/berndpeltzerbartels/meak'
                 }
             }

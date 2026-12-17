@@ -11,11 +11,11 @@ public class ElementMapper {
     }
 
     /**
-     * Recursively maps an Element from xis-html-parser to an ElementImpl from xis-test-dom.
+     * Recursively maps an Element from meak-html-parser to an ElementImpl from meak-test-dom.
      * This method handles attributes and child nodes (elements and text nodes).
      *
      * @param target The target ElementImpl to populate.
-     * @param source The source Element from xis-html-parser.
+     * @param source The source Element from meak-html-parser.
      */
     private static void doMap(ElementImpl target, dev.meak.html.document.Element source) {
         // Copy attributes

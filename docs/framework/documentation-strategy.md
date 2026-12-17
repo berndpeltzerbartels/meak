@@ -11,7 +11,7 @@ Files:
 
 Audience:
 
-- application developers using XIS
+- application developers using MEAK
 - people evaluating the framework
 - future users who have no forum, blog posts, or external examples available
 
@@ -32,7 +32,7 @@ Files:
 
 Audience:
 
-- maintainers of XIS itself
+- maintainers of MEAK itself
 - contributors changing internals
 
 Rules:

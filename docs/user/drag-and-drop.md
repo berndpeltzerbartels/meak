@@ -9,7 +9,7 @@ This is intentionally a small API. It is useful for common cases such as moving 
 item to a group, or moving a game piece from one field to another. If you need browser-specific drag previews, multiple
 payload values, file drops, or custom pointer behavior, use custom JavaScript.
 
-Drag and drop actions are testable with normal XIS integration tests. You do not need a real browser just to verify that
+Drag and drop actions are testable with normal MEAK integration tests. You do not need a real browser just to verify that
 a drop calls the expected `@Action` method with the expected values; use `DragAndDrop` from `meak-test` for that.
 
 ## Basic Pattern
@@ -90,7 +90,7 @@ When you need more than one value, build a compact string yourself and decode it
 <div m:drop="movePiece(move, targetSquare='${targetSquare.id}')"></div>
 ```
 
-For richer browser behavior, prefer handwritten JavaScript. XIS drag and drop does not prevent you from implementing a
+For richer browser behavior, prefer handwritten JavaScript. MEAK drag and drop does not prevent you from implementing a
 custom solution for special cases.
 
 ## Testing

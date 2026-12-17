@@ -95,7 +95,7 @@ class HtmlParserTest {
     }
 
     @Nested
-    class HtmlWithXisElementsTest1 {
+    class HtmlWithMeakElementsTest1 {
         private final String html = """
                 <a page="home">
                    Linktext
@@ -123,7 +123,7 @@ class HtmlParserTest {
     }
 
     @Nested
-    class HtmlWithXisExpressionLanguage {
+    class HtmlWithMeakExpressionLanguage {
         private final String html = """
                 <div m:if="${login.attempts > 3}">
                    Too many login attempts.
@@ -367,7 +367,7 @@ class HtmlParserTest {
         private final String html = """
                 <m:template xmlns:m="http://www.w3.org/1999/XSL/Transform">
                     <m:raw>
-                        <p>XIS provides a comprehensive set of framework tags that get normalized into standard HTML during processing.
+                        <p>MEAK provides a comprehensive set of framework tags that get normalized into standard HTML during processing.
                             These tags can often be written as both elements and attributes.</p>
                 
                         <h6>&lt;m:foreach&gt;</h6>
@@ -457,10 +457,10 @@ class HtmlParserTest {
                 &lt;/button&gt;</code></pre>
                 
                         <h5>Form Elements</h5>
-                        <p>XIS provides framework alternatives to standard HTML form elements:</p>
+                        <p>MEAK provides framework alternatives to standard HTML form elements:</p>
                 
                         <h6>&lt;m:form&gt;</h6>
-                        <p>XIS form element that gets normalized to standard HTML form.</p>
+                        <p>MEAK form element that gets normalized to standard HTML form.</p>
                 
                         <pre><code class="language-html">&lt;m:form binding="user" action="saveUser"&gt;
                     &lt;m:input binding="name" type="text"/&gt;
@@ -476,7 +476,7 @@ class HtmlParserTest {
                 &lt;/form&gt;</code></pre>
                 
                         <h6>&lt;m:input&gt;</h6>
-                        <p>XIS input element normalized to HTML input.</p>
+                        <p>MEAK input element normalized to HTML input.</p>
                 
                         <pre><code class="language-html">&lt;m:input binding="username" type="text" required="true"/&gt;</code></pre>
                 
@@ -484,7 +484,7 @@ class HtmlParserTest {
                         <pre><code class="language-html">&lt;input m:binding="username" type="text" required="true"/&gt;</code></pre>
                 
                         <h6>&lt;m:select&gt;</h6>
-                        <p>XIS select element normalized to HTML select.</p>
+                        <p>MEAK select element normalized to HTML select.</p>
                 
                         <pre><code class="language-html">&lt;m:select binding="country"&gt;
                     &lt;option value="DE"&gt;Germany&lt;/option&gt;
@@ -498,7 +498,7 @@ class HtmlParserTest {
                 &lt;/select&gt;</code></pre>
                 
                         <h6>&lt;m:checkbox&gt;</h6>
-                        <p>XIS checkbox element normalized to HTML input with type="checkbox".</p>
+                        <p>MEAK checkbox element normalized to HTML input with type="checkbox".</p>
                 
                         <pre><code class="language-html">&lt;m:checkbox binding="newsletter" value="true"/&gt;
                 &lt;label for="newsletter"&gt;Subscribe to newsletter&lt;/label&gt;</code></pre>
@@ -508,7 +508,7 @@ class HtmlParserTest {
                 &lt;label for="newsletter"&gt;Subscribe to newsletter&lt;/label&gt;</code></pre>
                 
                         <h6>&lt;m:radio&gt;</h6>
-                        <p>XIS radio button element normalized to HTML input with type="radio".</p>
+                        <p>MEAK radio button element normalized to HTML input with type="radio".</p>
                 
                         <pre><code class="language-html">&lt;m:radio binding="gender" value="male"/&gt;
                 &lt;label&gt;Male&lt;/label&gt;
@@ -522,7 +522,7 @@ class HtmlParserTest {
                 &lt;label&gt;Female&lt;/label&gt;</code></pre>
                 
                         <h6>&lt;m:button&gt;</h6>
-                        <p>XIS button element normalized to HTML button.</p>
+                        <p>MEAK button element normalized to HTML button.</p>
                 
                         <pre><code class="language-html">&lt;m:button action="submitForm" type="submit"&gt;
                     Submit Form
@@ -534,7 +534,7 @@ class HtmlParserTest {
                 &lt;/button&gt;</code></pre>
                 
                         <h6>&lt;m:submit&gt;</h6>
-                        <p>XIS submit button element normalized to HTML submit input.</p>
+                        <p>MEAK submit button element normalized to HTML submit input.</p>
                 
                         <pre><code class="language-html">&lt;m:submit&gt;Save Changes&lt;/m:submit&gt;</code></pre>
                 
@@ -544,7 +544,7 @@ class HtmlParserTest {
                         <h5>Navigation Elements</h5>
                 
                         <h6>&lt;m:a&gt;</h6>
-                        <p>XIS link element that gets normalized to standard HTML anchor.</p>
+                        <p>MEAK link element that gets normalized to standard HTML anchor.</p>
                 
                         <pre><code class="language-html">&lt;m:a page="/user-profile.html" parameters="userId=&#036;&#123;user.id}"&gt;
                     View Profile
@@ -556,7 +556,7 @@ class HtmlParserTest {
                 &lt;/a&gt;</code></pre>
                 
                         <h6>&lt;m:action&gt;</h6>
-                        <p>XIS action link element for triggering controller actions.</p>
+                        <p>MEAK action link element for triggering controller actions.</p>
                 
                         <pre><code class="language-html">&lt;m:action action="deleteUser" target-container="userList"&gt;
                     &lt;m:parameter name="userId" value="&#036;&#123;user.id}"/&gt;
@@ -665,7 +665,7 @@ class HtmlParserTest {
                 </head>
                 <body>
                 <h1>Dashboard 123</h1>Page
-                <h2>XIS Examples</h2>
+                <h2>MEAK Examples</h2>
                 <p>
                     <a href="/hello-world.html">Hello World Example (1)</a><br/>
                     <a m:page="/hello-world.html">Hello World Example (2)</a><br/>

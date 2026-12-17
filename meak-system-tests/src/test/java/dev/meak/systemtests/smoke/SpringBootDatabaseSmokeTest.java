@@ -34,7 +34,7 @@ class SpringBootDatabaseSmokeTest {
     static final MongoDBContainer MONGODB = new MongoDBContainer("mongo:7.0");
 
     @Test
-    void springBootConfiguredPostgresDataSourceWorksWithXisSql() {
+    void springBootConfiguredPostgresDataSourceWorksWithMeakSql() {
         try (ConfigurableApplicationContext spring = sqlSpringContext(POSTGRES.getJdbcUrl(),
                 POSTGRES.getUsername(), POSTGRES.getPassword())) {
             DataSource dataSource = spring.getBean(DataSource.class);
@@ -44,7 +44,7 @@ class SpringBootDatabaseSmokeTest {
     }
 
     @Test
-    void springBootConfiguredMariaDbDataSourceWorksWithXisSql() {
+    void springBootConfiguredMariaDbDataSourceWorksWithMeakSql() {
         try (ConfigurableApplicationContext spring = sqlSpringContext(MARIADB.getJdbcUrl(),
                 MARIADB.getUsername(), MARIADB.getPassword())) {
             DataSource dataSource = spring.getBean(DataSource.class);
@@ -54,16 +54,16 @@ class SpringBootDatabaseSmokeTest {
     }
 
     @Test
-    void springBootConfiguredMongoClientWorksWithXisMongo() {
+    void springBootConfiguredMongoClientWorksWithMeakMongo() {
         try (ConfigurableApplicationContext spring = new SpringApplicationBuilder(MongoSpringApplication.class)
                 .web(WebApplicationType.NONE)
                 .properties(
                         "spring.data.mongodb.uri=" + MONGODB.getReplicaSetUrl(),
-                        "spring.data.mongodb.database=xis_spring_smoke",
-                        "spring.datasource.url=jdbc:h2:mem:xis-spring-mongo-smoke")
+                        "spring.data.mongodb.database=meak_spring_smoke",
+                        "spring.datasource.url=jdbc:h2:mem:meak-spring-mongo-smoke")
                 .run()) {
             MongoClient client = spring.getBean(MongoClient.class);
-            MongoDatabase database = client.getDatabase("xis_spring_smoke");
+            MongoDatabase database = client.getDatabase("meak_spring_smoke");
             database.getCollection("smoke").drop();
             MongoSmokeRepository repository = mongoRepository(database);
 

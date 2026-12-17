@@ -4,6 +4,7 @@ package dev.meak.context;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import dev.meak.RefreshEventPublisher;
 import dev.meak.UserContextCreatedEvent;
 import dev.meak.UserContextImpl;
 import dev.meak.auth.LocalCredentialService;
@@ -183,7 +184,7 @@ public class IntegrationTestContext {
                                        Collection<Class<? extends Annotation>> beanInitAnnotations,
                                        Collection<Class<? extends Annotation>> dependencyFieldAnnotations) {
         var builder = AppContextBuilder.createInstance()
-                .withXIS()
+                .withMeak()
                 .withSingleton(new UserContextFaker());
         componentAnnotations.forEach(builder::withComponentAnnotation);
         beanMethodAnnotations.forEach(builder::withBeanMethodAnnotation);
@@ -194,6 +195,10 @@ public class IntegrationTestContext {
         }
         if (!containsLocalCredentialService(singletons)) {
             builder.withSingletonClass(TestLocalCredentialService.class);
+        }
+        if (singletons.stream().noneMatch(singleton -> RefreshEventPublisher.class.isAssignableFrom(
+                singleton instanceof Class<?> type ? type : singleton.getClass()))) {
+            builder.withSingletonClass(TestRefreshEventPublisher.class);
         }
         for (var s : singletons) {
             if (s instanceof Class<?> clazz) {
@@ -291,7 +296,7 @@ public class IntegrationTestContext {
         }
 
         /**
-         * Adds an annotation that marks scanned classes as XIS context components.
+         * Adds an annotation that marks scanned classes as MEAK context components.
          */
         public Builder withComponentAnnotation(Class<? extends Annotation> annotation) {
             componentAnnotations.add(annotation);

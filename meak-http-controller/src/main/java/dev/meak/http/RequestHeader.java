@@ -10,7 +10,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 /**
  * Injects an HTTP request header value into a plain HTTP controller method parameter.
  *
- * <p>The value is converted to the parameter type with XIS simple type conversion.</p>
+ * <p>The value is converted to the parameter type with MEAK simple type conversion.</p>
  */
 @Retention(RUNTIME)
 @Target({PARAMETER, METHOD})

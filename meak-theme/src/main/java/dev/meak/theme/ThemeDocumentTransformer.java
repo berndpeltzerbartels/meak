@@ -153,8 +153,10 @@ public class ThemeDocumentTransformer implements HtmlDocumentTransformer {
         var logo = new Element("div");
         logo.setAttribute("class", "logo");
         var img = new Element("img");
-        img.setAttribute("src", source.getAttributes().getOrDefault("logo", "/default-theme-logo.svg"));
-        img.setAttribute("alt", source.getAttributes().getOrDefault("logo-alt", "Logo"));
+        var logoUrl = source.getAttributes().getOrDefault("logo", "/default-theme-logo.svg");
+        img.setAttribute("src", logoUrl);
+        var defaultAlt = "/default-theme-logo.svg".equals(logoUrl) ? "MEAK" : "Logo";
+        img.setAttribute("alt", source.getAttributes().getOrDefault("logo-alt", defaultAlt));
         logo.appendChild(img);
         return logo;
     }

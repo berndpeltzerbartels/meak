@@ -9,7 +9,7 @@ import java.lang.annotation.Target;
  * Meta-annotation for annotations that create context proxies.
  *
  * <p>Put {@code @Proxy} on another annotation, then put that annotation on an interface. During context initialization,
- * XIS asks the configured {@link ProxyFactory} to create the singleton proxy instance. This is how repository
+ * MEAK asks the configured {@link ProxyFactory} to create the singleton proxy instance. This is how repository
  * annotations such as SQL and MongoDB repositories integrate with dependency injection.</p>
  *
  * <p>Use either {@link #factory()} for a factory class or {@link #factoryName()} for a named factory component.</p>

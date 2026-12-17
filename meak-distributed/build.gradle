@@ -32,7 +32,7 @@ var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var slf4jVersion = rootProject.ext.libraryVersions.slf4j
 
 dependencies {
-    // Core XIS dependencies
+    // Core MEAK dependencies
     implementation project(':meak-adapter-spi')
     api project(':meak-controller-api')
     implementation project(':meak-http-controller')
@@ -90,7 +90,7 @@ publishing {
 
                 scm {
                     connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
-                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/xis.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak.git'
                     url = 'https://github.com/berndpeltzerbartels/meak'
                 }
             }

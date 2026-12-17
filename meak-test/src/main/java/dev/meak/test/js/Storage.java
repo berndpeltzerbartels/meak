@@ -27,7 +27,7 @@ class Storage {
     }
 
     /**
-     * Get the parsed value from localStorage, handling XIS JSON wrapper format.
+     * Get the parsed value from localStorage, handling MEAK JSON wrapper format.
      * LocalStorage values are stored as JSON objects like {"value": actualValue}.
      * This method extracts the actual value from the wrapper.
      *
@@ -74,7 +74,7 @@ class Storage {
 
     /**
      * Get all localStorage items as a Map with parsed values.
-     * This deserializes the JSON wrapper format used by XIS.
+     * This deserializes the JSON wrapper format used by MEAK.
      *
      * @return Map of key->parsedValue pairs
      */

@@ -54,9 +54,9 @@ gradlePlugin {
     website = 'https://meak.dev/docs/gradleplugin.html'
     vcsUrl = 'https://github.com/berndpeltzerbartels/meak.git'
     plugins {
-        xisPlugin {
+        meakPlugin {
             id = 'dev.meak.plugin'
-            implementationClass = 'dev.meak.plugin.XISPlugin'
+            implementationClass = 'dev.meak.plugin.MeakPlugin'
             displayName = 'MEAK Framework Plugin'
             description = 'Configures MEAK application builds by aligning framework versions, adding annotation processing, and packaging HTML templates alongside Java sources.'
             tags = ['meak', 'web', 'framework', 'declarative']
@@ -138,7 +138,7 @@ task writeVersionToFile {
     }
 }
 
-task writeXisModulesToFile {
+task writeMeakModulesToFile {
     def moduleFile = file("$mainResourcesDir/meak-modules.txt")
     outputs.file(moduleFile)
     outputs.upToDateWhen { false }
@@ -155,9 +155,9 @@ task writeXisModulesToFile {
 
         moduleFile.parentFile.mkdirs()
         moduleFile.text = modules.join(System.lineSeparator()) + System.lineSeparator()
-        println "XIS module list written to: " + moduleFile
+        println "MEAK module list written to: " + moduleFile
     }
 }
 
 classes.dependsOn writeVersionToFile
-classes.dependsOn writeXisModulesToFile
+classes.dependsOn writeMeakModulesToFile

@@ -1,7 +1,7 @@
-# XIS Validation
+# MEAK Validation
 
 This module contains the validation annotations, validator extension points, message resolution, and default validation
-messages used by XIS when request, form, action, and model values are deserialized.
+messages used by MEAK when request, form, action, and model values are deserialized.
 
 `meak-validation` is not a primary runtime module, but it is part of the public programming model. Applications usually
 receive it transitively through the selected runtime:
@@ -33,7 +33,7 @@ dependencies {
 Both runtime modules expose `meak-validation` transitively, so application classes can use validation annotations such as
 `@EMail`, `@MinLength`, `@RegExpr`, and `@LabelKey` without declaring `meak-validation` separately.
 
-Add `meak-validation` directly only when you intentionally build a library that should compile against the XIS validation
+Add `meak-validation` directly only when you intentionally build a library that should compile against the MEAK validation
 annotations without selecting a runtime.
 
 ## Built-In Validation Annotations
@@ -106,7 +106,7 @@ Application files can override or extend the default messages:
 - `messages_de.properties`
 - `messages_<language>.properties`
 
-XIS also ships default messages:
+MEAK also ships default messages:
 
 - `default-messages.properties`
 - `default-messages_en.properties`
@@ -123,7 +123,7 @@ For a request locale such as Polish, messages are resolved in this order:
 4. `default-messages.properties`
 
 The first matching key wins. Application `messages*.properties` files are the normal extension point; the
-`default-messages*.properties` files are framework fallbacks. The resolved bundle is also exposed to XIS templates as
+`default-messages*.properties` files are framework fallbacks. The resolved bundle is also exposed to MEAK templates as
 `messages`, for example `${messages.title}` or `${messages['customer.form.title']}`.
 
 `@LabelKey` can point to a label entry that is substituted into validation messages via the `${label}` placeholder. This
@@ -156,7 +156,7 @@ order.vat=VAT
 order.springDiscount=current spring discount
 ```
 
-If no `@LabelKey` is present, XIS uses the Java field, parameter, or record component name as the label key.
+If no `@LabelKey` is present, MEAK uses the Java field, parameter, or record component name as the label key.
 
 ## Minimal Example
 
@@ -191,5 +191,5 @@ public class RegisterPage {
 }
 ```
 
-During deserialization, XIS validates annotated fields, parameters, and record components before the controller method
+During deserialization, MEAK validates annotated fields, parameters, and record components before the controller method
 continues with the bound value.

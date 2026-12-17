@@ -13,14 +13,14 @@ import java.util.Set;
  *
  * <p>{@code userId} is the required stable local user id. The profile fields follow
  * common OpenID Connect claims such as {@code email}, {@code name}, and
- * {@code preferred_username}. After an external login, XIS maps those claims from
+ * {@code preferred_username}. After an external login, MEAK maps those claims from
  * the provider's {@code id_token} into {@code UserAccountImpl} before it creates local
- * XIS tokens, so applications can persist or enrich provider profile data in their
+ * MEAK tokens, so applications can persist or enrich provider profile data in their
  * {@link UserAccountService}.</p>
  *
  * <p>The profile fields are optional for SQL mapping, so applications can persist
  * only the columns they need. {@code roles} is mapped as an optional JSON column
- * when XIS SQL is used; applications may also load roles separately in their
+ * when MEAK SQL is used; applications may also load roles separately in their
  * {@link UserAccountService}.</p>
  */
 @Data

@@ -93,7 +93,7 @@ public class GenerateNativeReflectionConfigTask extends DefaultTask {
                 }
             }
         } catch (java.util.zip.ZipException ex) {
-            throw new GradleException("Cannot read XIS native class catalog from " + jar, ex);
+            throw new GradleException("Cannot read MEAK native class catalog from " + jar, ex);
         }
     }
 

@@ -1,6 +1,6 @@
 # AGENTS
 
-This module is the XIS dependency-injection, component, AOP, scheduling, and property runtime.
+This module is the MEAK dependency-injection, component, AOP, scheduling, and property runtime.
 
 End-user relevance:
 - Users may see annotations such as `@Component`, `@Service`, `@Bean`, `@Value`, and `@Scheduled` through public modules,

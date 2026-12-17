@@ -1,13 +1,13 @@
-# XIS Server Core
+# MEAK Server Core
 
-This module contains the shared server-side runtime logic used by XIS.
+This module contains the shared server-side runtime logic used by MEAK.
 
 Most application developers do not use this module directly. It sits behind `meak-boot` and `meak-spring` and provides
 the core orchestration for controllers, rendering, actions, and refresh events.
 
 ## Refresh Events
 
-XIS refresh events are intentionally small and transport-oriented.
+MEAK refresh events are intentionally small and transport-oriented.
 
 They are used to tell connected browsers that something changed and that affected UI parts should reload.
 
@@ -17,9 +17,9 @@ Typical flow:
 
 1. Server publishes an event key such as `score-updated`.
 2. Browser receives the key.
-3. XIS reloads the page or frontlet data through the normal request flow.
+3. MEAK reloads the page or frontlet data through the normal request flow.
 
-This keeps server push simple and avoids building a second application protocol next to the regular XIS rendering flow.
+This keeps server push simple and avoids building a second application protocol next to the regular MEAK rendering flow.
 
 ## Target Types
 
@@ -38,9 +38,9 @@ They identify browser/client instances and work without authentication.
 
 ### User IDs
 
-User IDs are only available when XIS authentication is active.
+User IDs are only available when MEAK authentication is active.
 
-If user-targeted refresh is used without the authentication module, XIS raises an exception that points to
+If user-targeted refresh is used without the authentication module, MEAK raises an exception that points to
 `meak-authentication`.
 
 ## Transport Direction

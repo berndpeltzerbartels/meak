@@ -1,6 +1,6 @@
 # AGENTS
 
-This module is the main public Java API for XIS applications.
+This module is the main public Java API for MEAK applications.
 
 End-user relevance:
 - Users write pages, frontlets, modals, actions, forms, routers, uploads, and security declarations with these types.

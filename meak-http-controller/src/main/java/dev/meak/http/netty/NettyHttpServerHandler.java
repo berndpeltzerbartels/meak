@@ -159,7 +159,7 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
     private void ensureDateAndServerHeaders(FullHttpResponse res) {
         // Keep minimal, avoid allocating lots of objects per request.
         if (!res.headers().contains(SERVER)) {
-            res.headers().set(SERVER, "xis-netty");
+            res.headers().set(SERVER, "meak-netty");
         }
     }
 

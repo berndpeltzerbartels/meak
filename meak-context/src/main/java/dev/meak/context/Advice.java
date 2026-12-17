@@ -1,7 +1,7 @@
 package dev.meak.context;
 
 /**
- * Intercepts a method invocation on a XIS interface proxy.
+ * Intercepts a method invocation on a MEAK interface proxy.
  */
 @FunctionalInterface
 public interface Advice {

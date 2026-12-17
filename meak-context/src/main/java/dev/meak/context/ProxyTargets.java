@@ -1,7 +1,7 @@
 package dev.meak.context;
 
 /**
- * Utility methods for framework code that has to inspect the real object behind a XIS proxy.
+ * Utility methods for framework code that has to inspect the real object behind a MEAK proxy.
  */
 public final class ProxyTargets {
 
@@ -9,8 +9,8 @@ public final class ProxyTargets {
     }
 
     public static Object unwrap(Object value) {
-        if (value instanceof XisProxy proxy) {
-            return proxy.xisTarget();
+        if (value instanceof MeakProxy proxy) {
+            return proxy.meakTarget();
         }
         return value;
     }

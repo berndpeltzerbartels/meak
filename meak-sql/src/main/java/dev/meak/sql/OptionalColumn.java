@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
  * <p>
  * A property annotated with {@code @OptionalColumn} is still mapped when the
  * matching column exists. If the column is missing from a result set or table
- * metadata, XIS leaves the property unchanged while mapping rows and omits it
+ * metadata, MEAK leaves the property unchanged while mapping rows and omits it
  * from generated {@link Insert}, {@link Update}, and {@link Save} statements.
  * <p>
  * This is mainly intended for reusable or generic entities whose consumers may

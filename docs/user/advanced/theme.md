@@ -1,8 +1,8 @@
-# XIS Theme
+# MEAK Theme
 
 [Documentation map](../../../README.md) | [Advanced topics](README.md)
 
-`meak-theme` is the optional default design layer for XIS applications. It is meant for developers who want a presentable
+`meak-theme` is the optional default design layer for MEAK applications. It is meant for developers who want a presentable
 application quickly without designing navigation, forms, grid layout, labels, and validation messages by hand.
 
 The preferred path is:
@@ -17,7 +17,7 @@ Write normal HTML only when the generated standard structure is not enough.
 
 Add `meak-theme` next to your runtime dependency.
 
-`build.gradle` for XIS Boot:
+`build.gradle` for MEAK Boot:
 
 ```groovy
 plugins {
@@ -56,13 +56,13 @@ dependencies {
 }
 ```
 
-You do not have to add `<link rel="stylesheet">` tags. XIS automatically adds CSS files from classpath `public`
-resources to the root page. XIS itself provides replaceable `public/default-main.css` with basic runtime styles such as
+You do not have to add `<link rel="stylesheet">` tags. MEAK automatically adds CSS files from classpath `public`
+resources to the root page. MEAK itself provides replaceable `public/default-main.css` with basic runtime styles such as
 modal layout, toast messages, and built-in login form layout.
 
 When you add `meak-theme`, the theme module contributes these additional public CSS resources:
 
-- `public/default-theme.css`: simple variables for colors, spacing, font sizes, and control sizes
+- `public/default-theme.css`: variables for colors, spacing, typography, and control sizes. Override `--font-family` in `public/theme.css` to change the system font stack used by text and form controls.
 - `public/meak.css`: layout, navigation, forms, tables, messages, and component styling
 
 Applications that use `meak-theme` can additionally create `src/main/resources/public/theme.css` for small local
@@ -177,7 +177,7 @@ Generated:
 </main>
 ```
 
-The controller stays ordinary XIS code:
+The controller stays ordinary MEAK code:
 
 ```java
 
@@ -465,7 +465,7 @@ so validation errors point to the `xt:*` line written by the user.
 Form field bindings are checked against the `@FormData` object. Theme field tags must have `title`, and the `options`
 value of `xt:select` and `xt:radio` is checked as model data usage.
 
-Theme tags and normal XIS markup can be mixed when that makes a page clearer:
+Theme tags and normal MEAK markup can be mixed when that makes a page clearer:
 
 ```html
 
@@ -524,7 +524,7 @@ Use it from `xt:navigation`:
 </xt:navigation>
 ```
 
-If no custom logo is provided, use `/default-theme-logo.svg`.
+The default navigation logo is the MEAK wordmark at `/default-theme-logo.svg`. The default page shell uses the MEAK symbol at `/default-theme-icon.svg` as its favicon.
 
 ## Manual HTML And Classes
 
@@ -617,5 +617,5 @@ The theme also includes simple panel and message classes:
 <div class="tipp">Use the search field to narrow the list.</div>
 ```
 
-XIS validation global messages render with the `error` class on their generated list and list items, so the theme or
+MEAK validation global messages render with the `error` class on their generated list and list items, so the theme or
 your `theme.css` can style them.

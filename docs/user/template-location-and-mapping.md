@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-Every page, frontlet, and include has Java code and an HTML template. XIS looks for the template by convention first, and
+Every page, frontlet, and include has Java code and an HTML template. MEAK looks for the template by convention first, and
 you only need an annotation when you want to override that convention.
 
 ## Default Location
@@ -16,14 +16,14 @@ src/main/java/
     ProductPage.html
 ```
 
-For a controller class named `ProductPage`, XIS looks for `ProductPage.html` in the same package. This works for files
-kept under `src/main/java` because the XIS Gradle plugin copies HTML templates into the application resources during the
+For a controller class named `ProductPage`, MEAK looks for `ProductPage.html` in the same package. This works for files
+kept under `src/main/java` because the MEAK Gradle plugin copies HTML templates into the application resources during the
 build.
 
-This side-by-side layout is the recommended XIS style. Most changes touch the controller and template together, and the
+This side-by-side layout is the recommended MEAK style. Most changes touch the controller and template together, and the
 project tree immediately shows which Java class owns which HTML file.
 
-During development, XIS resolves side-by-side templates from `src/main/java` before it falls back to copied build
+During development, MEAK resolves side-by-side templates from `src/main/java` before it falls back to copied build
 resources. When an HTML template is changed on disk, the next browser request reparses it if the file timestamp changed.
 That means normal template edits usually only need a browser reload, not a Java restart or a Gradle resource-copy step.
 
@@ -43,33 +43,33 @@ the active development file.
 
 ## Generate Missing Templates And Tests
 
-The [XIS Gradle plugin and tools](gradle-plugin.md) can generate missing template files for page and frontlet controllers:
+The [MEAK Gradle plugin and tools](gradle-plugin.md) can generate missing template files for page and frontlet controllers:
 
 ```bash
-./gradlew xisTemplates
+./gradlew meakTemplates
 ```
 
 The generated files are only a starting point. They are written to the package of the Java controller, so the project
 tree shows which template belongs to which controller.
 
 It is usually better to write the controller skeleton before running the generator. If the controller already contains
-its `@ModelData`, `@FormData`, and `@Action` methods, `xisTemplates` can create a more useful template: model data is
+its `@ModelData`, `@FormData`, and `@Action` methods, `meakTemplates` can create a more useful template: model data is
 rendered with expressions or `m:foreach`, form data becomes a bound form with validation message placeholders, and
 actions become buttons. In other words, the generated template is not just based on the controller class name; it tries
 to mirror the controller methods that define the page contract.
 
 For example, a controller with a `@FormData("customer")` method and a matching save action will produce a form using
 `m:binding="customer"`, field bindings, error bindings, and a submit button. You still edit the generated HTML, but
-you start with the important XIS wiring already in place.
+you start with the important MEAK wiring already in place.
 
 The same plugin can generate missing integration-test skeletons for page controllers:
 
 ```bash
-./gradlew xisTests
+./gradlew meakTests
 ```
 
 The generated tests are written under `src/test/java` in the same package as the page controller. They use
-`@MeakBootTest`, register the page controller in the XIS test context, and open the page by URL. The XIS
+`@MeakBootTest`, register the page controller in the MEAK test context, and open the page by URL. The MEAK
 Gradle plugin adds the required test starter automatically; do not add `meak-test` or `meak-boot-starter-test` again in a
 normal plugin-based build. Existing files are never overwritten, so both tasks are safe to run repeatedly while you add
 controllers.
@@ -77,7 +77,7 @@ controllers.
 You can run both tasks together after creating a page class:
 
 ```bash
-./gradlew xisTemplates xisTests
+./gradlew meakTemplates meakTests
 ```
 
 That gives you the two files a new page usually needs next: the HTML template and a first executable test. For best

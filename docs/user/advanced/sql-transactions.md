@@ -3,13 +3,13 @@
 [Documentation map](../../../README.md) | [Advanced topics](README.md)
 
 Most application code should use `@Transactional` on a service interface method. That keeps the transaction boundary
-close to the business operation and lets XIS Boot open, commit, and roll back the transaction through interface advice.
+close to the business operation and lets MEAK Boot open, commit, and roll back the transaction through interface advice.
 
 Explicit transactions are available for special cases: infrastructure code, code that does not naturally sit behind an
 interface, or code that must end a transaction before request processing ends.
 
 In ordinary application code, prefer `@Transactional`. It is the better default because the transaction boundary is
-declared on the business method and XIS opens, commits, or rolls back the transaction automatically through interface
+declared on the business method and MEAK opens, commits, or rolls back the transaction automatically through interface
 advice. Manual `SqlTransaction` use should be the exception, not the normal style.
 
 ```java
@@ -47,7 +47,7 @@ During an HTTP request, an open explicit transaction is completed automatically 
 - a failing repository call marks the transaction for rollback even if the exception is caught later
 
 Call `transaction.commit()` or `transaction.rollback()` only when the transaction must end before the request ends, or
-when using XIS SQL outside an HTTP request.
+when using MEAK SQL outside an HTTP request.
 
 ```java
 transaction.begin();

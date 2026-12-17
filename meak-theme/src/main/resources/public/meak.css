@@ -1,5 +1,5 @@
 /* =========================================
-   XIS Base UI – clean optimized
+   MEAK Base UI
    - Crisp typography
    - Navigation with dropdowns
    - Grid system
@@ -10,7 +10,7 @@
 
 html,body{
   margin:0;
-  font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial,sans-serif;
+  font-family: var(--font-family, system-ui, sans-serif);
   font-size: var(--base-font);
   line-height: var(--line-height);
   color: var(--text);
@@ -19,6 +19,7 @@ html,body{
 }
 
 body{ padding-inline: 15px; }
+button,input,select,textarea{ font-family: inherit; }
 
 h1, h2{
   font-size: 2.2rem;
@@ -78,6 +79,7 @@ a:hover {
 }
 .nav .logo{ display:flex; align-items:center; gap:8px; }
 .nav .logo img{ height:32px; width:auto; }
+.nav .logo img[src="/default-theme-logo.svg"]{ height:clamp(20px, 4vw, 26px); }
 
 .nav ul{
   display:flex; gap:8px; list-style:none; margin:0; padding:0; align-items:center;
@@ -646,6 +648,7 @@ input[type="submit"]:disabled {
 ========================================= */
 @media (max-width:640px){
   :root{ --base-font: 17px; }
+  .nav{ flex-wrap:wrap; gap:4px 12px; padding-inline:12px; }
   h1{ font-size: 2rem; }
   .contenttable {
     display: none

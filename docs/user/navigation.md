@@ -2,10 +2,10 @@
 
 [Documentation map](../../README.md)
 
-Navigation is core XIS behavior. Pages, frontlets, links, forms, and actions all participate in the same navigation
+Navigation is core MEAK behavior. Pages, frontlets, links, forms, and actions all participate in the same navigation
 model.
 
-XIS supports deep links like a server-rendered application and smooth client-side transitions like an SPA. A user can
+MEAK supports deep links like a server-rendered application and smooth client-side transitions like an SPA. A user can
 open `/products/42.html` directly in the browser, but links, buttons, and actions inside the application do not need to
 reload the whole page.
 
@@ -18,13 +18,13 @@ Template features often exist in two syntaxes:
 
 ## Page Links
 
-Use `m:page` for direct navigation between XIS pages. This does not call a server-side action method.
+Use `m:page` for direct navigation between MEAK pages. This does not call a server-side action method.
 
 ```html
 <a m:page="/products.html">Products</a>
 ```
 
-This is the recommended syntax for internal page navigation. XIS updates browser history and loads the destination
+This is the recommended syntax for internal page navigation. MEAK updates browser history and loads the destination
 through its own client-side navigation flow.
 
 A normal HTML link still works:
@@ -33,8 +33,8 @@ A normal HTML link still works:
 <a href="/products.html">Products</a>
 ```
 
-Use normal `href` links when you intentionally want ordinary browser behavior or when linking outside the XIS
-application. Use `m:page` for XIS page-to-page navigation.
+Use normal `href` links when you intentionally want ordinary browser behavior or when linking outside the MEAK
+application. Use `m:page` for MEAK page-to-page navigation.
 
 Element syntax is also possible and normalizes to the same page-link behavior:
 
@@ -159,7 +159,7 @@ The action method can then return `void`, a page class, `PageResponse`, a frontl
 `ModalResponse`.
 
 Form actions follow the same navigation rules as action links and action buttons. Validation is the important
-difference: XIS validates the submitted `@FormData` object before the action method runs. If validation fails, the action
+difference: MEAK validates the submitted `@FormData` object before the action method runs. If validation fails, the action
 method is not called, the user stays in the current page or frontlet, and the submitted values plus validation messages
 remain available in the form.
 
@@ -192,7 +192,7 @@ FrontletResponse save(@FormData("product") ProductForm product) {
 ```
 
 A form inside a modal usually returns `ModalResponse.close()` or `ModalResponse.close().reloadParent()`. If validation
-fails, the modal stays open and displays validation messages like any other XIS form.
+fails, the modal stays open and displays validation messages like any other MEAK form.
 
 ## Return a Page Class
 
@@ -234,7 +234,7 @@ PageResponse search(@FormData("search") SearchForm search) {
 }
 ```
 
-`PageResponse` is the explicit, type-oriented way to navigate to a known XIS page.
+`PageResponse` is the explicit, type-oriented way to navigate to a known MEAK page.
 
 `PageResponse` can also be returned by a frontlet action. The result is still page navigation:
 
@@ -252,7 +252,7 @@ class CartFrontlet {
 
 ## Return a Page URL
 
-For page actions, returning a string that resolves to a known XIS page URL can navigate to that page.
+For page actions, returning a string that resolves to a known MEAK page URL can navigate to that page.
 
 ```java
 @Action
@@ -295,12 +295,12 @@ PageResponse chooseTenant(@ActionParameter("tenantId") String tenantId) {
 }
 ```
 
-The store values are applied before XIS renders the target page or frontlet. That means the target controller can read
+The store values are applied before MEAK renders the target page or frontlet. That means the target controller can read
 them immediately with `@LocalStorage`, `@SessionStorage`, or `@ClientState`, and template expressions inside storage
 bindings see the same values.
 
 For `PageUrlResponse`, the same rule applies before the browser navigates to the concrete URL. This is useful for form
-actions that create or update a browser-local key and then leave the current XIS page.
+actions that create or update a browser-local key and then leave the current MEAK page.
 
 ## Frontlet Navigation
 
@@ -374,7 +374,7 @@ class EmployeeListFrontlet {
 }
 ```
 
-When the current browser URL matches the frontlet URL, XIS can mount that frontlet into the annotated container without a
+When the current browser URL matches the frontlet URL, MEAK can mount that frontlet into the annotated container without a
 `default-frontlet` attribute:
 
 ```html
@@ -400,7 +400,7 @@ Class<?> showCreateForm() {
 }
 ```
 
-This updates the current target container. If the frontlet declares `containerId`, XIS can use that metadata to select
+This updates the current target container. If the frontlet declares `containerId`, MEAK can use that metadata to select
 the container.
 
 A page action can also replace a frontlet. In that case, give the triggering element a target container:
@@ -561,8 +561,8 @@ class ProductPage {
 
 | Need | Use |
 | --- | --- |
-| Link to another XIS page in HTML | `m:page` or `<m:a page="...">` |
-| Link to another XIS page from a button | `<button m:page="...">` |
+| Link to another MEAK page in HTML | `m:page` or `<m:a page="...">` |
+| Link to another MEAK page from a button | `<button m:page="...">` |
 | Decide the target view on the server before a page is selected | Optional [router](routers.md) with `@Router` and `@Route` |
 | Trigger server logic from a link | `<a m:action="...">` or `<m:action action="...">` |
 | Trigger server logic from a button | `<button m:action="...">` |
@@ -583,7 +583,7 @@ class ProductPage {
 A `void` action does not mean "nothing changes". It means: stay on the current page or frontlet and refresh the current
 model data.
 
-For page actions, XIS keeps the current URL. Path variables and query parameters from that URL are still available:
+For page actions, MEAK keeps the current URL. Path variables and query parameters from that URL are still available:
 
 ```java
 @Page("/products/{category}.html")
@@ -603,7 +603,7 @@ class ProductPage {
 }
 ```
 
-For frontlet actions, XIS keeps the current page URL and the current frontlet parameters:
+For frontlet actions, MEAK keeps the current page URL and the current frontlet parameters:
 
 ```java
 @Frontlet

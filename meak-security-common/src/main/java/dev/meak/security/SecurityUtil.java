@@ -89,7 +89,7 @@ public class SecurityUtil {
     }
 
     private static void throwExceptionForUnsatisfiedRequirement(boolean authenticated, Set<String> presentRoles, String target, RoleRequirement roleRequirement) {
-        log.warn("xis-security-denied: target={} authenticated={} presentRoles={} required={}",
+        log.warn("meak-security-denied: target={} authenticated={} presentRoles={} required={}",
                 target, authenticated, presentRoles, roleRequirement);
         if (!authenticated && roleRequirement.hasAuthenticationRequirement()) {
             throw new AuthenticationException("User is not authenticated for " + target + ". Required: " + roleRequirement);

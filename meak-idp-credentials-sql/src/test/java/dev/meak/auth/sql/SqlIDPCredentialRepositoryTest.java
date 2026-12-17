@@ -16,7 +16,7 @@ class SqlIDPCredentialRepositoryTest {
         dataSource.setURL("jdbc:h2:mem:idp-credentials-test;DB_CLOSE_DELAY=-1");
 
         AppContext context = AppContext.builder()
-                .withXIS()
+                .withMeak()
                 .withPackage("dev.meak.sql")
                 .withPackage("dev.meak.auth.sql")
                 .withSingletonClass(Password4jIDPCredentialService.class)

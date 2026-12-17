@@ -1,15 +1,15 @@
 # Security Review Notes for Agents
 
-This file is a checklist for reviewing XIS. It is not a vulnerability report by itself.
+This file is a checklist for reviewing MEAK. It is not a vulnerability report by itself.
 
 ## Scope
 
-Review dependency CVEs and XIS-owned risks separately:
+Review dependency CVEs and MEAK-owned risks separately:
 
 - Dependency risk: Gradle dependencies, transitive versions, vulnerable runtime stacks.
-- XIS-owned risk: security mistakes introduced by framework code or examples.
+- MEAK-owned risk: security mistakes introduced by framework code or examples.
 
-## XIS-Owned Areas to Inspect
+## MEAK-Owned Areas to Inspect
 
 - Authentication callbacks, state parameters, login-code lifetime and single-use behavior.
 - Local token creation and verification: algorithm checks, signature verification, issuer, expiry, not-before, key id,

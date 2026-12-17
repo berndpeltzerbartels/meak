@@ -11,9 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Runtime component registry for a XIS application.
+ * Runtime component registry for a MEAK application.
  *
- * <p>Most applications let XIS Boot create the context. Tests and embedded tools
+ * <p>Most applications let MEAK Boot create the context. Tests and embedded tools
  * can use {@link #builder()} or {@link #getInstance(Class)} directly to scan
  * packages, register singletons, and retrieve components.</p>
  */

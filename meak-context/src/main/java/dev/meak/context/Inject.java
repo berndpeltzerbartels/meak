@@ -3,7 +3,7 @@ package dev.meak.context;
 import java.lang.annotation.*;
 
 /**
- * Marks a field for dependency injection. This is the XIS equivalent of Spring's {@code @Autowired}
+ * Marks a field for dependency injection. This is the MEAK equivalent of Spring's {@code @Autowired}
  * or Java EE's {@code @Inject}.
  *
  * <p><strong>Note:</strong> Constructor injection is generally preferred over field injection for

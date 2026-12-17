@@ -1,6 +1,6 @@
 # AGENTS
 
-This module contains framework-level integration tests for XIS behavior.
+This module contains framework-level integration tests for MEAK behavior.
 
 Testing focus:
 - Prefer end-to-end behavior over implementation details.
@@ -8,10 +8,10 @@ Testing focus:
 - When finishing the terminology refactor to `Frontlet`, remember that runtime references may still live in HTML templates, `m:frontlet`, `default-frontlet`, and test setup values even when Java code already compiles.
 
 Framework override rules:
-- Tests should assume that XIS infrastructure is already present through the normal `IntegrationTestContext` bootstrap.
-- Do not require test authors to manually register framework internals just to make XIS work.
+- Tests should assume that MEAK infrastructure is already present through the normal `IntegrationTestContext` bootstrap.
+- Do not require test authors to manually register framework internals just to make MEAK work.
 - If a framework default must be replaced in a test, prefer registering the replacement class so container-driven `@DefaultComponent` replacement still applies.
-- Avoid `withSingleton(new SomeFrameworkOverride())` for XIS internals when the intention is to replace a framework default.
+- Avoid `withSingleton(new SomeFrameworkOverride())` for MEAK internals when the intention is to replace a framework default.
 
 Relevant areas:
 - `src/test/java/test/page/refresh`: refresh-event and multi-client behavior.

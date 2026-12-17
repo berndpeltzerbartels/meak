@@ -17,8 +17,7 @@ public class JavascriptFunctionContext implements JavascriptFunction {
 
     @Override
     public Object execute(Object... args) {
-        return PolyglotPromises.await(value.execute(args));
-
+        return PolyglotPromises.execute(() -> value.execute(args));
     }
 
 }
