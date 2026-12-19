@@ -74,4 +74,37 @@ class PageControllerSamePageRefreshTest {
         assertThat(result.toString())
                 .isEqualTo("load:/theme.html,refresh,event:buffer_commited,history:/theme.html,event:page_loaded");
     }
+
+    @Test
+    void initialPageIsBoundInBufferUntilModelsHaveLoaded() throws ScriptException {
+        var script = Javascript.getScript(EVENT_REGISTRY, FUNCTIONS, CLASSES) + """
+                var calls = [];
+                var app = {
+                    renderQueue: Promise.resolve(),
+                    frontletContainers: { deactivateAll() {} },
+                    eventPublisher: { publish() {} }
+                };
+                var controller = new PageController({
+                    loadPageData() { return Promise.resolve({status: 200, data: new Data({})}); }
+                }, {}, {}, {}, {});
+                controller.htmlTagHandler = {
+                    bodyTagHandler: {
+                        initBuffer() { calls.push('buffer'); return Promise.resolve(); },
+                        commitBuffer() { calls.push('commit'); return Promise.resolve(); }
+                    },
+                    unbindPage() { calls.push('unbind'); },
+                    bindPage() { calls.push('bind'); },
+                    refresh() { return Promise.resolve().then(() => calls.push('models')); }
+                };
+                controller.displayPageForResolvedURL({
+                    page: {}, url: '/customers.html', urlParameters: {}, pathVariablesAsMap() { return {}; }
+                }, true).then(() => calls.join(','));
+                """;
+        var result = PolyglotPromises.await(JSUtil.execute(script, java.util.Map.of(
+                "console", new Console(),
+                "document", Document.of("<html><head><title></title></head><body></body></html>"),
+                "window", new Window(new Location())
+        )));
+        assertThat(result.toString()).isEqualTo("buffer,unbind,bind,models,commit");
+    }
 }

@@ -291,11 +291,13 @@ class PageController {
                 data.setValue(['queryParams'], this.resolvedURL.urlParameters);
                 this.page.data = data;
 
-                this.htmlTagHandler.unbindPage();
-                this.htmlTagHandler.bindPage(this.page);
-
+                // Bind into the fragment before any controls can accept input.
                 return this.initBuffer()
-                    .then(() => this.htmlTagHandler.refresh(data))
+                    .then(() => {
+                        this.htmlTagHandler.unbindPage();
+                        this.htmlTagHandler.bindPage(this.page);
+                        return this.htmlTagHandler.refresh(data);
+                    })
                     .then(() => { if (response.annotatedTitle) this.setTitle(response.annotatedTitle); })
                     .then(() => this.commitBuffer())
                     .then(() => app.eventPublisher.publish(EventType.BUFFER_COMMITTED))
