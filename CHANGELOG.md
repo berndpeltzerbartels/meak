@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Store, read and query BigInteger and BigDecimal values as BSON Decimal128 without intermediate double conversion.
+
 ## 0.2.0
 
 ### Breaking changes
