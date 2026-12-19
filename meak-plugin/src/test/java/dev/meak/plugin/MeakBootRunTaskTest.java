@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MeakBootRunTaskTest {
 
+    private static final String LOCAL_REPO = "-Dmaven.repo.local=" + System.getProperty("maven.repo.local");
     private static final String MEAK_VERSION = System.getProperty("meak.version");
 
     @TempDir
@@ -41,7 +42,7 @@ class MeakBootRunTaskTest {
         var result = GradleRunner.create()
                 .withProjectDir(projectDir.toFile())
                 .withPluginClasspath()
-                .withArguments("help", "--task", "meakRun")
+                .withArguments(LOCAL_REPO, "help", "--task", "meakRun")
                 .build();
 
         assertEquals(SUCCESS, result.task(":help").getOutcome());
@@ -71,7 +72,7 @@ class MeakBootRunTaskTest {
         var result = GradleRunner.create()
                 .withProjectDir(projectDir.toFile())
                 .withPluginClasspath()
-                .withArguments("tasks", "--all")
+                .withArguments(LOCAL_REPO, "tasks", "--all")
                 .build();
 
         assertEquals(SUCCESS, result.task(":tasks").getOutcome());
@@ -101,7 +102,7 @@ class MeakBootRunTaskTest {
         var result = GradleRunner.create()
                 .withProjectDir(projectDir.toFile())
                 .withPluginClasspath()
-                .withArguments("tasks", "--all")
+                .withArguments(LOCAL_REPO, "tasks", "--all")
                 .build();
 
         assertEquals(SUCCESS, result.task(":tasks").getOutcome());

@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MeakGenerateFrameworkComponentsTaskTest {
 
+    private static final String LOCAL_REPO = "-Dmaven.repo.local=" + System.getProperty("maven.repo.local");
     private static final String MEAK_VERSION = System.getProperty("meak.version");
 
     @TempDir
@@ -62,7 +63,7 @@ class MeakGenerateFrameworkComponentsTaskTest {
         var result = GradleRunner.create()
                 .withProjectDir(projectDir.toFile())
                 .withPluginClasspath()
-                .withArguments("generateFrameworkComponents")
+                .withArguments(LOCAL_REPO, "generateFrameworkComponents")
                 .build();
 
         assertEquals(SUCCESS, result.task(":generateFrameworkComponents").getOutcome());
@@ -107,7 +108,7 @@ class MeakGenerateFrameworkComponentsTaskTest {
         var result = GradleRunner.create()
                 .withProjectDir(projectDir.toFile())
                 .withPluginClasspath()
-                .withArguments("generateNativeClassCatalog")
+                .withArguments(LOCAL_REPO, "generateNativeClassCatalog")
                 .build();
 
         assertEquals(SUCCESS, result.task(":generateNativeClassCatalog").getOutcome());

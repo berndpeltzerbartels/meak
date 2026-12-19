@@ -44,6 +44,8 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    systemProperty 'meak.version', project.version.toString()
+    systemProperty 'maven.repo.local', System.getProperty('maven.repo.local')
     dependsOn rootProject.subprojects
             .findAll { it != project }
             .collect { it.tasks.matching { task -> task.name == 'publishToMavenLocal' } }
