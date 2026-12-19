@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- Wait for initial forms and frontlets before exposing controls to clicks or text input.
 - Discover pages and change sets registered through component annotations in native applications.
 - Exclude class files from native resources even when GraalVM matches paths with a trailing slash.
 - Validate Kotlin and Groovy templates and track generated sources in Gradle.
