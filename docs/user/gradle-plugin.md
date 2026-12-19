@@ -11,7 +11,7 @@ Use the plugin when you want the usual MEAK layout:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.1.0"
+    id "dev.meak.plugin" version "0.2.0"
 }
 ```
 
@@ -337,7 +337,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.1.0"
+    testImplementation "dev.meak:meak-boot-starter-test:0.2.0"
 }
 ```
 

@@ -21,7 +21,7 @@ Use Groovy 4 or newer:
 plugins {
     id "java"
     id "groovy"
-    id "dev.meak.plugin" version "0.1.0"
+    id "dev.meak.plugin" version "0.2.0"
 }
 
 repositories {

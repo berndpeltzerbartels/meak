@@ -18,7 +18,7 @@ the database by itself, not even inside a transaction. Database writes happen on
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.1.0"
+    id "dev.meak.plugin" version "0.2.0"
 }
 
 repositories {
@@ -69,7 +69,7 @@ MEAK can create a HikariCP-backed pool when HikariCP is on the application class
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.1.0"
+    id "dev.meak.plugin" version "0.2.0"
 }
 
 repositories {
