@@ -14,6 +14,14 @@ class SimpleDependencyField implements DependencyField {
     private final Field field;
     private final SingletonWrapper parent;
     private Object fieldValue;
+    private int matches;
+
+    void validateInjection() {
+        if (parent.getTarget() != null && matches != 1) {
+            throw new IllegalStateException("Cannot inject " + field + ": expected one bean, found " + matches
+                    + ". Check the registered classes, packages and mocks.");
+        }
+    }
 
     @Getter
     private boolean valueAssigned;
@@ -24,6 +32,7 @@ class SimpleDependencyField implements DependencyField {
     @Override
     public void assignValueIfMatching(Object o) {
         if (field.getType().isAssignableFrom(o.getClass())) {
+            matches++;
             fieldValue = o;
             valueAssigned = true;
             parent.fieldValueAssigned(this);

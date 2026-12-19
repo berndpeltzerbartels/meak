@@ -442,10 +442,11 @@ complete and intentionally detailed.
 - [Examples and tests](docs/user/examples-and-tests.md)
 - [Integration-test browser model](docs/user/advanced/integration-test-browser.md)
 - [Drag and drop integration tests](docs/user/drag-and-drop.md#testing)
-- [`@MeakBootTest`](docs/user/examples-and-tests.md)
+- [`@MeakTest`](docs/user/examples-and-tests.md)
 - [`dev.meak.test.Mock`, `dev.meak.test.Spy`, and `dev.meak.test.Captor`](docs/user/examples-and-tests.md)
 - [Gradle plugin and tools](docs/user/gradle-plugin.md)
 - [`meakTemplates`](docs/user/gradle-plugin.md#meaktemplates)
+- [`meakDomain`](docs/user/gradle-plugin.md#meakdomain)
 - [`meakTests`](docs/user/gradle-plugin.md#meaktests)
 - [`meakValidate`](docs/user/gradle-plugin.md#meakvalidate)
 - [`meakJar`](docs/user/gradle-plugin.md#meakjar)
@@ -569,8 +570,7 @@ shown in the link text.
 
 ### Test Support
 
-- [`@MeakBootTest`](docs/user/examples-and-tests.md)
-- [`dev.meak.test.@InTestContext`](docs/user/examples-and-tests.md)
+- [`@MeakTest`](docs/user/examples-and-tests.md)
 - [`dev.meak.test.@Mock`](docs/user/examples-and-tests.md)
 - [`dev.meak.test.@Spy`](docs/user/examples-and-tests.md)
 - [`dev.meak.test.@Captor`](docs/user/examples-and-tests.md)

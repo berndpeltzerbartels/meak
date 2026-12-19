@@ -20,6 +20,8 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.tools.Diagnostic;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -31,7 +33,7 @@ import java.util.Set;
 /**
  * Validation processor for MEAK applications.
  */
-@SupportedOptions({"meak.projectDir", "meak.allErrors"})
+@SupportedOptions({"meak.projectDir", "meak.allErrors", "meak.kotlinClasses"})
 @AutoService(Processor.class)
 public class MeakValidateProcessor extends AbstractProcessor {
 
@@ -116,6 +118,25 @@ public class MeakValidateProcessor extends AbstractProcessor {
             for (Element element : roundEnv.getElementsAnnotatedWith(annotationType)) {
                 if (element.getKind() == ElementKind.CLASS) {
                     controllerTypes.add((TypeElement) element);
+                }
+            }
+        }
+        // Kotlin classes are already compiled. javac only reports Java roots in this round.
+        var kotlinClasses = processingEnv.getOptions().get("meak.kotlinClasses");
+        if (kotlinClasses != null) {
+            var root = Path.of(kotlinClasses);
+            if (Files.isDirectory(root)) {
+                try (var files = Files.walk(root)) {
+                    files.filter(file -> file.toString().endsWith(".class")).forEach(file -> {
+                        String path = root.relativize(file).toString().replace(java.io.File.separatorChar, '.');
+                        String name = path.substring(0, path.length() - 6).replace('$', '.');
+                        TypeElement type = processingEnv.getElementUtils().getTypeElement(name);
+                        if (type != null && CONTROLLER_ANNOTATIONS.stream().anyMatch(a -> hasAnnotation(type, a))) {
+                            controllerTypes.add(type);
+                        }
+                    });
+                } catch (IOException e) {
+                    processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, "Cannot read Kotlin controllers: " + e);
                 }
             }
         }
@@ -490,11 +511,14 @@ public class MeakValidateProcessor extends AbstractProcessor {
 
     private Path templateFile(Path projectDir, TypeElement controllerType) {
         Optional<String> htmlFile = annotationStringValue(controllerType, HTML_FILE_ANNOTATION, "value");
-        Path sourceRoot = projectDir.resolve("src/main/java");
-        if (htmlFile.isPresent()) {
-            return htmlFilePath(sourceRoot, controllerType, htmlFile.get());
+        Path path = null;
+        for (String root : List.of("java", "resources", "kotlin", "groovy")) {
+            Path sourceRoot = projectDir.resolve("src/main").resolve(root);
+            path = htmlFile.isPresent() ? htmlFilePath(sourceRoot, controllerType, htmlFile.get())
+                    : defaultTemplateFile(sourceRoot, controllerType);
+            if (Files.isRegularFile(path)) return path;
         }
-        return defaultTemplateFile(sourceRoot, controllerType);
+        return path;
     }
 
     private Path htmlFilePath(Path sourceRoot, TypeElement controllerType, String value) {

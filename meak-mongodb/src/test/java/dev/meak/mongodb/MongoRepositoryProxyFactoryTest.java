@@ -13,7 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 
@@ -80,10 +83,23 @@ class MongoRepositoryProxyFactoryTest {
         assertEquals(new Document("lastName", "Lovelace"), collection.lastFilter);
     }
 
+    @Test
+    void bindsRepeatedDatesWithoutRewritingTextArguments() {
+        repository.findAt("Price $5 ?1", LocalDate.of(2024, 2, 29));
+
+        var midnight = Date.from(Instant.parse("2024-02-29T00:00:00Z"));
+        assertEquals(new Document("lastName", "Price $5 ?1")
+                .append("from", new Document("$lte", midnight))
+                .append("to", new Document("$gt", midnight)), collection.lastFilter);
+    }
+
     @MongoRepository
     interface CustomerRepository extends MongoCrudRepository<Customer, String> {
         @MongoQuery("{ lastName: ?0 }")
         List<Customer> findByLastName(String lastName);
+
+        @MongoQuery("{ lastName: ?0, from: { $lte: ?1 }, to: { $gt: ?1 } }")
+        List<Customer> findAt(String lastName, LocalDate day);
     }
 
     @MongoDocument("customers")

@@ -7,8 +7,11 @@ import org.bson.Document;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 class MongoRepositoryProxyMethodHandler extends ProxyMethodHandler {
     private final Map<Method, MongoMethodHandler> handlers = new HashMap<>();
@@ -60,7 +63,7 @@ class MongoRepositoryProxyMethodHandler extends ProxyMethodHandler {
         if (id == null) {
             throw new IllegalArgumentException("Mongo id must not be null");
         }
-        return new Document("_id", mapper.idValue(id, id.getClass()));
+        return new Document("_id", mapper.toMongoValue(id));
     }
 
     private Object save(MongoCollection<Document> collection, MongoMapper mapper, Object entity) {
@@ -76,6 +79,7 @@ class MongoRepositoryProxyMethodHandler extends ProxyMethodHandler {
     }
 
     private static class MongoQueryMethodHandler implements MongoMethodHandler {
+        private static final Pattern PARAMETER = Pattern.compile("[?]([0-9]+)");
         private final MongoCollection<Document> collection;
         private final MongoMapper mapper;
         private final Class<?> entityType;
@@ -103,14 +107,18 @@ class MongoRepositoryProxyMethodHandler extends ProxyMethodHandler {
         }
 
         private String bind(String query, Object[] args) {
-            String result = query;
-            for (int i = 0; i < args.length; i++) {
-                result = result.replace("?" + i, toJson(args[i]));
-            }
-            return result;
+            return PARAMETER.matcher(query).replaceAll(match -> {
+                int index = Integer.parseInt(match.group(1));
+                if (index >= args.length) throw new IllegalArgumentException("Unbound " + match.group() + " in " + method);
+                return Matcher.quoteReplacement(toJson(mapper.toMongoValue(args[index])));
+            });
         }
 
         private String toJson(Object value) {
+            if (value instanceof Date date) {
+                // Canonical Extended JSON preserves BSON DateTime even before the Unix epoch.
+                return "{\"$date\":{\"$numberLong\":\"" + date.getTime() + "\"}}";
+            }
             if (value == null) {
                 return "null";
             }

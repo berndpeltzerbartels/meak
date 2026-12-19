@@ -137,7 +137,7 @@ Groovy controllers:
 ```
 
 For Groovy controllers, generated templates are written below `src/main/resources` using the controller package path.
-Generated starter integration tests are Groovy tests below `src/test/groovy`. They use `@MeakBootTest`, register the
+Generated starter integration tests are Groovy tests below `src/test/groovy`. They use `@MeakTest`, register the
 Groovy page controller in the MEAK test context, and use the test starter dependency that the MEAK Gradle plugin adds
 automatically.
 

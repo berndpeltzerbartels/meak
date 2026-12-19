@@ -75,7 +75,7 @@ Only mention artifacts that end users should normally declare directly:
 - `meak-boot`
 - `meak-spring`
 - `meak-test` only when the application does not use the MEAK Gradle plugin and wants the lower-level integration-test API
-- `meak-boot-starter-test` only when the application does not use the MEAK Gradle plugin and wants `@MeakBootTest` or generated-test style
+- `meak-boot-starter-test` only when the application does not use the MEAK Gradle plugin and wants `@MeakTest` or generated-test style
 - `meak-authentication`
 - `meak-local-credentials`
 - `meak-local-credentials-sql`

@@ -8,7 +8,9 @@ import java.lang.annotation.Target;
 /**
  * Creates a Mockito mock, registers it in the MEAK test context, and injects it into the annotated test field.
  *
- * <p>Use this when a component under test should receive a mocked collaborator through MEAK dependency injection.</p>
+ * <p>Supplies a missing dependency or replaces one matching bean. Multiple matching beans are ambiguous.
+ * Mock a concrete implementation to preserve other collection members. A factory with a broader declared
+ * return type can run before the actual type is known.</p>
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

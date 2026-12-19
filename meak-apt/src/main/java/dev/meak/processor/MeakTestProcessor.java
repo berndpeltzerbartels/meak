@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * Annotation processor that generates test files for @Page controllers.
- * Creates tests using @MeakBootTest and IntegrationTestContext.
+ * Creates tests using @MeakTest and IntegrationTestContext.
  */
 @SupportedOptions({"meak.testOutputDir", "meak.testLanguage"})
 @AutoService(Processor.class)
@@ -113,9 +113,8 @@ public class MeakTestProcessor extends AbstractProcessor {
         }
 
         // Imports
-        sb.append("import dev.meak.boot.test.MeakBootTest;\n");
+        sb.append("import dev.meak.boot.test.MeakTest;\n");
         sb.append("import dev.meak.context.IntegrationTestContext;\n");
-        sb.append("import dev.meak.test.InTestContext;\n");
         sb.append("import org.junit.jupiter.api.Test;\n\n");
         sb.append("import static org.junit.jupiter.api.Assertions.assertNotNull;\n");
 
@@ -130,15 +129,11 @@ public class MeakTestProcessor extends AbstractProcessor {
         sb.append(" * Integration test for ").append(className).append("\n");
         sb.append(" * @generated\n");
         sb.append(" */\n");
-        sb.append("@MeakBootTest\n");
+        sb.append("@MeakTest(").append(className).append(".class)\n");
         sb.append("class ").append(testClassName).append(" {\n\n");
 
-        sb.append("    private IntegrationTestContext context;\n\n");
-        sb.append("    @InTestContext\n");
-        sb.append("    private ").append(className).append(" ").append(decapitalize(className)).append(";\n\n");
-
         sb.append("    @Test\n");
-        sb.append("    void test() {\n");
+        sb.append("    void test(IntegrationTestContext context) {\n");
         sb.append("        // Edit url if you need path variables or query parameters\n");
         sb.append("        var client = context.openPage(\"").append(url).append("\");\n\n");
         sb.append("        assertNotNull(client.getDocument());\n");
@@ -172,9 +167,8 @@ public class MeakTestProcessor extends AbstractProcessor {
             sb.append("package ").append(testPackage).append("\n\n");
         }
 
-        sb.append("import dev.meak.boot.test.MeakBootTest\n");
+        sb.append("import dev.meak.boot.test.MeakTest\n");
         sb.append("import dev.meak.context.IntegrationTestContext\n");
-        sb.append("import dev.meak.test.InTestContext\n");
         sb.append("import org.junit.jupiter.api.Test\n\n");
         sb.append("import static org.junit.jupiter.api.Assertions.assertNotNull\n");
         if (needsImport) {
@@ -186,15 +180,11 @@ public class MeakTestProcessor extends AbstractProcessor {
         sb.append(" * Integration test for ").append(className).append("\n");
         sb.append(" * @generated\n");
         sb.append(" */\n");
-        sb.append("@MeakBootTest\n");
+        sb.append("@MeakTest(").append(className).append(".class)\n");
         sb.append("class ").append(testClassName).append(" {\n\n");
 
-        sb.append("    private IntegrationTestContext context\n\n");
-        sb.append("    @InTestContext\n");
-        sb.append("    private ").append(className).append(" ").append(decapitalize(className)).append("\n\n");
-
         sb.append("    @Test\n");
-        sb.append("    void test() {\n");
+        sb.append("    void test(IntegrationTestContext context) {\n");
         sb.append("        // Edit url if you need path variables or query parameters\n");
         sb.append("        def client = context.openPage('").append(url).append("')\n\n");
         sb.append("        assertNotNull(client.document)\n");
@@ -204,16 +194,6 @@ public class MeakTestProcessor extends AbstractProcessor {
         sb.append("}\n");
 
         return sb.toString();
-    }
-
-    private String decapitalize(String value) {
-        if (value == null || value.isEmpty()) {
-            return value;
-        }
-        if (value.length() > 1 && Character.isUpperCase(value.charAt(0)) && Character.isUpperCase(value.charAt(1))) {
-            return value;
-        }
-        return Character.toLowerCase(value.charAt(0)) + value.substring(1);
     }
 
     /* ====================================================================== */

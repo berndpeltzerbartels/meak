@@ -42,13 +42,15 @@ class DDLChangeSetRunnerTest {
     }
 
     @Test
-    void rejectsMultipleRootChangeSets() {
-        var runner = runner(dataSource("ddl-changeset-roots"));
-
-        var exception = assertThrows(IllegalStateException.class,
-                () -> runner.run(List.of(new BaseSchema(), new OtherRootSchema())));
-
-        assertTrue(exception.getMessage().contains("Exactly one root ChangeSet"));
+    void independentChainsReuseChangeIdsAndRunOnlyOnce() throws SQLException {
+        var db = dataSource("ddl-changeset-roots");
+        var runner = runner(db);
+        runner.run(List.of(new BaseSchema(), new CustomerSchema()));
+        runner.run(List.of(new OtherRootSchema(), new CustomerSchema(), new BaseSchema()));
+        runner.run(List.of(new BaseSchema(), new OtherRootSchema(), new CustomerSchema()));
+        assertEquals(2, count(db, "select count(*) from demo_customer"));
+        assertEquals(4, count(db, "select count(*) from __meak_schema_change"));
+        assertEquals(0, count(db, "select count(*) from demo_order"));
     }
 
     @Test
@@ -148,8 +150,9 @@ class DDLChangeSetRunnerTest {
 
     @ChangeSet("other-root")
     static class OtherRootSchema {
-        @Change("001-noop")
-        void noop(DDL ddl) {
+        @Change("001-create")
+        void createOrders(DDL ddl) {
+            ddl.createTable("demo_order").addColumn("id").bigint().primaryKey();
         }
     }
 

@@ -34,29 +34,23 @@ the task creates:
 src/test/java/example/dashboard/DashboardPageTest.java
 ```
 
-The generated test uses `@MeakBootTest`, registers the page controller in the MEAK test context, opens the page URL from
+The generated test uses `@MeakTest`, registers the page controller in the MEAK test context, opens the page URL from
 `@Page`, and starts with a minimal document assertion. It does not overwrite an existing test file:
 
 ```java
 package example.dashboard;
 
-import dev.meak.boot.test.MeakBootTest;
+import dev.meak.boot.test.MeakTest;
 import dev.meak.context.IntegrationTestContext;
-import dev.meak.test.InTestContext;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@MeakBootTest
+@MeakTest(DashboardPage.class)
 class DashboardPageTest {
 
-    private IntegrationTestContext context;
-
-    @InTestContext
-    private DashboardPage dashboardPage;
-
     @Test
-    void test() {
+    void test(IntegrationTestContext context) {
         var client = context.openPage("/dashboard.html");
 
         assertNotNull(client.getDocument());
@@ -87,7 +81,7 @@ page still has missing behavior.
 
 ## Test A Page
 
-For plugin-based builds, the most compact style is `@MeakBootTest`. The extension creates the MEAK integration-test
+For plugin-based builds, the most compact style is `@MeakTest`. The extension creates the MEAK integration-test
 context, injects it into an `IntegrationTestContext` field, and supports MEAK context annotations on the test class. This
 test style is independent of the application runtime: generated tests use the MEAK test context for MEAK Boot and Spring
 Boot applications alike.
@@ -95,20 +89,19 @@ Boot applications alike.
 ```java
 package example.products;
 
-import dev.meak.boot.test.MeakBootTest;
+import dev.meak.boot.test.MeakTest;
 import dev.meak.context.IntegrationTestContext;
-import dev.meak.test.InTestContext;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@MeakBootTest
+@MeakTest({ProductPage.class, ProductService.class})
 class ProductPageTest {
 
     private IntegrationTestContext context;
 
-    @InTestContext
+    @dev.meak.context.Inject
     private ProductService productService;
 
     @Test
@@ -122,17 +115,23 @@ class ProductPageTest {
 }
 ```
 
-Test fields annotated with `dev.meak.test.@InTestContext` are created once, registered in the MEAK context, and injected
-into
-the test instance. Use this when the test needs a real, inspectable collaborator instead of a mock.
+List application classes in `@MeakTest`. Add `packages` or `packageClasses` only when you want a scan.
+For example, `@MeakTest(value = ProductPage.class, packages = "example.catalog")` combines both.
+Use `@Inject` to access a registered bean. A single field needs exactly one matching instance.
+A collection receives all matching instances.
+
+`@Mock` and `IntegrationTestContext.builder().withMock(mock)` supply a missing dependency or replace one matching bean.
+Multiple matching beans are ambiguous. Mock a specific implementation to keep other collection members.
+When a factory declares the mocked interface, MEAK skips the factory method. When it declares a broader type,
+MEAK may need to call the factory to identify the actual implementation. Mock the declared type to avoid factory side effects.
 
 ```java
-@MeakBootTest
+@MeakTest({ProductPage.class, ProductService.class})
 class ProductPageTest {
 
     private IntegrationTestContext context;
 
-    @InTestContext
+    @dev.meak.context.Inject
     private ProductService productService;
 
     @Test
@@ -147,11 +146,7 @@ class ProductPageTest {
 }
 ```
 
-Use `dev.meak.test.@Mock`, `@Spy`, and `@Captor` for Mockito-style test doubles. `@InTestContext`, `@Mock`, and `@Spy`
-all register their field value in the MEAK context, so constructor injection in controllers and services sees the same
-instance as the test.
-
-If the test needs an object produced by a factory method, register a configuration class in the scanned test package and
+If the test needs an object produced by a factory method, include the configuration class in the test annotation and
 use MEAK `dev.meak.context.Bean` methods. The generated test runs against the MEAK integration-test context, not a Spring
 `ApplicationContext`, so Spring `org.springframework.context.annotation.Bean` methods are not picked up here unless you
 configure that annotation explicitly on a manually built context. The test class itself is part of the MEAK context, and
@@ -160,13 +155,13 @@ scanned test components participate in normal constructor injection and bean cre
 ```java
 package example.products;
 
-import dev.meak.boot.test.MeakBootTest;
+import dev.meak.boot.test.MeakTest;
 import dev.meak.context.Bean;
 import dev.meak.context.Component;
 import dev.meak.context.IntegrationTestContext;
 import org.junit.jupiter.api.Test;
 
-@MeakBootTest
+@MeakTest({ProductPage.class, ProductPageTest.ProductTestConfig.class})
 class ProductPageTest {
 
     private IntegrationTestContext context;
@@ -467,7 +462,7 @@ dependencies {
 }
 ```
 
-Use this for `@MeakBootTest`, generated-test style, and JUnit Jupiter. If you only use the lower-level
+Use this for `@MeakTest`, generated-test style, and JUnit Jupiter. If you only use the lower-level
 `IntegrationTestContext` builder and configure JUnit yourself, `dev.meak:meak-test` is enough.
 
 ## What To Test Where

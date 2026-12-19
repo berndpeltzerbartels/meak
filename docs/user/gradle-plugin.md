@@ -39,7 +39,7 @@ The plugin applies the Java plugin and configures the normal MEAK build support:
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | HTML templates        | `.html` files under `src/main/java` are copied into the runtime resources.                                                                  |
 | Annotation processing | `meak-apt` is added as annotation processor with the same version as the plugin.                                                             |
-| Integration tests     | `meak-boot-starter-test` is added for tests and JUnit Platform is enabled. The starter brings `meak-test`, `@MeakBootTest`, and JUnit Jupiter. |
+| Integration tests     | `meak-boot-starter-test` is added for tests and JUnit Platform is enabled. The starter brings `meak-test`, `@MeakTest`, and JUnit Jupiter. |
 | Dependency versions   | MEAK dependencies used by the plugin are aligned to the plugin version.                                                                      |
 | MEAK catalogs          | The plugin generates component catalogs for reusable MEAK libraries. Projects that also declare `meak-boot-native` generate native catalogs.  |
 | MEAK validation        | `meakValidate` runs MEAK validation checks. The task is intended for local development and CI pipelines.                                      |
@@ -126,6 +126,38 @@ For Groovy and Kotlin controllers, generated templates are written under `src/ma
 package
 path.
 
+## `meakDomain`
+
+Generate a list and edit form in the application module. Preview the files before creating them.
+
+```bash
+./gradlew meakDomain --name=Customer --preview
+./gradlew meakDomain --name=Customer
+./gradlew meakValidate test
+```
+
+The task compiles main sources. Use one annotated application in a named package, the matching MEAK Boot or Spring runtime, and one declared persistence module (`meak-sql` or `meak-mongodb`). It checks declarations without connecting to a database.
+
+Use `--preview` for the file list or `--preview --code` to print the full proposed source under each path. Both work with existing targets. `--code` alone also implies preview. The preview shows freshly generated code and omits the contents of existing files.
+
+Use standard Java, Kotlin or Groovy source directories. Native builds exclude Groovy. For an application in `example`, define `example.customer.Customer` first to choose the fields. A Java record such as `public record Customer(Long id, String name, String email) {}`, a Kotlin data class or a Groovy `@Canonical` class can supply a constructor in field order with `id` first. A Java POJO can also have a no-argument constructor and public getters and setters for every field, or writable public fields. In that case `id` can appear anywhere. The generator leaves the model untouched.
+
+Use a Long ID for SQL and a String ID for MongoDB. Supported field types are String, Integer, Long, Boolean and LocalDate. Review the declared fields before generation. Every non-static application field other than `id` appears in the list and form. Exclude secrets, permissions and server-managed values.
+
+| Part | Generated files and behavior |
+| --- | --- |
+| Model | `Customer` with ID and name if missing. An existing model supplies the fields and language. |
+| Page | `CustomersPage` at `/customers.html`, `CustomerListFrontlet`, `CustomerFormFrontlet` and three HTML templates. One container switches between list and form. |
+| Input | `CustomerForm` with validation. The record ID travels separately. |
+| Service | `CustomerService` and `CustomerServiceImpl` for listing, loading, saving and deleting. |
+| SQL | `CustomerRepository`, `CustomerEntity` and `CustomerSchema` with `createCustomers` in the same package. |
+| MongoDB | `CustomerRepository` and `CustomerDocument` with UUID string IDs. |
+| Test | `CustomersPageTest` opens the route with a mocked service and checks the Add button. |
+
+Only the selected persistence variant is generated. Review the SQL change set before startup. Independent domains can each use `@Change("001-create")` under their own `@ChangeSet` ID. For foreign keys, define the order explicitly in the [SQL changes](sql.md).
+
+Names use a simple trailing `s`. Secure the public CRUD actions and add behavior tests before deployment. Existing files are protected. Edit generated code directly after creation.
+
 ## `meakTests`
 
 The `meakTests` task generates missing starter integration tests for page controllers:
@@ -140,29 +172,23 @@ For the same page controller, the task creates:
 src/test/java/example/dashboard/DashboardPageTest.java
 ```
 
-The generated test uses `@MeakBootTest`, registers the page controller in the MEAK test context, and opens the page
+The generated test uses `@MeakTest`, registers the page controller in the MEAK test context, and opens the page
 through its `@Page` URL. The generator does not need separate Spring Boot and MEAK Boot variants because the generated
 test runs against the MEAK integration-test context in both cases. It is meant as a first executable sketch, not as a
 finished test suite:
 
 ```java
-import dev.meak.boot.test.MeakBootTest;
+import dev.meak.boot.test.MeakTest;
 import dev.meak.context.IntegrationTestContext;
-import dev.meak.test.InTestContext;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@MeakBootTest
+@MeakTest(DashboardPage.class)
 class DashboardPageTest {
 
-    private IntegrationTestContext context;
-
-    @InTestContext
-    private DashboardPage dashboardPage;
-
     @Test
-    void test() {
+    void test(IntegrationTestContext context) {
         var client = context.openPage("/dashboard.html");
 
         assertNotNull(client.getDocument());
@@ -176,7 +202,7 @@ configuration. In a normal plugin-based build, generated tests should therefore 
 `meak-test` or `meak-boot-starter-test` entry in your `dependencies` block. Do not add those dependencies again unless
 you are deliberately not using the plugin or are building a custom test setup.
 
-For additional collaborators, keep the generated style and add test fields with `@InTestContext`, `@Mock`, or `@Spy`.
+List additional classes in `@MeakTest` or use `@Mock` for dependencies. Package scanning is opt-in.
 If a collaborator should be produced by a factory method, put a MEAK `dev.meak.context.Bean` method on a scanned test
 component. The generated test uses the MEAK integration-test context; it does not start Spring and does not automatically
 use Spring `org.springframework.context.annotation.Bean` methods. For fully explicit object graphs, Spring-created
@@ -315,7 +341,7 @@ dependencies {
 }
 ```
 
-Use this when you want `@MeakBootTest`, generated-test style, and JUnit Jupiter. If you only want the lower-level
+Use this when you want `@MeakTest`, generated-test style, and JUnit Jupiter. If you only want the lower-level
 `IntegrationTestContext` API and manage JUnit yourself, add `dev.meak:meak-test` explicitly instead. In builds without the
 plugin, use the same MEAK version for all MEAK modules.
 

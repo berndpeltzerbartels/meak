@@ -25,11 +25,15 @@ class AppContextFactory implements SingletonCreationListener {
     private final PackageScanResult scanResult;
     private final EventDispatcher eventDispatcher = new EventDispatcher();
     private final Scheduler scheduler = new Scheduler();
+    private final BeanOverrides overrides;
+    private final Collection<Object> replacements;
     private AopProxyFactory aopProxyFactory;
 
     AppContextFactory(List<Object> additionalSingletons,
                       Class<?>[] additionalSingletonClasses,
-                      PackageScanResult scanResult) {
+                      PackageScanResult scanResult, Map<Class<?>, Object> replacements) {
+        this.overrides = new BeanOverrides(replacements);
+        this.replacements = replacements.values();
         this.additionalSingletons = additionalSingletons;
         this.additionalSingletonClasses = additionalSingletonClasses;
         this.annotations = scanResult.getAnnotations();
@@ -37,7 +41,7 @@ class AppContextFactory implements SingletonCreationListener {
         this.annotatedComponentClasses = scanResult.getAnnotatedComponentClasses().toArray(Class[]::new);
     }
 
-    public AppContext createContext() {
+    public AppContext createContext(boolean strictFields) {
         long t0 = System.currentTimeMillis();
         var context = new AppContextImpl(singletons);
         aopProxyFactory = new AopProxyFactory(context);
@@ -48,6 +52,8 @@ class AppContextFactory implements SingletonCreationListener {
         evaluateAnnotatedComponents();
         evaluateAdditionalSingletonClasses();
         evaluateAdditionalSingletons();
+        // Replacement instances are already complete. Never scan mock methods or invoke their lifecycle.
+        replacements.forEach(this::registerInstance);
         long t1 = System.currentTimeMillis();
         log.info("Evaluating singletons took {} ms", t1 - t0);
         removeDefaultProducersIfNonDefaultExists();
@@ -60,6 +66,11 @@ class AppContextFactory implements SingletonCreationListener {
         long t3 = System.currentTimeMillis();
         log.info("Creating singletons took {} ms", t3 - t2);
         finalizeSingletonInitialization();
+        if (strictFields) {
+            for (var consumer : singletonConsumers) {
+                if (consumer instanceof SimpleDependencyField field) field.validateInjection();
+            }
+        }
         long t4 = System.currentTimeMillis();
         log.info("Finalizing singletons took {} ms", t4 - t3);
         context.lockModification();
@@ -248,14 +259,19 @@ class AppContextFactory implements SingletonCreationListener {
     private void evaluateAnnotatedComponents() {
         var explicitlyRegisteredClasses = Set.of(additionalSingletonClasses);
         for (var componentClass : annotatedComponentClasses) {
-            if (!explicitlyRegisteredClasses.contains(componentClass)) {
-                evaluate(new SingletonWrapper(componentClass, true, aopProxyFactory));
+            if (!explicitlyRegisteredClasses.contains(componentClass) && !replacedClass(componentClass)) {
+                evaluate(new SingletonWrapper(componentClass, false, aopProxyFactory));
             }
         }
     }
 
+    private boolean replacedClass(Class<?> type) {
+        return overrides.replaces(type, type, type.isAnnotationPresent(DefaultComponent.class));
+    }
+
     private void evaluateAdditionalSingletonClasses() {
         for (var i = 0; i < additionalSingletonClasses.length; i++) {
+            if (replacedClass(additionalSingletonClasses[i])) continue;
             evaluate(new SingletonWrapper(additionalSingletonClasses[i], true, aopProxyFactory));
         }
     }
@@ -267,11 +283,16 @@ class AppContextFactory implements SingletonCreationListener {
         }
     }
 
-    private void evaluateAdditionalSingleton(Object singleton) {
+    private void registerInstance(Object singleton) {
         var additionalSingleton = new AdditionalSingleton(singleton);
         additionalSingleton.addListener(this);
         singletonProducers.add(additionalSingleton);
         initialProducers.add(additionalSingleton);
+    }
+
+    private void evaluateAdditionalSingleton(Object singleton) {
+        if (overrides.replaces(singleton.getClass(), singleton.getClass(), false)) return;
+        registerInstance(singleton);
         var singletonWrapper = new SingletonWrapper(singleton.getClass(), true, aopProxyFactory);
         singletonConsumers.add(singletonWrapper);
         var dependencyFields = unassignedDependencyFields(singleton, singletonWrapper);
@@ -341,6 +362,11 @@ class AppContextFactory implements SingletonCreationListener {
                 singletonMethod = initMethod;
             } else {
                 var beanMethod = new BeanCreationMethod(method, singleton, parameterFactory);
+                if (isBeanMethod(method) && overrides.hasReplacements()) {
+                    boolean fallback = singleton.getBeanClass().isAnnotationPresent(DefaultComponent.class);
+                    if (overrides.replaces(beanMethod.getSingletonClass(), method, fallback)) return;
+                    beanMethod.checkRuntimeOverrides(overrides, fallback);
+                }
                 singleton.addBeanMethod(beanMethod);
                 singletonMethod = beanMethod;
             }
@@ -422,6 +448,7 @@ class AppContextFactory implements SingletonCreationListener {
 
     private void evaluateProxyFactory(SingletonWrapper singleton) {
         scanResult.getProxyInterfacesByFactory().getOrDefault(singleton.getBeanClass(), List.of()).forEach(interfaceClass -> {
+            if (overrides.replaces(interfaceClass, interfaceClass, false)) return;
             var proxyCreator = new ProxyCreationMethodCall(singleton, interfaceClass);
             proxyCreator.addListener(this);
             singleton.addProxyCreationMethodCall(proxyCreator);

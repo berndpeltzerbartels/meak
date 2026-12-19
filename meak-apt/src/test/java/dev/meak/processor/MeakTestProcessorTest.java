@@ -37,14 +37,10 @@ class MeakTestProcessorTest {
         assertThat(outputDir.resolve("example/ProbePageTest.groovy")).doesNotExist();
         assertThat(Files.readString(generatedTest))
                 .contains("package example;")
-                .contains("import dev.meak.boot.test.MeakBootTest;")
-                .contains("import dev.meak.test.InTestContext;")
+                .contains("import dev.meak.boot.test.MeakTest;")
                 .contains("class ProbePageTest")
-                .contains("@MeakBootTest")
-                .contains("private IntegrationTestContext context;")
-                .contains("@InTestContext")
-                .contains("private ProbePage probePage;")
-                .contains("void test()")
+                .contains("@MeakTest(ProbePage.class)")
+                .contains("void test(IntegrationTestContext context)")
                 .contains("var client = context.openPage(\"/probe.html\");")
                 .contains("assertNotNull(client.getDocument());");
 
@@ -62,14 +58,10 @@ class MeakTestProcessorTest {
         assertThat(outputDir.resolve("example/ProbePageTest.java")).doesNotExist();
         assertThat(Files.readString(generatedTest))
                 .contains("package example")
-                .contains("import dev.meak.boot.test.MeakBootTest")
-                .contains("import dev.meak.test.InTestContext")
+                .contains("import dev.meak.boot.test.MeakTest")
                 .contains("class ProbePageTest")
-                .contains("@MeakBootTest")
-                .contains("private IntegrationTestContext context")
-                .contains("@InTestContext")
-                .contains("private ProbePage probePage")
-                .contains("void test()")
+                .contains("@MeakTest(ProbePage.class)")
+                .contains("void test(IntegrationTestContext context)")
                 .contains("def client = context.openPage('/probe.html')")
                 .contains("assertNotNull(client.document)");
 

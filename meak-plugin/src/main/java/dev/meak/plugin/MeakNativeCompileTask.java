@@ -22,7 +22,8 @@ import java.util.Locale;
 
 public abstract class MeakNativeCompileTask extends DefaultTask {
 
-    static final String NATIVE_RESOURCE_INCLUDE_PATTERN = "(?i)^(?!.*\\.class$).*$";
+    // GraalVM 21 also matches a candidate path with a trailing slash.
+    static final String NATIVE_RESOURCE_INCLUDE_PATTERN = "(?i)^(?!.*\\.class/?$).*$";
     static final List<String> DEFAULT_NATIVE_IMAGE_ARGS = List.of();
     static final List<String> HOST_NATIVE_IMAGE_ARGS = List.of("-march=native");
 

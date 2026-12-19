@@ -39,6 +39,15 @@ public class MeakPlugin implements Plugin<Project> {
         configureDependencyManagement(project);
         configureResources(project);
         configureFrameworkComponentGeneration(project);
+        project.getTasks().register("meakDomain", MeakDomainTask.class, task -> {
+            var main = mainSourceSet(project);
+            task.dependsOn(main.getClassesTaskName());
+            task.getSourceRoot().set(project.getLayout().getProjectDirectory());
+            task.getModelClasspath().from(main.getOutput().getClassesDirs(), main.getCompileClasspath());
+            task.getModules().set(project.provider(() -> project.getConfigurations().getByName("compileClasspath")
+                    .getAllDependencies().stream().filter(dep -> "dev.meak".equals(dep.getGroup()))
+                    .map(Dependency::getName).collect(Collectors.toSet())));
+        });
         configureTemplatesTask(project);
         configureTestsTask(project);
         configureValidateTask(project);
@@ -181,7 +190,7 @@ public class MeakPlugin implements Plugin<Project> {
                     task.getProjectName().set(project.getName());
                 });
 
-        main.getJava().srcDir(generatedFrameworkComponentsDir);
+        main.getJava().srcDir(project.files(generatedFrameworkComponentsDir).builtBy(generateFrameworkComponents));
         main.getResources().srcDir(generatedFrameworkComponentIndexDir);
         project.getTasks().named("compileJava").configure(task -> task.dependsOn(generateFrameworkComponents));
         project.getTasks().matching(task -> task.getName().equals("compileKotlin"))
@@ -266,8 +275,8 @@ public class MeakPlugin implements Plugin<Project> {
                     task.getFullyQualifiedApplicationAnnotationName().set(fullyQualifiedApplicationAnnotation);
                 });
 
-        main.getJava().srcDir(generatedApplicationComponentsDir);
-        main.getJava().srcDir(generatedNativeRunnerDir);
+        main.getJava().srcDir(project.files(generatedApplicationComponentsDir).builtBy(generateApplicationComponents));
+        main.getJava().srcDir(project.files(generatedNativeRunnerDir).builtBy(generateNativeRunner));
         project.getTasks().named("compileJava").configure(task -> {
             task.dependsOn(generateApplicationComponents);
             task.dependsOn(generateNativeRunner);
@@ -431,7 +440,25 @@ public class MeakPlugin implements Plugin<Project> {
             configureGroovyAnnotationProcessing(project);
             configureGroovyTemplatesTask(project);
             configureGroovyTestsTask(project);
+            configureGroovyValidation(project);
         });
+    }
+
+    private void configureGroovyValidation(Project project) {
+        var main = mainSourceSet(project);
+        var validate = project.getTasks().named("meakValidate", MeakValidateTask.class);
+        var groovy = project.getTasks().register("meakGroovyValidate", GroovyCompile.class, task -> {
+            task.setSource(groovySources(main));
+            task.setClasspath(main.getCompileClasspath().plus(project.files(project.getTasks().named("compileJava"))));
+            task.getDestinationDirectory().set(project.getLayout().getBuildDirectory().dir("tmp/meak-groovy-validate"));
+            task.getOptions().setAnnotationProcessorPath(buildApClasspath(project).plus(main.getCompileClasspath()));
+            task.getOptions().getCompilerArgs().addAll(List.of("-processor", "dev.meak.processor.MeakValidateProcessor",
+                    "-Ameak.projectDir=" + project.getProjectDir().getAbsolutePath()));
+            task.getOptions().getCompilerArgumentProviders().add(() -> validate.get().isAllErrors()
+                    ? List.of("-Ameak.allErrors=true") : List.of());
+            task.getOutputs().upToDateWhen(t -> false);
+        });
+        validate.configure(task -> task.dependsOn(groovy));
     }
 
     private void configureGroovyAnnotationProcessing(Project project) {
@@ -540,6 +567,12 @@ public class MeakPlugin implements Plugin<Project> {
             task.setClasspath(main.getCompileClasspath());
             task.getOptions().setAnnotationProcessorPath(apClasspath.plus(main.getCompileClasspath()));
             task.getProcessorFqcn().set("dev.meak.processor.MeakValidateProcessor");
+            project.getPlugins().withId("org.jetbrains.kotlin.jvm", plugin -> {
+                var classes = project.getLayout().getBuildDirectory().dir("classes/kotlin/main");
+                task.dependsOn("compileKotlin");
+                task.setClasspath(main.getCompileClasspath().plus(project.files(classes)));
+                task.getOptions().getCompilerArgs().add("-Ameak.kotlinClasses=" + classes.get().getAsFile());
+            });
             lockValidateTask(task);
             task.getOutputs().upToDateWhen(t -> false);
             task.getInputs()

@@ -359,9 +359,8 @@ for complete setup examples.
 
 | Annotation | Use |
 | --- | --- |
-| `@MeakBootTest` | Creates a JUnit integration-test context for a MEAK page test. |
-| `dev.meak.test.@InTestContext` | Registers a real field value in the MEAK test context and injects it into the test. |
-| `dev.meak.test.@Mock` | Creates a Mockito mock and registers it in the MEAK test context. |
+| `@MeakTest` | Creates a JUnit integration-test context for a MEAK page test. |
+| `dev.meak.test.@Mock` | Supplies a missing dependency or replaces one matching bean with a Mockito mock. |
 | `dev.meak.test.@Spy` | Creates a Mockito-style spy and registers it in the MEAK test context. |
 | `dev.meak.test.@Captor` | Creates a Mockito argument captor for assertions. |
 

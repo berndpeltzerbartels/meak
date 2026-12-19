@@ -43,9 +43,9 @@ public class IntegrationTestContext {
                            Collection<Class<? extends Annotation>> componentAnnotations,
                            Collection<Class<? extends Annotation>> beanMethodAnnotations,
                            Collection<Class<? extends Annotation>> beanInitAnnotations,
-                           Collection<Class<? extends Annotation>> dependencyFieldAnnotations) {
+                           Collection<Class<? extends Annotation>> dependencyFieldAnnotations, Map<Class<?>, Object> mocks) {
         this.appContext = internalContext(packages, singletons, componentAnnotations, beanMethodAnnotations,
-                beanInitAnnotations, dependencyFieldAnnotations);
+                beanInitAnnotations, dependencyFieldAnnotations, mocks);
         this.userAccount = userAccount;
         this.userPassword = userPassword;
         storeLoggedInUserCredentials();
@@ -182,21 +182,24 @@ public class IntegrationTestContext {
                                        Collection<Class<? extends Annotation>> componentAnnotations,
                                        Collection<Class<? extends Annotation>> beanMethodAnnotations,
                                        Collection<Class<? extends Annotation>> beanInitAnnotations,
-                                       Collection<Class<? extends Annotation>> dependencyFieldAnnotations) {
-        var builder = AppContextBuilder.createInstance()
-                .withMeak()
+                                       Collection<Class<? extends Annotation>> dependencyFieldAnnotations, Map<Class<?>, Object> mocks) {
+        var builder = new AppContextBuilderImpl().withStrictFields();
+        mocks.forEach(builder::withOverride);
+        builder.withMeak()
                 .withSingleton(new UserContextFaker());
         componentAnnotations.forEach(builder::withComponentAnnotation);
         beanMethodAnnotations.forEach(builder::withBeanMethodAnnotation);
         beanInitAnnotations.forEach(builder::withBeanInitAnnotation);
         dependencyFieldAnnotations.forEach(builder::withDependencyFieldAnnotation);
-        if (!containsUserAccountService(singletons)) {
+        var provided = new ArrayList<>(singletons);
+        provided.addAll(mocks.values());
+        if (!containsUserAccountService(provided)) {
             builder.withSingletonClass(TestUserAccountService.class);
         }
-        if (!containsLocalCredentialService(singletons)) {
+        if (!containsLocalCredentialService(provided)) {
             builder.withSingletonClass(TestLocalCredentialService.class);
         }
-        if (singletons.stream().noneMatch(singleton -> RefreshEventPublisher.class.isAssignableFrom(
+        if (provided.stream().noneMatch(singleton -> RefreshEventPublisher.class.isAssignableFrom(
                 singleton instanceof Class<?> type ? type : singleton.getClass()))) {
             builder.withSingletonClass(TestRefreshEventPublisher.class);
         }
@@ -266,13 +269,25 @@ public class IntegrationTestContext {
             return this;
         }
 
-        public Builder withMock(Object o) {
-            return withSingleton(o);
+        private final Map<Class<?>, Object> mocks = new LinkedHashMap<>();
+
+        /** Supply a mock, replacing one matching bean if present. Multiple matches are ambiguous. */
+        public Builder withMock(Object mock) {
+            var instance = mock instanceof Class<?> type ? org.mockito.Mockito.mock(type) : mock;
+            return withMock(TestContextBuilder.mockType(instance), instance);
+        }
+
+        /** Explicit target type for a manually supplied test double. */
+        public Builder withMock(Class<?> type, Object mock) {
+            if (!type.isInstance(mock) || mocks.putIfAbsent(type, mock) != null) {
+                throw new IllegalArgumentException("Invalid or duplicate mock for " + type.getName());
+            }
+            return this;
         }
 
         public IntegrationTestContext build() {
             return new IntegrationTestContext(packages, userAccount, userPassword, singletons, componentAnnotations,
-                    beanMethodAnnotations, beanInitAnnotations, dependencyFieldAnnotations);
+                    beanMethodAnnotations, beanInitAnnotations, dependencyFieldAnnotations, mocks);
         }
 
         public Builder withPackage(String packageName) {

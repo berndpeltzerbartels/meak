@@ -9,6 +9,9 @@ import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -98,6 +101,40 @@ class MongoDbSystemTest {
 
         assertThat(customer).isPresent();
         assertThat(customer.get().id).isEqualTo("c2");
+    }
+
+    @Test
+    void persistsAndQueriesJavaTimeAsBsonDates() {
+        var events = new MongoRepositoryProxyFactory<EventRepository>(database).createProxy(EventRepository.class);
+        var collection = database.getCollection("events");
+        collection.drop();
+        var event = new Event("e1", LocalDate.of(2024, 2, 29),
+                LocalDateTime.parse("2024-03-31T02:30:00.123"), Instant.ofEpochMilli(-1));
+        events.save(event);
+        events.save(new Event("e2", event.day().plusDays(1), event.start().plusHours(1), Instant.EPOCH));
+        var stored = collection.find(new org.bson.Document("_id", "e1")).first();
+        assertThat(stored.getDate("day").toInstant()).isEqualTo(Instant.parse("2024-02-29T00:00:00Z"));
+        assertThat(stored.getDate("start").toInstant()).isEqualTo(Instant.parse("2024-03-31T02:30:00.123Z"));
+        assertThat(stored.getDate("created").getTime()).isEqualTo(-1);
+        assertThat(events.findById("e1")).contains(event);
+        assertThat(events.findOn(event.day())).containsExactly(event);
+        assertThat(events.findBetween(event.start(), event.start().plusHours(1))).containsExactly(event);
+        assertThat(events.findCreated(event.created())).contains(event);
+    }
+
+    @MongoDocument("events")
+    record Event(String id, LocalDate day, LocalDateTime start, Instant created) {}
+
+    @MongoRepository
+    interface EventRepository extends MongoCrudRepository<Event, String> {
+        @MongoQuery("{ day: ?0 }")
+        List<Event> findOn(LocalDate day);
+
+        @MongoQuery("{ start: { $gte: ?0, $lt: ?1 } }")
+        List<Event> findBetween(LocalDateTime start, LocalDateTime end);
+
+        @MongoQuery("{ created: ?0 }")
+        Optional<Event> findCreated(Instant created);
     }
 
     @MongoRepository

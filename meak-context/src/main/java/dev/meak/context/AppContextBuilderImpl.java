@@ -7,9 +7,32 @@ import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Slf4j
 public class AppContextBuilderImpl implements AppContextBuilder {
+
+    private final Map<Class<?>, Object> overrides = new LinkedHashMap<>();
+
+    private boolean strictFields;
+
+    /** Require exactly one actual value for every single-valued injection field. */
+    public AppContextBuilderImpl withStrictFields() {
+        strictFields = true;
+        return this;
+    }
+
+    /** Supply one replacement for a declared type, or provide it if absent. */
+    public AppContextBuilderImpl withOverride(Class<?> type, Object replacement) {
+        if (!type.isInstance(replacement)) {
+            throw new IllegalArgumentException("Expected an instance of " + type.getName());
+        }
+        if (overrides.putIfAbsent(type, replacement) != null) {
+            throw new IllegalArgumentException("Duplicate override for " + type.getName());
+        }
+        return this;
+    }
 
     private final Set<Class<?>> singletonClasses = new HashSet<>();
     private final Set<Object> singletons = new HashSet<>();
@@ -90,8 +113,8 @@ public class AppContextBuilderImpl implements AppContextBuilder {
     @Override
     public AppContext build() {
         var scanResult = scanResult(annotations());
-        var contextFactory = new AppContextFactory(new ArrayList<>(singletons), singletonClasses.toArray(Class[]::new), scanResult);
-        return contextFactory.createContext();
+        var contextFactory = new AppContextFactory(new ArrayList<>(singletons), singletonClasses.toArray(Class[]::new), scanResult, overrides);
+        return contextFactory.createContext(strictFields);
     }
 
     protected PackageScanResult scanResult(Annotations annotations) {

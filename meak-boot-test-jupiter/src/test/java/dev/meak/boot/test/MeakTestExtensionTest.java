@@ -7,7 +7,6 @@ import dev.meak.context.Init;
 import dev.meak.context.IntegrationTestContext;
 import dev.meak.context.Value;
 import dev.meak.test.Captor;
-import dev.meak.test.InTestContext;
 import dev.meak.test.Mock;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
@@ -17,8 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@MeakBootTest
-class MeakBootTestExtensionTest {
+@MeakTest({MeakTestExtensionTest.RealDependency.class, MeakTestExtensionTest.RealService.class,
+        MeakTestExtensionTest.TestConfiguration.class, MeakTestExtensionTest.BeanDependency.class})
+class MeakTestExtensionTest {
 
     private IntegrationTestContext context;
 
@@ -33,13 +33,10 @@ class MeakBootTestExtensionTest {
     @Inject
     private ProducedBean producedBean;
 
-    @InTestContext
+    @Inject
     private RealDependency realDependency;
 
     @Inject
-    private RealDependency injectedRealDependency;
-
-    @InTestContext
     private RealService realService;
 
     @Value("app.name")
@@ -67,7 +64,6 @@ class MeakBootTestExtensionTest {
         assertSame(dependencyMock, dependency);
         assertSame(dependencyMock, context.getSingleton(Dependency.class));
         assertSame(mockitoDependencyMock, mockitoDependency);
-        assertSame(realDependency, injectedRealDependency);
         assertSame(realDependency, context.getSingleton(RealDependency.class));
         assertSame(realDependency, realService.realDependency);
         assertSame(realService, context.getSingleton(RealService.class));

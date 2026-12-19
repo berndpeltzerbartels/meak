@@ -30,7 +30,7 @@ class ValueField {
             Object convertedValue = TypeUtils.convertSimple(value, fieldType);
 
             field.set(bean, convertedValue);
-            log.debug("Injected property '{}' = '{}' into {}.{}", propertyKey, value, bean.getClass().getSimpleName(), field.getName());
+            log.debug("Injected property '{}' into {}.{}", propertyKey, bean.getClass().getSimpleName(), field.getName());
         } catch (IllegalAccessException e) {
             throw new RuntimeException("Failed to inject @Value for field " + field.getName(), e);
         }

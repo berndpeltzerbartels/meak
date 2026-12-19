@@ -280,12 +280,10 @@ class DDLChangeSetRunner {
         private static List<ChangeSetDescriptor> sort(Map<Class<?>, ChangeSetDescriptor> descriptorsByClass) {
             var roots = descriptorsByClass.values().stream()
                     .filter(descriptor -> descriptor.previous() == ChangeSet.None.class)
+                    .sorted(Comparator.comparing(ChangeSetDescriptor::id))
                     .toList();
             if (roots.isEmpty()) {
                 throw new IllegalStateException("Cyclic ChangeSet dependency detected: no root ChangeSet found");
-            }
-            if (roots.size() > 1) {
-                throw new IllegalStateException("Exactly one root ChangeSet without previous is required, found " + roots.size());
             }
             Map<Class<?>, List<ChangeSetDescriptor>> nextByPrevious = new HashMap<>();
             for (ChangeSetDescriptor descriptor : descriptorsByClass.values()) {
@@ -305,17 +303,19 @@ class DDLChangeSetRunner {
 
             List<ChangeSetDescriptor> sorted = new ArrayList<>();
             Set<Class<?>> seen = new HashSet<>();
-            var current = roots.get(0);
-            while (current != null) {
-                if (!seen.add(current.type())) {
-                    throw new IllegalStateException("Cyclic ChangeSet dependency detected at " + current.type().getName());
+            for (var root : roots) {
+                var current = root;
+                while (current != null) {
+                    if (!seen.add(current.type())) {
+                        throw new IllegalStateException("Cyclic ChangeSet dependency detected at " + current.type().getName());
+                    }
+                    sorted.add(current);
+                    var next = nextByPrevious.getOrDefault(current.type(), List.of());
+                    if (next.size() > 1) {
+                        throw new IllegalStateException("ChangeSet chain must not fork after " + current.type().getName());
+                    }
+                    current = next.isEmpty() ? null : next.get(0);
                 }
-                sorted.add(current);
-                var next = nextByPrevious.getOrDefault(current.type(), List.of());
-                if (next.size() > 1) {
-                    throw new IllegalStateException("ChangeSet chain must not fork after " + current.type().getName());
-                }
-                current = next.isEmpty() ? null : next.get(0);
             }
             if (sorted.size() != descriptorsByClass.size()) {
                 var reached = sorted.stream().map(ChangeSetDescriptor::type).collect(Collectors.toSet());

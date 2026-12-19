@@ -8,6 +8,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ExplicitProxyFactoryTest {
 
     @Test
+    void replacesScannedProxyWithOneTestDouble() {
+        var builder = new TestContextBuilder();
+        builder.withMock(TestInterface.class);
+        var context = builder.withBasePackageClass(TestInterface.class).build();
+        assertThat(context.getSingletons(TestInterface.class)).hasSize(1);
+        assertThat(context.getSingleton(TestInterface.class).add(1, 2)).isZero();
+    }
+
+    @Test
     void ignoresExplicitProxyFactoryWithoutScannedProxyInterfaces() {
         var context = new TestContextBuilder()
                 .withSingletonClass(TestProxyFactory.class)

@@ -123,7 +123,7 @@ Keep user documentation focused on direct user dependencies only:
 - `meak-spring` for Spring applications
 - `meak-boot` for standalone applications
 - `meak-test` for lower-level user-facing integration tests only when the application does not use the MEAK Gradle plugin
-- `meak-boot-starter-test` for `@MeakBootTest` and generated tests only when the application does not use the MEAK Gradle plugin
+- `meak-boot-starter-test` for `@MeakTest` and generated tests only when the application does not use the MEAK Gradle plugin
 - `meak-authentication` for protected pages, local login, and external OpenID Connect login
 - `meak-idp-server` for running MEAK as an OpenID Connect provider
 - `meak-theme` for the optional default CSS/theme

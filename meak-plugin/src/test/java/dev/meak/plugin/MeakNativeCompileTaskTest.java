@@ -24,6 +24,9 @@ class MeakNativeCompileTaskTest {
         assertTrue(pattern.matcher("META-INF/meak/native/resources/catalog.txt").matches());
 
         assertFalse(pattern.matcher("dev/meak/App.class").matches());
+        assertFalse(pattern.matcher("dev/meak/App.class/").matches());
+        assertFalse(pattern.matcher("META-INF/versions/21/dev/meak/App.class/").matches());
+        assertTrue(pattern.matcher("public/images/").matches());
         assertFalse(pattern.matcher("META-INF/versions/21/dev/meak/App.class").matches());
     }
 

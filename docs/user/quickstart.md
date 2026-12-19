@@ -115,7 +115,7 @@ The plugin can also generate starter integration tests for page controllers:
 ./gradlew meakTests
 ```
 
-Generated tests use `@MeakBootTest`, register the page controller in the MEAK test context, and open the page through its
+Generated tests use `@MeakTest`, register the page controller in the MEAK test context, and open the page through its
 URL. The required MEAK test starter is added automatically by the plugin. Generated tests compile before the full page
 behavior is
 implemented, so you can use them for a TDD-style workflow: sketch the page class and its model/form/action methods, run
@@ -198,7 +198,7 @@ To generate a first test skeleton for the page, run:
 ```
 
 This creates `src/test/java/example/dashboard/DashboardPageTest.java` if the file does not already exist. The generated
-test is intentionally small: it uses `@MeakBootTest`, registers the page controller in the test context, opens
+test is intentionally small: it uses `@MeakTest`, registers the page controller in the test context, opens
 `/index.html`, and leaves space for assertions against the rendered document.
 
 ## Add an Action
@@ -256,23 +256,17 @@ generated file is intentionally small, so make the behavior explicit by adding t
 ```java
 package example.dashboard;
 
-import dev.meak.boot.test.MeakBootTest;
+import dev.meak.boot.test.MeakTest;
 import dev.meak.context.IntegrationTestContext;
-import dev.meak.test.InTestContext;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@MeakBootTest
+@MeakTest(CounterPage.class)
 class CounterPageTest {
 
-    private IntegrationTestContext context;
-
-    @InTestContext
-    private CounterPage counterPage;
-
     @Test
-    void incrementUpdatesCounter() {
+    void incrementUpdatesCounter(IntegrationTestContext context) {
         var client = context.openPage("/counter.html");
         var document = client.getDocument();
 

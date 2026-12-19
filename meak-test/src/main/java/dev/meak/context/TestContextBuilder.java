@@ -4,16 +4,21 @@ import org.mockito.Mockito;
 
 import java.util.Arrays;
 
-public class TestContextBuilder extends AppContextBuilderImpl implements AppContextBuilder {
+public class TestContextBuilder extends AppContextBuilderImpl {
 
+    public TestContextBuilder() {
+        withStrictFields();
+    }
 
     public TestContextBuilder withMock(Object singleton) {
-        if (singleton instanceof Class) {
-            withSingleton(Mockito.mock((Class<?>) singleton));
-        } else {
-            withSingleton(singleton);
-        }
+        var instance = singleton instanceof Class<?> type ? Mockito.mock(type) : singleton;
+        withOverride(mockType(instance), instance);
         return this;
+    }
+
+    static Class<?> mockType(Object instance) {
+        var details = Mockito.mockingDetails(instance);
+        return details.isMock() ? details.getMockCreationSettings().getTypeToMock() : instance.getClass();
     }
 
     public TestContextBuilder withMocks(Object... mocks) {
@@ -25,15 +30,4 @@ public class TestContextBuilder extends AppContextBuilderImpl implements AppCont
         withPackage("dev.meak");
         return this;
     }
-
-
-
-    /*
-    private Set<Class<? extends Annotation>> getAllMeakAnnotations() {
-        return new Reflections("dev.meak", new TypeAnnotationsScanner(), new SubTypesScanner()).getTypesAnnotatedWith(Target.class).stream()
-                .filter(Class::isAnnotation)
-                .map(c -> (Class<? extends Annotation>) c).collect(Collectors.toSet());
-    }
-    */
-
 }

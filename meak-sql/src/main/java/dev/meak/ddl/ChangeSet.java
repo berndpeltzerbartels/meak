@@ -14,7 +14,8 @@ import java.lang.annotation.Target;
  * Defines a named set of DDL changes.
  * <p>
  * The value is persisted as the stable change-set id. Use {@link #previous()} to
- * chain change sets in execution order.
+ * chain change sets in execution order. Each independent chain can start
+ * without a predecessor. Change-set ids are global, change ids are local to the set.
  * <p>
  * This annotation is also a MEAK and Spring component stereotype, so change-set
  * classes do not need an additional component annotation.

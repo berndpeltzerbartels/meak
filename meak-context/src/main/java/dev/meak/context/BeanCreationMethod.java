@@ -8,6 +8,28 @@ import java.util.Optional;
 
 @Slf4j
 class BeanCreationMethod extends SingletonMethod {
+    private BeanOverrides overrides;
+    private boolean fallback;
+
+    void checkRuntimeOverrides(BeanOverrides overrides, boolean fallback) {
+        this.overrides = overrides;
+        this.fallback = fallback;
+    }
+
+    @Override
+    protected Object invoke(Object[] args) {
+        var result = super.invoke(args);
+        // A factory declared as an interface can return a more specific overridden type.
+        // An empty result also releases pending collection consumers.
+        if (overrides != null) {
+            var value = result instanceof Optional<?> optional ? optional.orElse(null) : result;
+            if (value != null && overrides.replaces(value.getClass(), getMethod(), fallback)) {
+                return Optional.empty();
+            }
+        }
+        return result;
+    }
+
     BeanCreationMethod(Method method, SingletonWrapper parent, ParameterFactory parameterFactory) {
         super(method, parent, parameterFactory);
     }

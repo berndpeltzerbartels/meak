@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Creates and injects a Mockito argument captor for a test field.
  *
- * <p>Use this together with {@code @MeakBootTest} when a test needs to verify values passed to a mocked or spied
+ * <p>Use this together with {@code @MeakTest} when a test needs to verify values passed to a mocked or spied
  * dependency.</p>
  */
 @Retention(RetentionPolicy.RUNTIME)

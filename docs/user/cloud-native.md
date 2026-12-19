@@ -50,6 +50,19 @@ native images has been lower memory use, fast startup, and compact deployment. F
 the exact target environment before assuming a native executable is faster. If Oracle GraalVM performs better for your
 workload than another Native Image distribution, point the plugin at that installation explicitly.
 
+### Linux build prerequisites
+
+Build on the target operating system and CPU architecture. On Debian or Ubuntu, install the compiler and zlib development files on the build machine, including in the build stage of a container.
+
+```bash
+sudo apt-get install build-essential zlib1g-dev
+```
+
+- **`cannot find -lz`** means the linker cannot locate zlib. Check that `zlib1g-dev` is installed in the environment running `native-image`. See the [GraalVM prerequisites](https://www.graalvm.org/jdk21/reference-manual/native-image/) for other platforms.
+- **`Java heap space` during native compilation** means the image builder ran out of heap. Check the available RAM and container limit first. If there is enough headroom for Gradle, native tools and the OS, try `./gradlew meakNativeCompile --native-image-args="-J-Xmx5g"`. The example sets a build-time heap limit. The running application has its own memory settings.
+
+### Native tasks
+
 The native plugin tasks are:
 
 ```bash

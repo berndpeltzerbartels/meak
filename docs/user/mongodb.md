@@ -75,6 +75,21 @@ class Customer {
 }
 ```
 
+## Dates and times
+
+MEAK stores these document fields as BSON DateTime values with millisecond precision. Any finer precision is lost on storage. Reads and query parameters use the same UTC convention regardless of the JVM time zone.
+
+- `LocalDate` represents a calendar day. MEAK stores midnight UTC and reads the UTC date.
+- `LocalDateTime` stores the given clock time as UTC. Use `Instant` for an event that has already been resolved to a point in time.
+- `Instant` represents a point on the UTC timeline.
+
+Use unquoted parameters in `@MongoQuery`. The following repository method includes the start and excludes the end of the interval.
+
+```java
+@MongoQuery("{ start: { $gte: ?0, $lt: ?1 } }")
+List<Event> findBetween(LocalDateTime start, LocalDateTime end);
+```
+
 ## Repositories
 
 A repository is an interface annotated with `@MongoRepository` and extending `MongoCrudRepository`.

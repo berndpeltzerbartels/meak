@@ -69,7 +69,7 @@ The same plugin can generate missing integration-test skeletons for page control
 ```
 
 The generated tests are written under `src/test/java` in the same package as the page controller. They use
-`@MeakBootTest`, register the page controller in the MEAK test context, and open the page by URL. The MEAK
+`@MeakTest`, register the page controller in the MEAK test context, and open the page by URL. The MEAK
 Gradle plugin adds the required test starter automatically; do not add `meak-test` or `meak-boot-starter-test` again in a
 normal plugin-based build. Existing files are never overwritten, so both tasks are safe to run repeatedly while you add
 controllers.

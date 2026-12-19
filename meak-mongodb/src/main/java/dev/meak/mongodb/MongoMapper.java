@@ -8,6 +8,11 @@ import org.bson.types.ObjectId;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,11 +46,17 @@ class MongoMapper {
         return object;
     }
 
-    Object idValue(Object id, Class<?> targetType) {
-        return toMongoValue(id);
-    }
-
-    private Object toMongoValue(Object value) {
+    Object toMongoValue(Object value) {
+        // Match the Java driver codecs regardless of the JVM's default time zone.
+        if (value instanceof LocalDate date) {
+            return Date.from(date.atStartOfDay().toInstant(ZoneOffset.UTC));
+        }
+        if (value instanceof LocalDateTime dateTime) {
+            return Date.from(dateTime.toInstant(ZoneOffset.UTC));
+        }
+        if (value instanceof Instant instant) {
+            return Date.from(instant);
+        }
         if (value instanceof UUID uuid) {
             return uuid.toString();
         }
@@ -58,6 +69,11 @@ class MongoMapper {
     private Object fromMongoValue(Object value, Class<?> targetType) {
         if (value == null || targetType.isInstance(value)) {
             return value;
+        }
+        if (value instanceof Date date) {
+            if (targetType == LocalDate.class) return LocalDate.ofInstant(date.toInstant(), ZoneOffset.UTC);
+            if (targetType == LocalDateTime.class) return LocalDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
+            if (targetType == Instant.class) return date.toInstant();
         }
         if (targetType == String.class && value instanceof ObjectId objectId) {
             return objectId.toHexString();

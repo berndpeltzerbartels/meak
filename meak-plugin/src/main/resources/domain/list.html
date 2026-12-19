@@ -1,0 +1,19 @@
+<div xmlns:m="https://meak.dev/xsd">
+    <button id="add" m:frontlet="@name@FormFrontlet" m:target-container="@key@">
+        <m:parameter name="id" value="@new@"/>Add @key@
+    </button>
+    <ul id="@table@">
+        <li m:repeat="item:items">
+@values@
+            <button id="edit-${item.id}" m:frontlet="@name@FormFrontlet" m:target-container="@key@">
+                <m:parameter name="id" value="${item.id}"/>Edit
+            </button>
+            <details>
+                <summary>Delete</summary>
+                <button id="delete-${item.id}" m:action="delete">
+                    <m:parameter name="id" value="${item.id}"/>Confirm deletion
+                </button>
+            </details>
+        </li>
+    </ul>
+</div>

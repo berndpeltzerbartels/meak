@@ -197,8 +197,7 @@ class CustomerCleanupSchema {
 
 MEAK discovers change-set classes as normal application components and executes them automatically during context startup
 when `meak-sql` and a `DataSource` are present. The internal runner creates and uses the history table
-`__meak_schema_change`. It runs only changes that are not yet recorded there. Change sets form one linear chain: exactly
-one `@ChangeSet` has no `previous`, every following change set points to its predecessor, and forks or cycles fail fast.
+`__meak_schema_change`. It runs only changes that are not yet recorded there. Each independent domain can start its own chain without `previous`. Change-set IDs must be unique across the application. The same change ID can occur in different sets, for example `customers/001-create` and `orders/001-create`. Keep both IDs stable after execution. For dependencies such as foreign keys, explicitly order the changes with `previous` or add a later change in the same chain. Avoid relying on the order of independent chains. Forks and cycles fail fast.
 Inside one change set, methods are executed alphabetically by their `@Change` id. If a previously executed
 `(changeSetId, changeId)` no longer exists in the discovered change sets, startup fails so accidental refactoring does
 not silently create a second migration history.

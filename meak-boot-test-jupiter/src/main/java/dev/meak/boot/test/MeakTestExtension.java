@@ -1,6 +1,7 @@
 package dev.meak.boot.test;
 
 import dev.meak.context.AppContext;
+import dev.meak.context.Inject;
 import dev.meak.context.IntegrationTestContext;
 import dev.meak.context.TestClient;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -23,20 +24,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class MeakBootTestExtension implements TestInstanceFactory, ParameterResolver {
+public class MeakTestExtension implements TestInstanceFactory, ParameterResolver {
 
-    private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(MeakBootTestExtension.class);
+    private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(MeakTestExtension.class);
 
     @Override
     public Object createTestInstance(TestInstanceFactoryContext factoryContext, ExtensionContext extensionContext) throws TestInstantiationException {
         var testClass = factoryContext.getTestClass();
-        var testFields = createTestFields(testClass);
-        var context = createContext(testClass, testFields.singletons());
-        addInTestContextFields(testFields.fields(), testFields.inTestContextFields(), context);
-        addFrameworkFields(testClass, testFields.fields(), context);
+        var testFields = new HashMap<Field, Object>();
+        var context = createContext(testClass, testFields);
+        addFrameworkFields(testClass, testFields, context);
         extensionContext.getRoot().getStore(NAMESPACE).put(testClass, context);
         var testInstance = context.getSingleton(testClass);
-        injectTestFields(testInstance, testFields.fields());
+        injectTestFields(testInstance, testFields);
         return testInstance;
     }
 
@@ -64,13 +64,12 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
         throw new ParameterResolutionException("Unsupported parameter type: " + parameterType.getName());
     }
 
-    private IntegrationTestContext createContext(Class<?> testClass, Collection<Object> singletons) {
-        var annotation = testClass.getAnnotation(MeakBootTest.class);
+    private IntegrationTestContext createContext(Class<?> testClass, Map<Field, Object> testFields) {
+        var annotation = testClass.getAnnotation(MeakTest.class);
         if (annotation == null) {
-            throw new TestInstantiationException("Missing @MeakBootTest on " + testClass.getName());
+            throw new TestInstantiationException("Missing @MeakTest on " + testClass.getName());
         }
         var builder = IntegrationTestContext.builder()
-                .withBasePackageClass(testClass)
                 .withSingleton(testClass);
         for (String packageName : annotation.packages()) {
             builder.withPackage(packageName);
@@ -78,43 +77,37 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
         for (Class<?> packageClass : annotation.packageClasses()) {
             builder.withBasePackageClass(packageClass);
         }
-        singletons.forEach(builder::withSingleton);
+        for (var type : annotation.value()) builder.withSingleton(type);
+        registerTestFields(testClass, testFields, builder);
         return builder.build();
     }
 
-    private TestFields createTestFields(Class<?> testClass) {
-        var fields = new HashMap<Field, Object>();
-        var singletons = new ArrayList<Object>();
-        var inTestContextFields = new ArrayList<Field>();
+    private void registerTestFields(Class<?> testClass, Map<Field, Object> fields, IntegrationTestContext.Builder builder) {
         for (Field field : fields(testClass)) {
             var mock = isMockField(field);
             var spy = isSpyField(field);
-            var inTestContext = isInTestContextField(field);
-            var instanceProducerAnnotations = List.of(mock, spy, inTestContext).stream().filter(Boolean::booleanValue).count();
+            var captor = isCaptorField(field);
+            long instanceProducerAnnotations = List.of(mock, spy, captor, field.isAnnotationPresent(Inject.class))
+                    .stream().filter(Boolean::booleanValue).count();
             if (instanceProducerAnnotations > 1) {
-                throw new TestInstantiationException("Field may only use one of @Mock, @Spy, or @InTestContext: " + field);
+                throw new TestInstantiationException("Field may only use one of @Mock, @Spy, @Captor or @Inject: " + field);
             }
             if (mock) {
                 var instance = Mockito.mock(field.getType());
+                builder.withMock(field.getType(), instance);
                 fields.put(field, instance);
-                singletons.add(instance);
             }
             if (spy) {
                 var instance = Mockito.mock(field.getType(), Mockito.withSettings()
                         .useConstructor()
                         .defaultAnswer(Mockito.CALLS_REAL_METHODS));
                 fields.put(field, instance);
-                singletons.add(instance);
+                builder.withSingleton(instance);
             }
-            if (inTestContext) {
-                singletons.add(field.getType());
-                inTestContextFields.add(field);
-            }
-            if (isCaptorField(field)) {
+            if (captor) {
                 fields.put(field, ArgumentCaptor.forClass(captorType(field)));
             }
         }
-        return new TestFields(fields, singletons, inTestContextFields);
     }
 
     private void addFrameworkFields(Class<?> testClass, Map<Field, Object> fields, IntegrationTestContext context) {
@@ -122,12 +115,6 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
             if (field.getType().equals(IntegrationTestContext.class)) {
                 fields.putIfAbsent(field, context);
             }
-        }
-    }
-
-    private void addInTestContextFields(Map<Field, Object> fields, Collection<Field> inTestContextFields, IntegrationTestContext context) {
-        for (Field field : inTestContextFields) {
-            fields.put(field, context.getSingleton(field.getType()));
         }
     }
 
@@ -141,10 +128,6 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
 
     private boolean isCaptorField(Field field) {
         return hasAnnotation(field, dev.meak.test.Captor.class, "org.mockito.Captor");
-    }
-
-    private boolean isInTestContextField(Field field) {
-        return field.isAnnotationPresent(dev.meak.test.InTestContext.class);
     }
 
     private boolean hasAnnotation(Field field, Class<? extends Annotation> meakAnnotation, String optionalAnnotationName) {
@@ -189,9 +172,5 @@ public class MeakBootTestExtension implements TestInstanceFactory, ParameterReso
             current = current.getSuperclass();
         }
         return fields;
-    }
-
-    private record TestFields(Map<Field, Object> fields, Collection<Object> singletons,
-                              Collection<Field> inTestContextFields) {
     }
 }

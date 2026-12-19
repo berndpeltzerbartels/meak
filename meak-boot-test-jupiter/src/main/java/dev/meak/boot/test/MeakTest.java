@@ -11,14 +11,17 @@ import java.lang.annotation.Target;
  * Enables the MEAK JUnit Jupiter integration test context for a test class.
  *
  * <p>The extension starts a small MEAK test context, scans the configured packages, and supports the field annotations
- * from {@code dev.meak.test} such as {@code @Mock}, {@code @Spy}, {@code @Captor}, and {@code @InTestContext}. Use this
+ * from {@code dev.meak.test} such as {@code @Mock}, {@code @Spy}, {@code @Captor}. Use this
  * annotation for page/frontlet integration tests and for component tests that should run with MEAK dependency injection
  * instead of manually wiring every dependency.</p>
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-@ExtendWith(MeakBootTestExtension.class)
-public @interface MeakBootTest {
+@ExtendWith(MeakTestExtension.class)
+public @interface MeakTest {
+
+    /** Application classes to register. Only explicitly specified packages are scanned. */
+    Class<?>[] value() default {};
 
     /**
      * Package names to scan for MEAK components used by the test context.
