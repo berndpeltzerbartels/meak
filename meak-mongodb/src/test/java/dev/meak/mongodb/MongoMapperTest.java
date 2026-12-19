@@ -1,8 +1,11 @@
 package dev.meak.mongodb;
 
 import org.bson.Document;
+import org.bson.types.Decimal128;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -97,5 +100,34 @@ class MongoMapperTest {
 
     @MongoDocument("products")
     record Product(String id, String name) {
+    }
+
+    @MongoDocument("balances")
+    static class Balance {
+        String id;
+        BigInteger units;
+        BigDecimal amount;
+    }
+
+    @Test
+    void exactNumbersRoundTripWithoutUsingDouble() {
+        var balance = new Balance();
+        balance.id = "a";
+        balance.units = new BigInteger("1234567890123456789012345678901234");
+        balance.amount = new BigDecimal("-12345678901234567890.12345678901200");
+        Document stored = mapper.toDocument(balance);
+        assertInstanceOf(Decimal128.class, stored.get("units"));
+        assertInstanceOf(Decimal128.class, stored.get("amount"));
+        Balance result = mapper.toObject(stored, Balance.class);
+        assertEquals(balance.units, result.units);
+        assertEquals(balance.amount, result.amount);
+    }
+
+    @Test
+    void rejectsPrecisionLossAndFractionalIntegerReads() {
+        assertThrows(NumberFormatException.class, () -> mapper.toMongoValue(new BigInteger("12345678901234567890123456789012345")));
+        var invalid = new Document("units", new Decimal128(new BigDecimal("1.5")));
+        assertThrows(ArithmeticException.class, () -> mapper.toObject(invalid, Balance.class));
+        assertNull(mapper.toObject(new Document(), Balance.class).amount);
     }
 }

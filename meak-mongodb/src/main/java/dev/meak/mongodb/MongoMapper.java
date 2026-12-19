@@ -4,10 +4,13 @@ import dev.meak.utils.lang.ClassUtils;
 import dev.meak.utils.lang.FieldUtil;
 
 import org.bson.Document;
+import org.bson.types.Decimal128;
 import org.bson.types.ObjectId;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -57,6 +60,12 @@ class MongoMapper {
         if (value instanceof Instant instant) {
             return Date.from(instant);
         }
+        if (value instanceof BigInteger integer) {
+            return new Decimal128(new BigDecimal(integer));
+        }
+        if (value instanceof BigDecimal decimal) {
+            return new Decimal128(decimal);
+        }
         if (value instanceof UUID uuid) {
             return uuid.toString();
         }
@@ -69,6 +78,10 @@ class MongoMapper {
     private Object fromMongoValue(Object value, Class<?> targetType) {
         if (value == null || targetType.isInstance(value)) {
             return value;
+        }
+        if (targetType == BigInteger.class || targetType == BigDecimal.class) {
+            BigDecimal decimal = value instanceof Decimal128 bson ? bson.bigDecimalValue() : new BigDecimal(value.toString());
+            return targetType == BigInteger.class ? decimal.toBigIntegerExact() : decimal;
         }
         if (value instanceof Date date) {
             if (targetType == LocalDate.class) return LocalDate.ofInstant(date.toInstant(), ZoneOffset.UTC);

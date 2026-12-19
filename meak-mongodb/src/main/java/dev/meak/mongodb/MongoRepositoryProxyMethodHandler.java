@@ -4,6 +4,7 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import dev.meak.context.ProxyMethodHandler;
 import org.bson.Document;
+import org.bson.types.Decimal128;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
@@ -115,6 +116,10 @@ class MongoRepositoryProxyMethodHandler extends ProxyMethodHandler {
         }
 
         private String toJson(Object value) {
+            if (value instanceof Decimal128 decimal) {
+                // A plain JSON number would be parsed as a double or a signed integer.
+                return "{\"$numberDecimal\":\"" + decimal + "\"}";
+            }
             if (value instanceof Date date) {
                 // Canonical Extended JSON preserves BSON DateTime even before the Unix epoch.
                 return "{\"$date\":{\"$numberLong\":\"" + date.getTime() + "\"}}";

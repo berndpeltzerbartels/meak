@@ -75,6 +75,13 @@ class Customer {
 }
 ```
 
+## Exact numbers (from 0.3.0)
+
+MEAK maps `BigDecimal` and `BigInteger` to BSON Decimal128, including parameters in `@MongoQuery`.
+Decimal128 supports up to 34 significant decimal digits within its exponent range. Values that would
+require rounding fail on conversion. Reading a fractional value into `BigInteger` also fails.
+MEAK 0.2.0 does not support this round trip.
+
 ## Dates and times
 
 MEAK stores these document fields as BSON DateTime values with millisecond precision. Any finer precision is lost on storage. Reads and query parameters use the same UTC convention regardless of the JVM time zone.

@@ -9,6 +9,8 @@ import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -175,5 +177,28 @@ class MongoDbSystemTest {
     enum CustomerType {
         DEFAULT,
         PREMIUM
+    }
+
+    @MongoDocument("prices")
+    record Price(String id, BigInteger units, BigDecimal amount) {}
+
+    @MongoRepository
+    interface Prices extends MongoCrudRepository<Price, String> {
+        @MongoQuery("{ units: ?0, amount: { $gte: ?1 } }")
+        List<Price> atLeast(BigInteger units, BigDecimal amount);
+    }
+
+    @Test
+    void storesAndQueriesAdjacentDecimal128ValuesExactly() {
+        database.getCollection("prices").drop();
+        var prices = new MongoRepositoryProxyFactory<Prices>(database).createProxy(Prices.class);
+        var units = new BigInteger("123456789012345678901234567890");
+        var amount = new BigDecimal("9007199254740993.000000000001");
+        var high = new Price("high", units, amount);
+        prices.save(high);
+        prices.save(new Price("low", units, amount.subtract(amount.ulp())));
+        prices.save(new Price("other", units.add(BigInteger.ONE), amount));
+        assertThat(prices.findById("high")).contains(high);
+        assertThat(prices.atLeast(units, amount)).containsExactly(high);
     }
 }
