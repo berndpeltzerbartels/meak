@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Replace `@MeakBootTest` with `@MeakTest`. Register components explicitly or use `packages` and
+  `packageClasses` for scanning. Replace unused `@InTestContext` fields with class registrations.
+  Use `@Inject` to access a registered bean. Regenerate generated tests with the matching plugin version.
+- `@Mock` and `withMock` supply missing dependencies or replace matching beans in the test context.
+
+### Added
+
+- Generate domain packages, CRUD pages, frontlets and tests with `meakDomain`. Inspect the output with
+  `--preview --code` before writing files.
+- Map and query MongoDB dates with `LocalDate`, `LocalDateTime` and `Instant` using UTC and millisecond precision.
+- Support independent SQL change-set chains in a deterministic order.
+
+### Fixed
+
+- Discover pages and change sets registered through component annotations in native applications.
+- Exclude class files from native resources even when GraalVM matches paths with a trailing slash.
+- Validate Kotlin and Groovy templates and track generated sources in Gradle.
+- Keep injected property values out of debug logs.
+
 ## 0.1.0 (MEAK)
 
 - Renamed the framework, Gradle tasks, generated types, and runtime identifiers for MEAK.
