@@ -24,7 +24,7 @@ class SseServiceTest {
         service.registerEmitter("client-1", null, emitter1);
         service.registerEmitter("client-2", null, emitter2);
 
-        service.publish(RefreshEvent.toAll("score-updated"));
+        new SseRefreshEventPublisher(service).publish(RefreshEvent.toAll("score-updated"));
 
         verify(emitter1).send("data:score-updated\n\n");
         verify(emitter2).send("data:score-updated\n\n");
@@ -41,7 +41,7 @@ class SseServiceTest {
         service.registerEmitter("client-2", null, activeEmitter);
         service.unregisterEmitter("client-1", disconnectedEmitter);
 
-        service.publish(RefreshEvent.toAll("score-updated"));
+        new SseRefreshEventPublisher(service).publish(RefreshEvent.toAll("score-updated"));
         service.registerEmitter("client-1", null, reconnectedEmitter);
 
         verify(activeEmitter).send("data:score-updated\n\n");
@@ -60,7 +60,7 @@ class SseServiceTest {
         service.registerEmitter("client-2", "user-1", emitter2);
         service.registerEmitter("client-3", "user-2", emitterOther);
 
-        service.publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1"))));
+        new SseRefreshEventPublisher(service).publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1"))));
 
         verify(emitter1).send("data:score-updated\n\n");
         verify(emitter2).send("data:score-updated\n\n");
@@ -76,7 +76,7 @@ class SseServiceTest {
         service.registerEmitter("client-1", "user-1", disconnectedEmitter);
         service.unregisterEmitter("client-1", disconnectedEmitter);
 
-        service.publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1"))));
+        new SseRefreshEventPublisher(service).publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1"))));
         service.registerEmitter("client-1", "user-1", reconnectedEmitter);
 
         verify(disconnectedEmitter, never()).send(anyString());
@@ -94,7 +94,7 @@ class SseServiceTest {
         service.registerEmitter("client-2", "user-1", emitter2);
         service.registerEmitter("client-3", "user-2", emitterOther);
 
-        service.publishToClient("score-updated", "client-2");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-2");
 
         verify(emitter1, never()).send(anyString());
         verify(emitter2).send("data:score-updated\n\n");
@@ -110,7 +110,7 @@ class SseServiceTest {
         service.registerEmitter("client-1", "user-1", firstWindowEmitter);
         service.registerEmitter("client-1", "user-1", secondWindowEmitter);
 
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
 
         verify(firstWindowEmitter, never()).close();
         verify(secondWindowEmitter, never()).close();
@@ -128,7 +128,7 @@ class SseServiceTest {
         service.registerEmitter("client-1", "user-1", remainingWindowEmitter);
         service.unregisterEmitter("client-1", closedWindowEmitter);
 
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
 
         verify(closedWindowEmitter, never()).send(anyString());
         verify(remainingWindowEmitter).send("data:score-updated\n\n");
@@ -140,7 +140,7 @@ class SseServiceTest {
         var firstWindowEmitter = openEmitter();
         var secondWindowEmitter = openEmitter();
 
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
         service.registerEmitter("client-1", "user-1", firstWindowEmitter);
         service.registerEmitter("client-1", "user-1", secondWindowEmitter);
 
@@ -153,7 +153,7 @@ class SseServiceTest {
         var service = new SseService(mock(UserSecurityService.class));
         var emitter = openEmitter();
 
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
         service.registerEmitter("client-1", null, emitter);
 
         verify(emitter).send("data:score-updated\n\n");
@@ -167,7 +167,7 @@ class SseServiceTest {
         var reconnectedEmitter = openEmitter();
 
         service.registerEmitter("client-1", null, closedEmitter);
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
         service.registerEmitter("client-1", null, reconnectedEmitter);
 
         verify(closedEmitter, never()).send(anyString());
@@ -181,7 +181,7 @@ class SseServiceTest {
         var reconnectedEmitter = openEmitter();
 
         service.registerEmitter("client-1", null, failingEmitter);
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
         service.registerEmitter("client-1", null, reconnectedEmitter);
 
         verify(failingEmitter).send("data:score-updated\n\n");
@@ -195,7 +195,7 @@ class SseServiceTest {
         var failingEmitter = failingEmitter();
         var reconnectedEmitter = openEmitter();
 
-        service.publishToClient("score-updated", "client-1");
+        new SseRefreshEventPublisher(service).publishToClient("score-updated", "client-1");
         service.registerEmitter("client-1", null, failingEmitter);
         service.registerEmitter("client-1", null, reconnectedEmitter);
 
@@ -211,7 +211,7 @@ class SseServiceTest {
         var reconnectedEmitter = openEmitter();
 
         service.registerEmitter("client-1", null, failingEmitter);
-        service.publish(RefreshEvent.toAll("score-updated"));
+        new SseRefreshEventPublisher(service).publish(RefreshEvent.toAll("score-updated"));
         service.registerEmitter("client-1", null, reconnectedEmitter);
 
         verify(failingEmitter).send("data:score-updated\n\n");
@@ -229,7 +229,7 @@ class SseServiceTest {
         service.registerEmitter("client-2", "user-2", emitter2);
         service.registerEmitter("client-3", null, emitterAnonymous);
 
-        service.publish("score-updated", RefreshTarget.allUsers());
+        new SseRefreshEventPublisher(service).publish("score-updated", RefreshTarget.allUsers());
 
         verify(emitter1).send("data:score-updated\n\n");
         verify(emitter2).send("data:score-updated\n\n");
@@ -240,7 +240,7 @@ class SseServiceTest {
     void publishToUserFailsWithoutAuthenticationModule() {
         var service = new SseService(new DefaultUserSecurityService());
 
-        assertThatThrownBy(() -> service.publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1")))))
+        assertThatThrownBy(() -> new SseRefreshEventPublisher(service).publish(new RefreshEvent("score-updated", Set.of(RefreshTarget.user("user-1")))))
                 .isInstanceOf(UserTargetingNotAvailableException.class)
                 .hasMessageContaining("meak-authentication");
     }
@@ -249,7 +249,7 @@ class SseServiceTest {
     void publishToAllUsersFailsWithoutAuthenticationModule() {
         var service = new SseService(new DefaultUserSecurityService());
 
-        assertThatThrownBy(() -> service.publish("score-updated", RefreshTarget.allUsers()))
+        assertThatThrownBy(() -> new SseRefreshEventPublisher(service).publish("score-updated", RefreshTarget.allUsers()))
                 .isInstanceOf(UserTargetingNotAvailableException.class)
                 .hasMessageContaining("meak-authentication");
     }
