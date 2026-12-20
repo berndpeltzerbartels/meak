@@ -28,7 +28,7 @@ java {
 }
 // Local variables for versions
 var lombokVersion = rootProject.ext.libraryVersions.lombok
-var mockitoVersion = "5.2.0"
+var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var junitVersion = "5.7.0"
 var assertjVersion = rootProject.ext.libraryVersions.assertj
 var groovyVersion = rootProject.ext.libraryVersions.groovy

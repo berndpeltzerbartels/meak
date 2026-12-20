@@ -32,7 +32,7 @@ var junitVersion = rootProject.ext.libraryVersions.junit
 var assertjVersion = rootProject.ext.libraryVersions.assertj
 var jacksonVersion = "2.14.1"
 var gsonVersion = rootProject.ext.libraryVersions.gson
-var mockitoVersion = "5.2.0"
+var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var groovyVersion = rootProject.ext.libraryVersions.groovy
 
 

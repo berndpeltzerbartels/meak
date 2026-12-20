@@ -60,7 +60,7 @@ tasks.named('processResources', ProcessResources) {
 
 // Bibliotheks- und Tooling-Setup
 def lombokVersion = rootProject.ext.libraryVersions.lombok
-def mockitoVersion = "5.2.0"
+def mockitoVersion = rootProject.ext.libraryVersions.mockito
 def junitVersion = "5.7.0"
 def assertjVersion = rootProject.ext.libraryVersions.assertj
 def graalVersion = "23.0.1"
