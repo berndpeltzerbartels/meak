@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Reject whitespace-only strings with `@Mandatory` and preserve whitespace in nonblank input.
+- Allow tests to mock `RefreshEventPublisher` without removing the SSE subscription service.
 - Keep Lombok on the compiler and annotation processor paths only. Applications no longer inherit a Lombok runtime dependency.
 - Support Gradle 9 in project dependency resolution and native builds. Application builds were tested on JDK 17, 21, 25 and 27 with Gradle 9.8.1.
 - Resolve MEAK repository factories through the MEAK context in Spring applications so they can use MEAK data sources. Create each proxy once.
