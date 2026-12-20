@@ -12,6 +12,12 @@ When the browser opens a page URL, MEAK matches the URL to a `@Page` controller.
 ```java
 @Page("/products/{id}.html")
 class ProductPage {
+    private final ProductService productService;
+
+    ProductPage(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData("product")
     Product product(@PathVariable("id") long id) {
@@ -186,7 +192,7 @@ A form action adds binding and validation before the action method runs.
 
 ```java
 @Action
-PageResponse save(@FormData("product") ProductForm product) {
+PageResponse save(@FormData("product") Product product) {
     productService.save(product);
     return new PageResponse(ProductDetailsPage.class)
             .pathVariable("id", product.id());
@@ -202,13 +208,13 @@ of being overwritten by the initial default again.
 
 ```java
 @FormData(value = "step", load = ModelDataLoad.INITIAL)
-PipelineStepForm initiallySelectedStep(@SharedValue("selectedStep") PipelineStep selectedStep) {
-    return PipelineStepForm.from(selectedStep);
+PipelineStep initiallySelectedStep(@SharedValue("selectedStep") PipelineStep selectedStep) {
+    return selectedStep;
 }
 
 @FormData(value = "step", load = ModelDataLoad.AFTER_ACTION)
-PipelineStepForm emptyStepForm(@SharedValue("pipeline") Pipeline pipeline) {
-    return PipelineStepForm.newStep(pipeline.id());
+PipelineStep emptyStepForm(@SharedValue("pipeline") Pipeline pipeline) {
+    return PipelineStep.newStep(pipeline.id());
 }
 ```
 
@@ -220,8 +226,8 @@ Because `@Action` is a lifecycle filter, this method is not called when MEAK ini
 ```java
 @Action
 @FormData("step")
-PipelineStepForm selectStep(@ActionParameter("stepId") long stepId) {
-    return PipelineStepForm.from(pipelineService.step(stepId));
+PipelineStep selectStep(@ActionParameter("stepId") long stepId) {
+    return pipelineService.step(stepId);
 }
 ```
 

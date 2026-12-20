@@ -14,6 +14,18 @@ a runnable JVM jar or compiled to a GraalVM native executable with the MEAK Grad
 
 Use the Kotlin JVM plugin together with the MEAK Gradle plugin:
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle`
 
 ```groovy
@@ -62,7 +74,7 @@ import dev.meak.validation.Mandatory
 @HtmlFile("KotlinPage.html")
 class KotlinPage {
 
-    private var saved = KotlinForm(name = "initial", amount = 3)
+    private var saved = Order(name = "initial", amount = 3)
 
     @ModelData("headline")
     fun headline(@PathVariable("id") id: Int, @QueryParameter("mode") mode: String?): String {
@@ -70,18 +82,18 @@ class KotlinPage {
     }
 
     @FormData("form")
-    fun form(): KotlinForm = saved
+    fun form(): Order = saved
 
     @ModelData("saved")
     fun saved(): String = "${saved.name}:${saved.amount}"
 
     @Action("save")
-    fun save(@FormData("form") form: KotlinForm) {
+    fun save(@FormData("form") form: Order) {
         saved = form
     }
 }
 
-class KotlinForm(
+class Order(
     @field:Mandatory
     var name: String = "",
     var amount: Int = 0
@@ -113,7 +125,7 @@ class KotlinForm(
 </html>
 ```
 
-The action receives a deserialized `KotlinForm`. MEAK validates the form before the action runs. If validation fails, the
+The action receives a deserialized `Order`. MEAK validates the form before the action runs. If validation fails, the
 action is not called, the submitted values stay visible, and validation messages/classes are rendered like in Java and
 Groovy controllers.
 

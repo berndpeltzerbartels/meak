@@ -152,10 +152,13 @@ class ResponseWriter {
 
     private void setResponseBody(Object returnValue, HttpResponse response) {
         switch (response.getContentType()) {
+            case JSON:
+                // Preserve already encoded JSON returned as text by existing controllers.
+                response.setBody(returnValue instanceof CharSequence text
+                        ? text.toString().getBytes(StandardCharsets.UTF_8) : toJsonBytes(returnValue));
+                break;
             case JSON_UTF8:
-                var json = toJsonBytes(returnValue);
-                // JSON ist per Definition UTF-8, daher ist getBytes() hier sicher.
-                response.setBody(json);
+                response.setBody(toJsonBytes(returnValue));
                 break;
             case FORM_URLENCODED:
                 String formData;

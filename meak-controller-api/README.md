@@ -15,11 +15,25 @@ API without selecting a runtime.
 
 ## Dependency Model
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
+Apply the [MEAK Gradle plugin](../docs/user/gradle-plugin.md) in `build.gradle` to manage the MEAK versions.
+
 Use one runtime dependency in an application:
 
 ```groovy
 dependencies {
-    implementation("dev.meak:meak-boot:<version>")
+    implementation("dev.meak:meak-boot")
 }
 ```
 
@@ -27,7 +41,7 @@ or:
 
 ```groovy
 dependencies {
-    implementation("dev.meak:meak-spring:<version>")
+    implementation("dev.meak:meak-spring")
 }
 ```
 
@@ -48,6 +62,12 @@ import dev.meak.PathVariable;
 
 @Page("/products/{id}")
 public class ProductPage {
+    private final ProductService productService;
+
+    ProductPage(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData
     public Product product(@PathVariable("id") Long id) {

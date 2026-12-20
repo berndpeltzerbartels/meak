@@ -164,6 +164,12 @@ Path variables from a page URL are available to model and action methods.
 ```java
 @Page("/orders/{orderId}.html")
 class OrderPage {
+    private final OrderService orderService;
+
+    OrderPage(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
 
     @ModelData
     Order order(@PathVariable("orderId") long orderId) {
@@ -182,6 +188,19 @@ Action-specific parameters can be passed from templates with `m:parameter`.
 ```
 
 ## Frontlets
+
+### When to use a frontlet
+
+| What should happen? | Start with | Example |
+| --- | --- | --- |
+| Open a screen directly from a link | Page | A customer detail URL |
+| Reuse markup with data from the surrounding controller | [Include](#includes) | A header |
+| Refresh or replace a region with its own controller | [Frontlet container](#frontlet-containers) | The editor replaces the list |
+| Keep the list visible while editing in a popup | [Modal](modals.md) | Save and reload the opener, or cancel |
+| Perform one operation on the current view | Action | Recalculate a quote |
+| Notify other views or clients | [Refresh event](events.md) | Update a second user's list |
+
+A page alone is enough for a small form. A frontlet can open a modal. An edit that needs its own bookmark usually deserves a page.
 
 A frontlet is a reusable UI controller annotated with `@Frontlet`. Frontlets render HTML fragments and can be embedded inside
 pages or other frontlets.
@@ -247,11 +266,13 @@ Attribute syntax:
 An action can target a container:
 
 ```html
-<button m:action="showDetails" target-container="main">
+<button m:action="showDetails" m:target-container="main">
     <m:parameter name="productId" value="${product.id}"/>
     Show details
 </button>
 ```
+
+Use `m:target-container` on ordinary HTML buttons and `target-container` on `<m:button>`. For a frontlet link inside a container, the enclosing container can supply the target. For a link outside one, either specify the target explicitly or supply a default via `@Frontlet(containerId = "main")`. With two containers, verify that the other view retains its contents after the click.
 
 ## Includes
 

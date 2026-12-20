@@ -124,6 +124,18 @@ class DeserializationTest {
     }
 
     @Test
+    void readsFurtherFieldsAfterEmptyArrays() throws NoSuchMethodException {
+        var parameter = getClass().getDeclaredMethod("testMethodBeanParameter", TestBean.class).getParameters()[0];
+        var json = """
+                {"stringArrayField":[], "intArrayField":[], "localDateField":"2021-01-01"}
+                """;
+        var bean = (TestBean) mainDeserializer.deserialize(json, parameter, userContext, new PostProcessingResults());
+        assertThat(bean.getStringArrayField()).isEmpty();
+        assertThat(bean.getIntArrayField()).isEmpty();
+        assertThat(bean.getLocalDateField()).isEqualTo(LocalDate.of(2021, 1, 1));
+    }
+
+    @Test
     void deserializeArrayField() throws NoSuchMethodException {
         var parameter = getClass().getDeclaredMethod("testMethodBeanParameter", TestBean.class).getParameters()[0];
         var json = "{\"stringArrayField\":[\"a\",\"b\"]}";

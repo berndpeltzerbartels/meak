@@ -13,6 +13,18 @@ the database by itself, not even inside a transaction. Database writes happen on
 
 ## Dependency
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle`
 
 ```groovy
@@ -33,6 +45,22 @@ dependencies {
 ```
 
 When the MEAK Gradle plugin is used, omit the MEAK version as usual.
+
+## Choosing a driver
+
+On the JVM add your JDBC driver as `runtimeOnly`. For [MEAK Boot Native](cloud-native.md#database-modules) use the matching H2, PostgreSQL or MariaDB module. A custom JDBC driver on the JVM does not imply a supported native build.
+
+### Separate test database
+
+For a Gradle MEAK Boot project with PostgreSQL in production and H2 for tests, add `testRuntimeOnly "com.h2database:h2:2.2.224"` under `dependencies`. Keep production credentials outside the build. In `src/test/resources/application.properties` use:
+
+```properties
+meak.sql.url=jdbc:h2:mem:shop_test;DB_CLOSE_DELAY=-1
+meak.sql.user=sa
+meak.sql.password=
+```
+
+Gradle puts test resources ahead of main resources on the test classpath. Check the effective JDBC URL before writing. A connection's `getMetaData().getURL()` should identify `shop_test`. Use a separate database on the production engine to check dialect-specific SQL, locking and migrations. Give test credentials access only to that database. For MongoDB see [MongoDB test setup](mongodb.md#test-database).
 
 ## DataSource
 
@@ -151,6 +179,8 @@ constraints. Functions, procedures, triggers, and other database-specific object
 `sql(...)`; for those objects, dropping and recreating is usually clearer than trying to model every dialect-specific
 alter operation.
 
+`BaseSchema.java`
+
 ```java
 import dev.meak.ddl.Change;
 import dev.meak.ddl.ChangeSet;
@@ -167,6 +197,14 @@ class BaseSchema {
         customers.addColumn("email").varchar(200).unique();
     }
 }
+```
+
+`CustomerStatusSchema.java`
+
+```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
 
 @ChangeSet(value = "customer-status", previous = BaseSchema.class)
 class CustomerStatusSchema {
@@ -292,10 +330,11 @@ class CustomerOrdersSchema {
 }
 ```
 
+`Customer.java`
+
 ```java
 import dev.meak.sql.Entity;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Entity("customers")
@@ -305,6 +344,14 @@ class Customer {
     String lastName;
     List<Order> orders;
 }
+```
+
+`Order.java`
+
+```java
+import dev.meak.sql.Entity;
+
+import java.math.BigDecimal;
 
 @Entity("orders")
 class Order {
@@ -320,7 +367,6 @@ import dev.meak.sql.CrudRepository;
 import dev.meak.sql.Delete;
 import dev.meak.sql.Param;
 import dev.meak.sql.Repository;
-import dev.meak.sql.Save;
 import dev.meak.sql.Select;
 import dev.meak.sql.Update;
 
@@ -342,23 +388,18 @@ interface CustomerRepository extends CrudRepository<Customer, Long> {
     @Select("select * from customers where last_name = {lastName}")
     List<Customer> findByLastName(@Param("lastName") String lastName);
 
-    @Save
-    Customer saveCustomer(Customer customer);
-
     @Update("update customers set last_name = {lastName} where id = {id}")
     boolean rename(@Param("id") long id, @Param("lastName") String lastName);
-
-    @Delete
-    boolean deleteCustomer(Customer customer);
 
     @Delete("delete from customers where id = {id}")
     int deleteOnlyCustomerRow(@Param("id") long id);
 }
 ```
 
-`findWithOrders` returns one `Customer` whose `orders` list is assembled from the joined rows. `@Save` stores the
-customer row and then inserts or updates the order rows, setting `orders.customer_id` from the customer primary key.
-`@Delete` without SQL deletes the object graph from the leaves toward the root so foreign-key constraints are respected.
+`findWithOrders` returns one `Customer` whose `orders` list is assembled from the joined rows. The repository inherits
+`save` and `delete` from `CrudRepository`. Calling `save(customer)` stores the customer row and then inserts or
+updates the order rows, setting `orders.customer_id` from the customer primary key. Calling `delete(customer)`
+deletes the object graph from the leaves toward the root so foreign-key constraints are respected.
 The explicit `@Delete("...")` method is just a normal SQL statement and does not perform entity cascade handling.
 
 ## Repositories
@@ -537,6 +578,7 @@ For application code, the most common shape is the Spring-like one: put `@Transa
 method, but inject and call the service through its interface:
 
 ```java
+import dev.meak.context.Service;
 import dev.meak.sql.Transactional;
 
 @Service
@@ -578,6 +620,15 @@ If every method of a service should run in a transaction, annotate the implement
 @Service
 class CustomerServiceImpl implements CustomerService {
 
+    private final CustomerRepository customers;
+    private final AuditLogRepository auditLog;
+
+    CustomerServiceImpl(CustomerRepository customers, AuditLogRepository auditLog) {
+        this.customers = customers;
+        this.auditLog = auditLog;
+    }
+
+    @Override
     public void createCustomer(Customer customer) {
         customers.save(customer);
         auditLog.insert("created customer " + customer.id());

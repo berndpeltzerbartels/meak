@@ -82,7 +82,7 @@ page still has missing behavior.
 ## Test A Page
 
 For plugin-based builds, the most compact style is `@MeakTest`. The extension creates the MEAK integration-test
-context, injects it into an `IntegrationTestContext` field, and supports MEAK context annotations on the test class. This
+context and supplies it as an `IntegrationTestContext` method parameter or field. This
 test style is independent of the application runtime: generated tests use the MEAK test context for MEAK Boot and Spring
 Boot applications alike.
 
@@ -99,13 +99,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @MeakTest({ProductPage.class, ProductService.class})
 class ProductPageTest {
 
-    private IntegrationTestContext context;
-
-    @dev.meak.context.Inject
-    private ProductService productService;
-
     @Test
-    void opensProductPage() {
+    void opensProductPage(IntegrationTestContext context) {
         var client = context.openPage("/products/42.html");
         var document = client.getDocument();
 
@@ -121,6 +116,7 @@ Use `@Inject` to access a registered bean. A single field needs exactly one matc
 A collection receives all matching instances.
 
 `@Mock` and `IntegrationTestContext.builder().withMock(mock)` supply a missing dependency or replace one matching bean.
+See [Mock a service with Mockito](#mock-a-service-with-mockito) for the Gradle dependency and a complete test.
 Multiple matching beans are ambiguous. Mock a specific implementation to keep other collection members.
 When a factory declares the mocked interface, MEAK skips the factory method. When it declares a broader type,
 MEAK may need to call the factory to identify the actual implementation. Mock the declared type to avoid factory side effects.
@@ -161,6 +157,8 @@ import dev.meak.context.Component;
 import dev.meak.context.IntegrationTestContext;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @MeakTest({ProductPage.class, ProductPageTest.ProductTestConfig.class})
 class ProductPageTest {
 
@@ -169,7 +167,7 @@ class ProductPageTest {
     @Test
     void opensProductPage() {
         var client = context.openPage("/products.html");
-        // assertions here
+        assertEquals("Desk", client.getDocument().getElementById("name").getInnerText());
     }
 
     @Component
@@ -313,6 +311,17 @@ Opening by class is useful for very small tests where the URL is not part of the
 
 ## Interact With The Document
 
+After a rejected Save, assert the visible field message and verify that nothing was saved. Correct the
+input in the open form and save again. A visible Save button alone cannot distinguish validation from
+a failed request. If an element is unexpectedly missing after a click, check the test report for
+`Unhandled controller exception` and the underlying `Caused by` before changing the selector.
+
+<!-- since:0.3.0 -->
+An unhandled controller failure during a page load or interaction fails that test call with the original
+exception attached. A validation rejection or a handled exception still follows the normal UI flow.
+Direct `context.invokeBackend(...)` calls still return the HTTP response for status and body assertions.
+<!-- end-since -->
+
 The rendered document supports DOM-style lookup and interaction. After opening a page, navigate by clicking links or
 buttons instead of calling `openPage` again in the same flow.
 
@@ -368,54 +377,81 @@ The matching template can use normal `m:drag` and `m:drop` attributes:
 
 See [Drag and drop](drag-and-drop.md) for the template syntax.
 
+## Mock a service with Mockito
+
+Use a mock for a UI test that needs predictable service results without starting a database.
+In the [Customer example](https://meak.dev/ai/examples/customer.md), the list frontlet calls `CustomerService.all()`.
+Include the page and its frontlets in `@MeakTest`. The `@Mock` field supplies the service to their constructors.
+
+The MEAK Boot test starter includes Mockito at runtime. To import `when` and `verify` in Java, add this line
+inside the existing Gradle `dependencies` block if Mockito is missing from the test compile classpath.
+
+```groovy
+testImplementation "org.mockito:mockito-core:5.2.0"
+```
+
+Save this file as `src/test/java/example/customer/CustomerListTest.java`. Set up the return value before
+opening the page because MEAK loads the list during rendering.
+
+```java
+package example.customer;
+
+import dev.meak.boot.test.MeakTest;
+import dev.meak.context.IntegrationTestContext;
+import dev.meak.test.Mock;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@MeakTest({CustomersPage.class, CustomerListFrontlet.class, CustomerFormFrontlet.class})
+class CustomerListTest {
+    @Mock CustomerService service;
+
+    @Test
+    void displaysCustomerFromService(IntegrationTestContext context) {
+        when(service.all()).thenReturn(List.of(new Customer(7L, "Ada", "ada@example.org")));
+
+        var page = context.openPage("/customers.html");
+        assertEquals("Ada", page.getDocument().getElementById("name-7").getInnerText());
+        verify(service).all();
+    }
+}
+```
+
+Run `./gradlew test --tests example.customer.CustomerListTest`. Use the static Mockito method
+`when(service.all()).thenReturn(...)`. The service interface has no `when` method.
+If several actions need to share state, pass a small in-memory implementation to `withSingleton` instead.
+
 ## Build The Test Context
 
-Register individual classes or instances when you want a small, explicit test:
+Register individual classes or instances when you want a small, explicit test. Here `productService` is an
+instance of the service required by the page.
 
 ```java
-context =IntegrationTestContext.
-
-builder()
-        .
-
-withSingleton(ProductPage .class)
-        .
-
-withSingleton(productService)
-        .
-
-build();
+var context = IntegrationTestContext.builder()
+        .withSingleton(ProductPage.class)
+        .withSingleton(productService)
+        .build();
 ```
 
-Use package scanning when the test should load a larger slice:
+Use package scanning when the test should load a larger slice.
 
 ```java
-context =IntegrationTestContext.
-
-builder()
-        .
-
-withBasePackageClass(Application .class)
-        .
-
-build();
+var context = IntegrationTestContext.builder()
+        .withBasePackageClass(Application.class)
+        .build();
 ```
 
-You can also include and exclude packages explicitly:
+You can also include and exclude packages explicitly.
 
 ```java
-context =IntegrationTestContext.
-
-builder()
-        .
-
-withPackage("example.products")
-        .
-
-withoutPackage("example.external")
-        .
-
-build();
+var context = IntegrationTestContext.builder()
+        .withPackage("example.products")
+        .withoutPackage("example.products.external")
+        .build();
 ```
 
 The MEAK test context recognizes MEAK context annotations and common Spring stereotypes for component discovery, but it is
@@ -501,6 +537,12 @@ It shows the complete public API interaction:
 ```java
 @Page("/products/{id}.html")
 class ProductPage {
+    private final ProductService productService;
+
+    ProductPage(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData
     Product product(@PathVariable("id") long id) {

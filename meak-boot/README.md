@@ -147,6 +147,8 @@ package com.example.demo.config;
 import dev.meak.context.Bean;
 import dev.meak.context.Component;
 
+import java.time.Clock;
+
 @Component
 public class AppConfiguration {
 

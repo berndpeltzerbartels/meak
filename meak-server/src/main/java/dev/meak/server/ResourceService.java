@@ -53,14 +53,30 @@ class ResourceService {
 
     @Init
     void initFrontletResources() {
-        var controllers = new java.util.ArrayList<Object>();
-        controllers.addAll(frontletControllers);
-        controllers.addAll(modalControllers);
-        frontletDocumentCache = controllers.stream()
-                .collect(Collectors.toMap(
-                        FrontletUtil::getId,
-                        controller -> htmlDocumentResource(controller, "Frontlet")
-                ));
+        frontletDocumentCache = new LinkedHashMap<>();
+        controllersById(frontletControllers, modalControllers).forEach((id, controller) ->
+                frontletDocumentCache.put(id, htmlDocumentResource(controller, "Frontlet")));
+    }
+
+    static Map<String, Object> controllersById(Collection<Object> frontlets, Collection<Object> modals) {
+        var controllers = new LinkedHashMap<String, Object>();
+        for (var group : java.util.List.of(frontlets, modals)) {
+            for (var controller : group) {
+                var type = controller.getClass();
+                if (type.isAnnotationPresent(Modal.class) && type.isAnnotationPresent(Frontlet.class)) {
+                    throw new IllegalStateException(type.getName()
+                            + " has both @Modal and @Frontlet. A @Modal controller already uses frontlet rendering. Remove @Frontlet and keep @Modal.");
+                }
+                var id = FrontletUtil.getId(controller);
+                var previous = controllers.putIfAbsent(id, controller);
+                if (previous != null) {
+                    throw new IllegalStateException("Duplicate frontlet ID '" + id + "' on "
+                            + previous.getClass().getName() + " and " + type.getName()
+                            + ". Frontlets and modals share IDs. Check for duplicate registrations or assign distinct IDs.");
+                }
+            }
+        }
+        return controllers;
     }
 
     @Init

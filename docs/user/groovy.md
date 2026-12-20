@@ -15,6 +15,18 @@ Java or Kotlin; Groovy is supported on the JVM path.
 
 Use Groovy 4 or newer:
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle`
 
 ```groovy
@@ -58,7 +70,7 @@ import dev.meak.validation.Mandatory
 @HtmlFile('GroovyPage.html')
 class GroovyPage {
 
-    private GroovyForm saved = new GroovyForm(name: 'initial', amount: 3)
+    private Order saved = new Order(name: 'initial', amount: 3)
 
     @ModelData('headline')
     String headline(@PathVariable('id') Integer id, @QueryParameter('mode') String mode) {
@@ -66,7 +78,7 @@ class GroovyPage {
     }
 
     @FormData('form')
-    GroovyForm form() {
+    Order form() {
         saved
     }
 
@@ -76,12 +88,12 @@ class GroovyPage {
     }
 
     @Action('save')
-    void save(@FormData('form') GroovyForm form) {
+    void save(@FormData('form') Order form) {
         saved = form
     }
 }
 
-class GroovyForm {
+class Order {
     @Mandatory
     String name
 
@@ -114,7 +126,7 @@ class GroovyForm {
 </html>
 ```
 
-The action receives a deserialized `GroovyForm`. MEAK validates the form before the action runs. If validation fails,
+The action receives a deserialized `Order`. MEAK validates the form before the action runs. If validation fails,
 the action is not called, the submitted values stay visible, and validation messages/classes are rendered like in Java
 controllers.
 

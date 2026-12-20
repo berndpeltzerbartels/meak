@@ -3,6 +3,13 @@ package dev.meak.http;
 import java.time.Duration;
 
 public interface HttpResponse {
+    /**
+     * Observes an unhandled controller failure before the default error response is written.
+     * The exception is for local diagnostics only and must never be serialized to the client.
+     */
+    default void onUnhandledControllerFailure(Throwable failure) {
+    }
+
     void setStatusCode(int i);
 
     void setBody(byte[] body);

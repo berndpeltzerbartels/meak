@@ -12,6 +12,18 @@ on the JVM and with MEAK Boot Native; Groovy is supported on the JVM path.
 
 Choose one main application runtime:
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle` for Spring:
 
 ```groovy
@@ -155,6 +167,80 @@ class Application {
 - `application.properties`
 - `application-<profile>.properties`
 - profiles through `meak.profiles` or `MEAK_PROFILES`
+
+### MEAK Boot configuration example
+
+Activate a profile with a system property.
+
+```bash
+java -Dmeak.profiles=dev -jar app.jar
+```
+
+Alternatively set the environment variable before launching the process.
+
+```bash
+export MEAK_PROFILES=dev,local
+```
+
+In `application.properties` or the active profile file, define the values.
+
+```properties
+app.title=Demo Application
+app.port=8080
+```
+
+Read the properties in a component under the scanned package.
+
+```java
+package com.example.demo.config;
+
+import dev.meak.context.Component;
+import dev.meak.context.Value;
+
+@Component
+public class DemoConfig {
+
+    @Value("app.title")
+    private String title;
+
+    @Value("${app.port}")
+    private int port;
+
+    public String getTitle() {
+        return title;
+    }
+
+    public int getPort() {
+        return port;
+    }
+}
+```
+
+Register third-party objects using a factory method.
+
+```java
+package com.example.demo.config;
+
+import dev.meak.context.Bean;
+import dev.meak.context.Component;
+
+import java.time.Clock;
+
+@Component
+public class AppConfiguration {
+
+    @Bean
+    public Clock systemClock() {
+        return Clock.systemUTC();
+    }
+}
+```
+
+Pass the HTTP port as the first application argument.
+
+```bash
+java -jar app.jar 9090
+```
 
 ## Static Resources
 

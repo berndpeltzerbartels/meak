@@ -74,7 +74,7 @@ such as `DataSource`, HTTP clients, or project services can be injected into the
 Once the interface is annotated, application code uses it like any other dependency:
 
 ```java
-import dev.meak.Service;
+import dev.meak.context.Service;
 
 @Service
 class CustomerService {

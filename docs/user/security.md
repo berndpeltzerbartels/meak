@@ -5,6 +5,18 @@
 MEAK security is role-based. Add `meak-authentication` when pages or actions should require a login. The normal page,
 frontlet, action, form, and navigation APIs stay the same.
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle` for MEAK Boot:
 
 ```groovy
@@ -44,6 +56,21 @@ dependencies {
 }
 ```
 
+## Protect individual records
+
+For a customer editor, check permissions when loading the customer and again when saving or deleting. Require the appropriate role on the server. For submitted DTOs, use [ownership checks](#ownership-checks) to reject unauthorized actions before they run. Take the caller identity from `@UserId` and the record ID from the submitted parameter. Treat every submitted identifier as untrusted.
+
+For example, a repository update can restrict both keys in the same statement. This fragment assumes a `customers` table with `owner_id`. Bind `ownerId` from the authenticated identity in the service.
+
+```sql
+UPDATE customers SET name = {name}
+WHERE id = {id} AND owner_id = {ownerId}
+```
+
+Use the equivalent predicate for reads. Require exactly one updated row for success. When no accessible record matches, return the application's access failure without disclosing whether the record exists. Do not copy an owner field from the form.
+
+Test three cases with isolated accounts. A user without the required role must be denied even when the action is invoked directly. A user with the role who submits another user's ID must leave that record unchanged. The owner with the role should be able to save. Reload through the repository after each attempt. A hidden button only tests visibility.
+
 ## Page And Action Roles
 
 Use `@Authenticated` when a page, frontlet, action method, action parameter, or action DTO requires a login but no named
@@ -71,6 +98,12 @@ import dev.meak.UserId;
 @Page("/account.html")
 @Roles("USER")
 class AccountPage {
+    private final AdminService adminService;
+
+    AccountPage(AdminService adminService) {
+        this.adminService = adminService;
+    }
+
 
     @ModelData("message")
     String message(@UserId String userId) {
@@ -141,9 +174,15 @@ import dev.meak.Roles;
 @Page("/editor.html")
 @Roles("USER")
 class EditorPage {
+    private final ArticleService articleService;
+
+    EditorPage(ArticleService articleService) {
+        this.articleService = articleService;
+    }
+
 
     @Action
-    void save(@FormData("article") ArticleForm article) {
+    void save(@FormData("article") Article article) {
         articleService.save(article);
     }
 }
@@ -155,7 +194,7 @@ package example.security;
 import dev.meak.Roles;
 
 @Roles("DATA_EDITOR")
-record ArticleForm(String title, String body) {
+record Article(String title, String body) {
 }
 ```
 
@@ -168,20 +207,17 @@ user. MEAK runs the configured `OwnershipGuard` after the object has been deseri
 called. The guard receives the submitted object and the trusted `UserContext`; the application owns the actual lookup or
 policy decision.
 
+`CustomerOwnershipGuard.java`
+
 ```java
 package example.security;
 
-import dev.meak.Action;
-import dev.meak.FormData;
-import dev.meak.OwnedBy;
 import dev.meak.OwnershipGuard;
-import dev.meak.Page;
-import dev.meak.Roles;
 import dev.meak.UserContext;
 import dev.meak.context.Component;
 
 @Component
-class CustomerOwnershipGuard implements OwnershipGuard<CustomerForm> {
+class CustomerOwnershipGuard implements OwnershipGuard<Customer> {
 
     private final CustomerService customerService;
 
@@ -190,23 +226,48 @@ class CustomerOwnershipGuard implements OwnershipGuard<CustomerForm> {
     }
 
     @Override
-    public boolean mayAccess(CustomerForm form, UserContext userContext) {
+    public boolean mayAccess(Customer form, UserContext userContext) {
         return customerService.customerBelongsToUser(form.customerId(), userContext.getUserId());
     }
 }
+```
+
+`CustomerPage.java`
+
+```java
+package example.security;
+
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Page;
+import dev.meak.Roles;
 
 @Page("/customers.html")
 @Roles("USER")
 class CustomerPage {
+    private final CustomerService customerService;
+
+    CustomerPage(CustomerService customerService) {
+        this.customerService = customerService;
+    }
+
 
     @Action
-    void save(@FormData("customer") CustomerForm form) {
+    void save(@FormData("customer") Customer form) {
         customerService.save(form);
     }
 }
+```
+
+`Customer.java`
+
+```java
+package example.security;
+
+import dev.meak.OwnedBy;
 
 @OwnedBy(CustomerOwnershipGuard.class)
-record CustomerForm(String customerId, String name) {
+record Customer(String customerId, String name) {
 }
 ```
 
@@ -222,7 +283,7 @@ page with the current page as `redirect_uri`.
 ```java
 @Action
 void save(@OwnedBy(CustomerOwnershipGuard.class)
-          @FormData("customer") CustomerForm form) {
+          @FormData("customer") Customer form) {
     customerService.save(form);
 }
 ```
@@ -250,12 +311,12 @@ dependencies {
 }
 ```
 
-The account service can stay focused on profile data and roles:
+Use MEAK’s `UserAccountImpl` for the standard profile fields and roles. This local example keeps one account in memory.
 
 ```java
 package example.security;
 
-import dev.meak.auth.UserAccount;
+import dev.meak.auth.UserAccountImpl;
 import dev.meak.auth.UserAccountService;
 import dev.meak.context.Component;
 
@@ -264,17 +325,17 @@ import java.util.Optional;
 import java.util.Set;
 
 @Component
-class AppUsers implements UserAccountService<AppUser> {
+class AppUsers implements UserAccountService<UserAccountImpl> {
 
-    private final Map<String, AppUser> users = Map.of("alice", createAlice());
+    private final Map<String, UserAccountImpl> users = Map.of("alice", createAlice());
 
     @Override
-    public Optional<AppUser> getUserAccount(String userId) {
+    public Optional<UserAccountImpl> getUserAccount(String userId) {
         return Optional.ofNullable(users.get(userId));
     }
 
-    private static AppUser createAlice() {
-        var user = new AppUser();
+    private static UserAccountImpl createAlice() {
+        var user = new UserAccountImpl();
         user.setUserId("alice");
         user.setPreferredUsername("alice");
         user.setRoles(Set.of("USER"));
@@ -282,25 +343,9 @@ class AppUsers implements UserAccountService<AppUser> {
     }
 
     @Override
-    public void saveUserAccount(AppUser userAccount) {
+    public void saveUserAccount(UserAccountImpl userAccount) {
         throw new UnsupportedOperationException();
     }
-}
-
-class AppUser implements UserAccount {
-
-    private String userId;
-    private Set<String> roles = Set.of();
-    private String email;
-    private String name;
-    private String preferredUsername;
-    private String givenName;
-    private String familyName;
-    private String locale;
-    private String pictureUrl;
-    private boolean emailVerified;
-
-    // getters and setters
 }
 ```
 
@@ -309,19 +354,10 @@ accidental call visible. For external OpenID Connect logins this is different: `
 successful
 login flow and must not throw.
 
-The same service in a Spring application uses the Spring stereotype instead:
+For Spring, replace the `dev.meak.context.Component` import in `AppUsers.java` with this import.
 
 ```java
-package example.security;
-
-import dev.meak.auth.UserAccount;
-import dev.meak.auth.UserAccountService;
 import org.springframework.stereotype.Component;
-
-@Component
-class AppUsers implements UserAccountService<AppUser> {
-    // same methods as above
-}
 ```
 
 Applications that do not use the SQL default can implement `LocalCredentialRepository` or replace
@@ -529,18 +565,10 @@ class KeycloakLogin implements ExternalIDPConfig {
 }
 ```
 
-In a Spring application the same class should be a Spring bean:
+For Spring, replace the `dev.meak.context.Component` import in `KeycloakLogin.java` with this import.
 
 ```java
-package example.security;
-
-import dev.meak.auth.idp.ExternalIDPConfig;
 import org.springframework.stereotype.Component;
-
-@Component
-class KeycloakLogin implements ExternalIDPConfig {
-    // same methods as above
-}
 ```
 
 If the application has exactly one external IDP and no local login, MEAK redirects directly to that IDP login URL. If the
@@ -643,45 +671,28 @@ exception is not: the method is part of the successful external login flow.
 ```java
 package example.security;
 
-import dev.meak.auth.UserAccount;
+import dev.meak.auth.UserAccountImpl;
 import dev.meak.auth.UserAccountService;
 import dev.meak.context.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-class GoogleUsers implements UserAccountService<AppUser> {
+class GoogleUsers implements UserAccountService<UserAccountImpl> {
 
-    private final Map<String, AppUser> users = new ConcurrentHashMap<>();
+    private final Map<String, UserAccountImpl> users = new ConcurrentHashMap<>();
 
     @Override
-    public Optional<AppUser> getUserAccount(String userId) {
+    public Optional<UserAccountImpl> getUserAccount(String userId) {
         return Optional.ofNullable(users.get(userId));
     }
 
     @Override
-    public void saveUserAccount(AppUser userAccount) {
+    public void saveUserAccount(UserAccountImpl userAccount) {
         users.put(userAccount.getUserId(), userAccount);
     }
-}
-
-class AppUser implements UserAccount {
-
-    private String userId;
-    private Set<String> roles = Set.of();
-    private String email;
-    private String name;
-    private String preferredUsername;
-    private String givenName;
-    private String familyName;
-    private String locale;
-    private String pictureUrl;
-    private boolean emailVerified;
-
-    // getters and setters
 }
 ```
 
@@ -786,9 +797,11 @@ To implement a MEAK IDP, add `meak-idp-server` and provide an `IDPService`. The 
 Add one repository implementation to validate user passwords and client secrets. The SQL default is available through
 `meak-idp-credentials-sql`; it brings `meak-idp-credentials` and `meak-sql` transitively.
 
+For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
+
 ```groovy
-implementation "dev.meak:meak-idp-server:${meakVersion}"
-implementation "dev.meak:meak-idp-credentials-sql:${meakVersion}"
+implementation "dev.meak:meak-idp-server:0.2.0"
+implementation "dev.meak:meak-idp-credentials-sql:0.2.0"
 ```
 
 In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.

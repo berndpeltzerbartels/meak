@@ -6,15 +6,18 @@ This is the user-facing MEAK documentation.
 
 ## Fast Path
 
-Read the [Quickstart](quickstart.md) when you want a minimal running application.
+[Framework capabilities](capabilities.md) · [How-tos by task](howtos.md) · [Glossary](glossary.md)
+
+Start with the [workshop calculator](https://meak.dev/docs/getting-started/quickstart.html) for a minimal application. Follow the [Spring walkthrough](quickstart.md) for forms, SQL and access control. Use the [API map](../reference-map.md) to look up a specific symbol.
+
+For a new build, start with the [plugin settings](gradle-plugin.md) before adding the runtime dependencies.
 
 ## Core Documentation
 
 Read these chapters to build normal MEAK applications:
 
 - [Runtime and dependency model](runtime-and-dependencies.md)
-- [MEAK Boot Native and cloud-native native-image builds](runtime-and-dependencies.md#meak-boot-native)
-- [Cloud Native and native images](cloud-native.md)
+- [MEAK Boot Native and cloud-native native-image builds](cloud-native.md)
 - [Gradle plugin and tools](gradle-plugin.md)
 - [Groovy support](groovy.md)
 - [Kotlin support](kotlin.md)
@@ -36,6 +39,7 @@ Read these chapters to build normal MEAK applications:
 - [Scheduled jobs](scheduled-jobs.md)
 - [Security](security.md)
 - [TOTP two-factor login](security.md#totp-two-factor-login)
+- [Troubleshooting](troubleshooting.md)
 - [Examples and tests](examples-and-tests.md)
 
 ## Advanced Documentation

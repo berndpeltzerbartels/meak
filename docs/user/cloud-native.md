@@ -11,6 +11,18 @@ code should therefore stay close to normal MEAK Boot code.
 
 ## Basic Build
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 Use `meak-boot-native` instead of `meak-boot`:
 
 ```groovy
@@ -75,6 +87,8 @@ The native plugin tasks are:
 `meakNativeCompile` builds the executable, `meakNativeRun` starts it locally, and `meakNativeSmokeTest` builds the
 executable,
 starts it on a temporary port, verifies that the HTTP server answers, and stops it again.
+
+To start on a different port, run `./gradlew meakNativeRun --port=9090`. Wait for the startup log, then open the mapped page, for example `http://localhost:9090/index.html`. To start an already compiled Initializr application named `shop` directly on Linux or macOS, run `./build/native/shop 9090` from the project directory. Keep the same working directory when restarting with a file-based database.
 
 `meakNativeCompileForHost` builds a second executable optimized for the current build host and passes `-march=native` to
 `native-image`. Use it when the build runs on the same machine, VM, or container type that will later run the binary.

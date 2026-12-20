@@ -10,6 +10,18 @@ Most applications start with `@Page`, `@ModelData`, `@Action`, `@FormData`, `@Pa
 Use [Core model](core-model.md), [Navigation and responses](navigation.md), [Routers](routers.md), [Forms and validation](forms-and-validation.md),
 and [Security](security.md) for complete examples.
 
+## Required annotation arguments
+
+| Annotation | Value | How to check it |
+| --- | --- | --- |
+| `@Page("/tasks.html")` | Required URL | Open that path in a page test. |
+| `@FormData("task")` | Required key | Match it to the form binding and submitted parameter. |
+| `@Frontlet` | Optional identifier, defaults to the simple class name | An explicit `id` takes precedence over `value`. |
+| `@Modal` | Optional public path, for example `@Modal("/customers/edit")` | Open by controller ID (by default the simple class name) or by the declared path. |
+| `@Action` | Optional identifier, defaults to the method name | Click the button and assert the resulting view or state. |
+
+`@Mandatory` checks submitted field values. Template attributes have their [own requirements](tags-and-attributes.md#element-required-attributes). For example, a missing form binding is a template error. An empty required title is a validation error during submission.
+
 ## Class Annotations
 
 | Annotation | Use |
@@ -94,6 +106,12 @@ on the current page or frontlet.
 ```java
 @Page("/quote.html")
 class QuotePage {
+    private final QuoteService quoteService;
+
+    QuotePage(QuoteService quoteService) {
+        this.quoteService = quoteService;
+    }
+
 
     @Action
     @ModelData("calculationResult")
@@ -140,6 +158,9 @@ purpose.
 | `@Inject` | Injects a MEAK context bean into a field or constructor. |
 | `@Value` | Injects a property value into a field. |
 
+<!-- since:0.3.0 -->
+`@MaxLength(n)` limits strings, arrays, collections and maps. Apply it to a field, record component or parameter. See [length validation](forms-and-validation.md#limit-the-length-of-a-note).
+<!-- end-since -->
 Controller methods may also receive framework objects without an annotation: `UserContext` for the current browser,
 authentication, and role state, plus `HttpRequest`, `HttpResponse`, and `RequestContext` for lower-level request access.
 
@@ -167,7 +188,7 @@ void delete(@ActionParameter("productId") long productId) {
 }
 
 @FormData("customer")
-CustomerForm customer(@ModalParameter("customerId") long customerId) {
+Customer customer(@ModalParameter("customerId") long customerId) {
     return customerService.form(customerId);
 }
 ```
@@ -303,7 +324,7 @@ class CustomerApi {
 
     @Post("/api/customers")
     @Produces(ContentType.JSON)
-    ResponseEntity<CustomerDto> create(@RequestBody CustomerForm form) {
+    ResponseEntity<CustomerDto> create(@RequestBody Customer form) {
         var customer = customers.create(form);
         return ResponseEntity.created(customer)
                 .addHeader("Location", "/api/customers/" + customer.id());

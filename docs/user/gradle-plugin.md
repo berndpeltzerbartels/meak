@@ -6,6 +6,18 @@ The MEAK Gradle plugin keeps the normal project workflow small. It adds the anno
 that live next to Java controllers into the application resources, configures the MEAK integration-test starter, and
 provides comfortable tools for scaffolding, validation, local runs, and CI pipelines.
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 Use the plugin when you want the usual MEAK layout:
 
 ```groovy
@@ -128,7 +140,7 @@ path.
 
 ## `meakDomain`
 
-Generate a list and edit form in the application module. Preview the files before creating them.
+Generate a list and edit form in the application module. Preview the files before creating them. Add `--code` to inspect the proposed sources. The preview skips writing generated feature files.
 
 ```bash
 ./gradlew meakDomain --name=Customer --preview
@@ -136,7 +148,7 @@ Generate a list and edit form in the application module. Preview the files befor
 ./gradlew meakValidate test
 ```
 
-The task compiles main sources. Use one annotated application in a named package, the matching MEAK Boot or Spring runtime, and one declared persistence module (`meak-sql` or `meak-mongodb`). It checks declarations without connecting to a database.
+The task compiles main sources. Use one annotated application in a named package, the matching MEAK Boot or Spring runtime, and one supported persistence module (`meak-sql`, `meak-mongodb` or the native MongoDB module). It checks declarations without connecting to a database.
 
 Use `--preview` for the file list or `--preview --code` to print the full proposed source under each path. Both work with existing targets. `--code` alone also implies preview. The preview shows freshly generated code and omits the contents of existing files.
 
@@ -150,9 +162,16 @@ Use a Long ID for SQL and a String ID for MongoDB. Supported field types are Str
 | Page | `CustomersPage` at `/customers.html`, `CustomerListFrontlet`, `CustomerFormFrontlet` and three HTML templates. One container switches between list and form. |
 | Input | `CustomerForm` with validation. The record ID travels separately. |
 | Service | `CustomerService` and `CustomerServiceImpl` for listing, loading, saving and deleting. |
+| Mapping | `CustomerMapper` converts rows to read models and forms. Its `update` method copies editable fields onto the row selected by the service. |
 | SQL | `CustomerRepository`, `CustomerEntity` and `CustomerSchema` with `createCustomers` in the same package. |
 | MongoDB | `CustomerRepository` and `CustomerDocument` with UUID string IDs. |
-| Test | `CustomersPageTest` opens the route with a mocked service and checks the Add button. |
+| Test | `CustomersPageTest` opens the route and exercises the UI. |
+
+<!-- since:0.3.0 -->
+The generated CRUD test clicks Add, fills the form, checks the values after reopening, edits a field and deletes the row. It uses a single-row service with the generated mapper. Add separate tests for repository queries, database constraints and migrations. Generated string fields have a server-side `@MaxLength(254)` matching the HTML limit.
+<!-- end-since -->
+
+Check the preview for `CustomerMapper`. The 0.2.0 Gradle plugin performs the same mapping inside `CustomerServiceImpl`. The newer generator injects the mapper and repository through the service constructor. The service controls record identity and persistence.
 
 Only the selected persistence variant is generated. Review the SQL change set before startup. Independent domains can each use `@Change("001-create")` under their own `@ChangeSet` ID. For foreign keys, define the order explicitly in the [SQL changes](sql.md).
 
@@ -214,6 +233,8 @@ When the project also applies the Groovy plugin, `meakTests` scans Groovy page c
 tests under `src/test/groovy`. Kotlin controllers are scanned for template validation and runtime catalogs; write Kotlin
 tests manually or use generated Java tests as a starting point.
 
+The Groovy plugin adds helper tasks `meakGroovyTemplates`, `meakGroovyTests` and `meakGroovyValidate`. Use the main tasks above. For a full CRUD package, `meakDomain` supplies a page test even for Kotlin.
+
 This supports a TDD-style workflow:
 
 ```bash
@@ -240,6 +261,12 @@ CI logs stay short and the first problem is easy to see. To collect all validati
 
 The task validates the HTML with the same MEAK HTML parser that is used at runtime. A parser error here means the
 application would fail when the page or frontlet is loaded.
+
+<!-- since:0.3.0 -->
+Unknown `m:` attributes such as `m:confirm` fail validation, as do unknown MEAK elements. Ordinary HTML attributes, including `data-*` and `aria-*`, remain available.
+
+A controller with both `@Frontlet` and `@Modal` fails validation. For a dialog, remove `@Frontlet` and keep `@Modal`.
+<!-- end-since -->
 
 The current checks cover the places where mistakes are easy to miss in a browser:
 
@@ -315,6 +342,8 @@ To run on a specific port, pass the port option:
 ```bash
 ./gradlew meakRun --port=9090
 ```
+
+Wait for the server to start, then open the mapped page, for example `http://localhost:9090/index.html`. A successful server stays running. Use Ctrl+C to stop it. For [MEAK Boot Native](cloud-native.md#native-tasks) use `./gradlew meakNativeRun --port=9090`. For Spring Boot use `./gradlew bootRun --args='--server.port=9090'`.
 
 Additional application arguments can be passed as a single string:
 

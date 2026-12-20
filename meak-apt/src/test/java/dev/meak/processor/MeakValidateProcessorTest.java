@@ -25,6 +25,19 @@ class MeakValidateProcessorTest {
     Path tempDir;
 
     @Test
+    void rejectsFrontletAndModalOnSameClass() throws IOException {
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+
+                @dev.meak.Frontlet(id = "list")
+                @dev.meak.Modal(id = "dialog")
+                class ProbePage {}
+                """);
+        assertThat(errorMessages(diagnostics)).singleElement().asString()
+                .contains("example.ProbePage", "already uses frontlet rendering", "Remove @Frontlet and keep @Modal.");
+    }
+
+    @Test
     void failsFastByDefault() throws IOException {
         writeInvalidTemplate();
 
@@ -1324,6 +1337,8 @@ class MeakValidateProcessorTest {
                 <!DOCTYPE html>
                 <html>
                   <body>
+                    <div m:repeat="items"></div>
+                    <ul m:foreach="items"></ul>
                     <a m:page="">Broken page link</a>
                     <button m:action="">Broken action</button>
                     <m:a>Broken framework link</m:a>
@@ -1363,7 +1378,9 @@ class MeakValidateProcessorTest {
         assertThat(errors).anyMatch(error -> error.contains("m:button requires page, frontlet, modal, or action"));
         assertThat(errors).anyMatch(error -> error.contains("m:parameter requires name"));
         assertThat(errors).anyMatch(error -> error.contains("m:storage-binding must be one of localStorage, sessionStorage, or clientState"));
-        assertThat(errors).anyMatch(error -> error.contains("m:form requires binding"));
+        assertThat(errors).anyMatch(error -> error.contains("m:form requires binding. Use <m:form binding=\"customer\">"));
+        assertThat(errors).anyMatch(error -> error.contains("m:repeat=\"item:items\""));
+        assertThat(errors).anyMatch(error -> error.contains("m:foreach=\"item:items\""));
         assertThat(errors).anyMatch(error -> error.contains("m:message requires message-for"));
         assertThat(errors).anyMatch(error -> error.contains("m:default-frontlet requires m:frontlet-container"));
     }
@@ -1404,6 +1421,26 @@ class MeakValidateProcessorTest {
 
         List<String> errors = errorMessages(diagnostics);
         assertThat(errors).anyMatch(error -> error.contains("Unknown MEAK element <m:unknown>"));
+    }
+
+    @Test
+    void rejectsUnknownFrameworkAttributesOnHtmlAndMeakElements() throws IOException {
+        Path template = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(template.getParent());
+        Files.writeString(template, """
+                <html xmlns:m="https://meak.dev/xsd"><body>
+                    <button id="remove" data-confirm="yes" aria-label="Remove" m:confirm="Really?">Delete</button>
+                    <m:if condition="true" m:iff="true">Text</m:if>
+                </body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.Page;
+                @Page("/probe.html") class ProbePage {}
+                """, "-Ameak.allErrors=true");
+        assertThat(errorMessages(diagnostics)).hasSize(2)
+                .anyMatch(error -> error.contains("Unknown MEAK attribute m:confirm on <button>"))
+                .anyMatch(error -> error.contains("Unknown MEAK attribute m:iff on <m:if>"));
     }
 
     private void writeInvalidTemplate() throws IOException {

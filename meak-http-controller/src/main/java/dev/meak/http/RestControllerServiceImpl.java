@@ -225,7 +225,7 @@ public class RestControllerServiceImpl implements RestControllerService {
             result = MethodUtils.invoke(controllerInstance, method, args);
         } catch (InvocationTargetException e) {
             failure = unwrapInvocationTarget(e);
-            result = handleControllerException(e, method, args);
+            result = handleControllerException(failure, method, args, response);
         } catch (RuntimeException | Error e) {
             failure = e;
             throw e;
@@ -241,17 +241,13 @@ public class RestControllerServiceImpl implements RestControllerService {
     }
 
 
-    private Object handleControllerException(InvocationTargetException e, Method method, Object[] args) {
-        Throwable t = unwrapInvocationTarget(e);
-
-        if (t instanceof Exception ex) {
-            final Throwable finalException = ex;
+    private Object handleControllerException(Throwable failure, Method method, Object[] args, HttpResponse response) {
+        if (failure instanceof Exception ex) {
             return findExceptionHandler(ex)
                     .map(handler -> (Object) handler.handleException(method, args, ex))
-                    .orElseGet(() -> defaultErrorResponse(finalException));
+                    .orElseGet(() -> defaultErrorResponse(ex, response));
         }
-
-        return defaultErrorResponse(t);
+        return defaultErrorResponse(failure, response);
     }
 
     private Throwable unwrapInvocationTarget(InvocationTargetException e) {
@@ -262,7 +258,8 @@ public class RestControllerServiceImpl implements RestControllerService {
         return t;
     }
 
-    private ResponseEntity<?> defaultErrorResponse(Throwable exception) {
+    private ResponseEntity<?> defaultErrorResponse(Throwable exception, HttpResponse response) {
+        response.onUnhandledControllerFailure(exception);
         log.log(Level.SEVERE, "Unhandled controller exception: " + exception.getMessage(), exception);
         ErrorResponse errorResponse = new ErrorResponse(exception.getMessage());
         return ResponseEntity.status(500).body(errorResponse);

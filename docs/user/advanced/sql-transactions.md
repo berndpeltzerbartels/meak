@@ -5,6 +5,55 @@
 Most application code should use `@Transactional` on a service interface method. That keeps the transaction boundary
 close to the business operation and lets MEAK Boot open, commit, and roll back the transaction through interface advice.
 
+## Verify rollback
+
+This MEAK Boot example uses the H2 fixture in `SQLRepositoryProxyFactoryTest`. The `people` table has a primary key on `id` and already contains Ada at ID 1. The repository method `insertPerson` executes an insert. Put both calls inside the same service transaction.
+
+`PersonWriteService.java`
+
+```java
+import dev.meak.sql.Transactional;
+
+interface PersonWriteService {
+    @Transactional
+    void createPersonAndFail();
+}
+```
+
+`PersonWriteServiceImpl.java`
+
+```java
+import dev.meak.context.Component;
+
+@Component
+class PersonWriteServiceImpl implements PersonWriteService {
+    private final PersonRepository repository;
+
+    PersonWriteServiceImpl(PersonRepository repository) {
+        this.repository = repository;
+    }
+
+    @Override
+    public void createPersonAndFail() {
+        repository.insertPerson(2L, "Grace");
+        repository.insertPerson(1L, "Duplicate Ada");
+    }
+}
+```
+
+Use `dev.meak.sql.Transactional` and `dev.meak.context.Component`. Resolve the service through its interface so MEAK can apply the transaction. Let the duplicate-key failure propagate. In a test using the same data source, check the database after the exception:
+
+```java
+var service = context.getSingleton(PersonWriteService.class);
+assertThrows(RuntimeException.class, service::createPersonAndFail);
+assertEquals(1, repository.count());
+assertTrue(repository.findById(2L).isEmpty());
+```
+
+A thrown exception alone would also occur if the first insert had committed. The missing second row verifies rollback. Keep the fixture isolated and avoid other users writing to this database.
+
+## Manual transactions
+
 Explicit transactions are available for special cases: infrastructure code, code that does not naturally sit behind an
 interface, or code that must end a transaction before request processing ends.
 

@@ -255,6 +255,7 @@ class SQLRepositoryProxyFactoryTest {
         assertThrows(RuntimeException.class, service::createPersonAndFail);
 
         assertEquals(1, repository.count());
+        assertTrue(repository.findById(2L).isEmpty());
     }
 
     @Test

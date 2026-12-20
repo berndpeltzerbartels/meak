@@ -2,15 +2,19 @@
 
 [Documentation map](../../README.md)
 
-This quickstart creates a small MEAK application with Spring Boot. The standalone MEAK Boot runtime follows the same page,
+This walkthrough creates a small MEAK application with Spring Boot. The standalone MEAK Boot runtime follows the same page,
 template, and action model; only the application entry point and dependencies differ.
 
 ## Prerequisites
 
-- Java 17 or newer
-- Gradle 8 or newer
+- JDK 17 or 21
+- Gradle 8.12 for a new project without a wrapper
 
-Java is the shortest path through this quickstart. MEAK also supports Groovy 4+ and Kotlin controllers and form DTOs; see
+Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper --gradle-version 8.12` once, then add `build.gradle`. If your project already includes a wrapper, use it directly. On Windows use `.\gradlew.bat` in PowerShell.
+
+For an existing Spring Boot web application, keep its entry point, Spring dependency management and package layout. Add the MEAK plugin and `dev.meak:meak-spring` to the application module. Put the page under a package scanned by your existing application. Skip the application class below. Use an unused route if the app already owns the example URL.
+
+Java is the shortest path through this quickstart. MEAK also supports Groovy 4+ and Kotlin controllers and models. See
 [Groovy support](groovy.md) and [Kotlin support](kotlin.md) when you want to write the server-side code in another JVM
 language.
 
@@ -19,6 +23,14 @@ language.
 `settings.gradle`
 
 ```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = "my-meak-app"
 ```
 
@@ -189,7 +201,7 @@ Open:
 http://localhost:8080/
 ```
 
-`@WelcomePage` marks the default entry page. The page is also available directly at `/index.html`.
+Expect the heading “Dashboard” and the text “Your first MEAK page is running.” `@WelcomePage` marks the default entry page. The page is also available directly at `/index.html`.
 
 To generate a first test skeleton for the page, run:
 
@@ -203,6 +215,8 @@ test is intentionally small: it uses `@MeakTest`, registers the page controller 
 
 ## Add an Action
 
+The following counter demonstrates a refresh. The page is a singleton. Its mutable field is shared across requests and visitors and increments can race. Keep personal input in a bound form. Persist business state through a service with explicit ownership checks. A field in a singleton service would also be shared.
+
 `src/main/java/example/dashboard/CounterPage.java`
 
 ```java
@@ -215,6 +229,7 @@ import dev.meak.Page;
 @Page("/counter.html")
 class CounterPage {
 
+    // Shared demonstration counter. All visitors use the same controller.
     private int count;
 
     @ModelData
@@ -282,9 +297,11 @@ class CounterPageTest {
 ## Add a Form With Validation
 
 Forms bind HTML controls to a Java object. MEAK deserializes the submitted values, validates annotations, and calls the
-action only when validation succeeds.
+action only when validation succeeds. Use the same Customer record for editing and displaying a customer.
+The ID is absent for a new customer. When editing, select the row using the authorized route or frontlet
+parameter. Never copy a submitted ID into a database row.
 
-`src/main/java/example/customer/CustomerForm.java`
+`src/main/java/example/customer/Customer.java`
 
 ```java
 package example.customer;
@@ -293,8 +310,9 @@ import dev.meak.validation.EMail;
 import dev.meak.validation.LabelKey;
 import dev.meak.validation.Mandatory;
 
-record CustomerForm(@Mandatory @LabelKey("customer.name") String name,
-                    @Mandatory @EMail @LabelKey("customer.email") String email) {
+record Customer(Long id,
+                @Mandatory @LabelKey("customer.name") String name,
+                @Mandatory @EMail @LabelKey("customer.email") String email) {
 }
 ```
 
@@ -313,12 +331,12 @@ import dev.meak.Page;
 class CustomerNewPage {
 
     @FormData("customer")
-    CustomerForm customer() {
-        return new CustomerForm("", "");
+    Customer customer() {
+        return new Customer(null, "", "");
     }
 
     @Action
-    void save(@FormData("customer") CustomerForm customer) {
+    void save(@FormData("customer") Customer customer) {
         // Store the customer in your service or repository.
     }
 }
@@ -426,9 +444,9 @@ class CustomerSchema {
 }
 ```
 
-Add the SQL entity, repository, and service:
+Add the SQL entity, repository, mapper and service.
 
-`src/main/java/example/customer/Customer.java`
+`src/main/java/example/customer/CustomerEntity.java`
 
 ```java
 package example.customer;
@@ -436,7 +454,7 @@ package example.customer;
 import dev.meak.sql.Entity;
 
 @Entity("customers")
-class Customer {
+class CustomerEntity {
     Long id;
     String name;
     String email;
@@ -452,7 +470,7 @@ import dev.meak.sql.CrudRepository;
 import dev.meak.sql.Repository;
 
 @Repository
-interface CustomerRepository extends CrudRepository<Customer, Long> {
+interface CustomerRepository extends CrudRepository<CustomerEntity, Long> {
 }
 ```
 
@@ -467,11 +485,34 @@ interface CustomerService {
 
     List<Customer> findAll();
 
-    CustomerForm newForm();
+    Customer newForm();
 
-    CustomerForm editForm(long id);
+    Customer editForm(long id);
 
-    void save(Long id, CustomerForm form);
+    void save(Long id, Customer form);
+}
+```
+
+The mapper handles the editable fields. The service chooses the row to update and keeps control of the ID.
+
+`src/main/java/example/customer/CustomerMapper.java`
+
+```java
+package example.customer;
+
+import org.springframework.stereotype.Component;
+
+@Component
+class CustomerMapper {
+
+    Customer toModel(CustomerEntity row) {
+        return new Customer(row.id, row.name, row.email);
+    }
+
+    void update(Customer form, CustomerEntity customer) {
+        customer.name = form.name();
+        customer.email = form.email();
+    }
 }
 ```
 
@@ -480,7 +521,7 @@ interface CustomerService {
 ```java
 package example.customer;
 
-import dev.meak.context.Component;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
@@ -488,33 +529,32 @@ import java.util.List;
 class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customers;
+    private final CustomerMapper mapper;
 
-    CustomerServiceImpl(CustomerRepository customers) {
+    CustomerServiceImpl(CustomerRepository customers, CustomerMapper mapper) {
         this.customers = customers;
+        this.mapper = mapper;
     }
 
     @Override
     public List<Customer> findAll() {
-        return customers.findAll();
+        return customers.findAll().stream().map(mapper::toModel).toList();
     }
 
     @Override
-    public CustomerForm newForm() {
-        return new CustomerForm("", "");
+    public Customer newForm() {
+        return new Customer(null, "", "");
     }
 
     @Override
-    public CustomerForm editForm(long id) {
-        var customer = customers.findById(id).orElseThrow();
-        return new CustomerForm(customer.name, customer.email);
+    public Customer editForm(long id) {
+        return mapper.toModel(customers.findById(id).orElseThrow());
     }
 
     @Override
-    public void save(Long id, CustomerForm form) {
-        var customer = new Customer();
-        customer.id = id;
-        customer.name = form.name();
-        customer.email = form.email();
+    public void save(Long id, Customer form) {
+        var customer = id == null ? new CustomerEntity() : customers.findById(id).orElseThrow();
+        mapper.update(form, customer);
         customers.save(customer);
     }
 }
@@ -543,12 +583,12 @@ class CustomerNewPage {
     }
 
     @FormData("customer")
-    CustomerForm customer() {
+    Customer customer() {
         return customerService.newForm();
     }
 
     @Action
-    Class<?> save(@FormData("customer") CustomerForm customer) {
+    Class<?> save(@FormData("customer") Customer customer) {
         customerService.save(null, customer);
         return CustomerListPage.class;
     }
@@ -652,12 +692,12 @@ class CustomerEditPage {
     }
 
     @FormData("customer")
-    CustomerForm customer(@PathVariable("id") long id) {
+    Customer customer(@PathVariable("id") long id) {
         return customerService.editForm(id);
     }
 
     @Action
-    Class<?> save(@PathVariable("id") long id, @FormData("customer") CustomerForm customer) {
+    Class<?> save(@PathVariable("id") long id, @FormData("customer") Customer customer) {
         customerService.save(id, customer);
         return CustomerListPage.class;
     }
@@ -786,13 +826,13 @@ class CustomerFormFrontlet {
     }
 
     @FormData("customer")
-    CustomerForm customer(@FrontletParameter("customerId") @NullAllowed Long customerId) {
+    Customer customer(@FrontletParameter("customerId") @NullAllowed Long customerId) {
         return customerId == null ? customerService.newForm() : customerService.editForm(customerId);
     }
 
     @Action
     Class<?> save(@FrontletParameter("customerId") @NullAllowed Long customerId,
-                  @FormData("customer") CustomerForm customer) {
+                  @FormData("customer") Customer customer) {
         customerService.save(customerId, customer);
         return CustomerListFrontlet.class;
     }
@@ -858,7 +898,7 @@ package example.security;
 import dev.meak.auth.UserAccount;
 import dev.meak.auth.UserAccountImpl;
 import dev.meak.auth.UserAccountService;
-import dev.meak.context.Component;
+import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 import java.util.Set;
@@ -921,14 +961,14 @@ class CustomerFormFrontlet {
     }
 
     @FormData("customer")
-    CustomerForm customer(@FrontletParameter("customerId") @NullAllowed Long customerId) {
+    Customer customer(@FrontletParameter("customerId") @NullAllowed Long customerId) {
         return customerId == null ? customerService.newForm() : customerService.editForm(customerId);
     }
 
     @Action
     @Roles("ADMIN")
     Class<?> save(@FrontletParameter("customerId") @NullAllowed Long customerId,
-                  @FormData("customer") CustomerForm customer) {
+                  @FormData("customer") Customer customer) {
         customerService.save(customerId, customer);
         return CustomerListFrontlet.class;
     }

@@ -10,6 +10,9 @@
     
     <button id="actionWithoutRoles" m:action="actionWithoutRoles">Action Without Roles</button>
     <button id="actionWithMethodRolesOnly" m:action="actionWithMethodRolesOnly">Action With Method Roles Only</button>
-    <button id="actionWithDtoRolesOnly" m:action="actionWithDtoRolesOnly">Action With DTO Roles Only</button>
+    <m:form binding="data">
+        <input id="value" m:binding="value"/>
+        <button id="actionWithDtoRolesOnly" m:action="actionWithDtoRolesOnly">Action With DTO Roles Only</button>
+    </m:form>
 </body>
 </html>

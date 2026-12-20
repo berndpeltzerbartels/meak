@@ -1,0 +1,25 @@
+# What can I build with MEAK?
+
+Build a single-page web application in Java, Kotlin or Groovy with annotated server-side controllers and HTML templates. MEAK supplies the browser runtime. You can build interactive screens without writing JavaScript, running npm or maintaining a separate frontend build.
+
+## When to choose MEAK
+
+Consider an order desk. A user filters orders, opens a row in a dialog, corrects a date and saves. The server validates the input, checks access and writes to the database. Only the list needs to refresh. This is a good fit when a JVM team wants to own that whole interaction in one application.
+
+- **Screens and navigation** — link to bookmarkable pages, reuse independent parts of a screen, render lists and conditions, or open [dialogs](modals.md) over the current view.
+- **Input** — bind fields to typed objects, format values, upload files, validate input, display errors and handle [multiple submit buttons](forms-and-validation.md#multiple-submit-actions).
+- **Updates** — refresh a region after a save or [notify other open browsers](events.md) when shared data changes.
+- **Data and access** — use [SQL](sql.md) with migrations, [MongoDB](mongodb.md), or existing services. Protect operations with [authentication and role checks](security.md). Your service decides which records a user may access.
+- **Larger applications** — group controllers, templates and tests by business capability. Split independently deployed UI areas with [microfrontends](advanced/microfrontend-architecture.md) when needed. A lightweight runtime does not limit the number of features.
+
+## Choose a deployment model
+
+Use [standalone MEAK Boot or Spring Boot](runtime-and-dependencies.md). Standalone includes dependency injection and interface-based aspects. You can register third-party libraries using factory methods. Spring Boot fits an existing Spring environment or a team relying on its starters and dependency management. Both share the same controller and template model with constructor injection.
+
+For cloud deployments where startup time matters, consider [MEAK Boot Native](cloud-native.md) with GraalVM and Java or Kotlin. Check driver and library compatibility first. Groovy runs on the JVM.
+
+## Check the constraints
+
+Actions that need the server require connectivity. For an offline-first editor or a graphics-intensive client, assess how much custom browser code you would have to maintain. JavaScript extensions are possible. A static content site may need no application runtime at all.
+
+Use [Gradle](gradle-plugin.md) for managed versions, project tooling, generated page tests and template validation. A Maven build requires manual setup and lacks those Gradle tasks. Try a [small workflow](howtos.md) before committing to a runtime.

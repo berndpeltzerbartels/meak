@@ -9,7 +9,14 @@ class TemplateValidationRules {
     private static final Set<String> LINK_TAGS = Set.of("a", "button");
     private static final Set<String> FORM_FIELD_TAGS = Set.of("input", "textarea", "select", "form", "label");
     private static final Set<String> STORE_NAMES = Set.of("localStorage", "sessionStorage", "clientState");
-    private static final Set<String> FRAMEWORK_ELEMENTS = Set.of(
+    static final Set<String> FRAMEWORK_ATTRIBUTES = Set.of(
+            "m:action", "m:binding", "m:default-frontlet", "m:drag", "m:drop",
+            "m:error-binding", "m:error-class", "m:error-style", "m:foreach",
+            "m:frontlet", "m:frontlet-container", "m:if", "m:include", "m:message-for",
+            "m:modal", "m:page", "m:repeat", "m:scroll-to-top", "m:selection-class",
+            "m:selection-group", "m:src", "m:storage-binding", "m:target-container"
+    );
+    static final Set<String> FRAMEWORK_ELEMENTS = Set.of(
             "m:a",
             "m:action",
             "m:button",
@@ -35,6 +42,11 @@ class TemplateValidationRules {
 
     void validateElement(TemplateElement element, ValidationErrorCollector errors) {
         validateKnownFrameworkElement(element, errors);
+        for (String name : element.raw().getAttributes().keySet()) {
+            if (name.startsWith("m:") && !FRAMEWORK_ATTRIBUTES.contains(name)) {
+                errors.add(element.line(), "Unknown MEAK attribute " + name + " on <" + element.raw().getLocalName() + ">.");
+            }
+        }
         validateRequiredAttributes(element, errors);
         validateRequiredAlternativeAttributes(element, errors);
         validateRequiredAttributeValues(element, errors);
@@ -149,8 +161,8 @@ class TemplateValidationRules {
 
     private enum RequiredAttributeValue {
         IF_ATTRIBUTE("m:if", "m:if requires a condition expression."),
-        FOREACH_ATTRIBUTE("m:foreach", "m:foreach must use var:array syntax."),
-        REPEAT_ATTRIBUTE("m:repeat", "m:repeat must use var:array syntax."),
+        FOREACH_ATTRIBUTE("m:foreach", "m:foreach must use var:array syntax. Example: m:foreach=\"item:items\"."),
+        REPEAT_ATTRIBUTE("m:repeat", "m:repeat must use var:array syntax. Example: m:repeat=\"item:items\"."),
         DRAG_ATTRIBUTE("m:drag", "m:drag must use name:expression syntax."),
         DROP_ATTRIBUTE("m:drop", "m:drop must use actionName(arg1, arg2) syntax."),
         SELECTION_CLASS_ATTRIBUTE("m:selection-class", "m:selection-class requires a CSS class expression."),
@@ -221,7 +233,7 @@ class TemplateValidationRules {
         FRONTLET_CONTAINER_ID("m:frontlet-container", Set.of("container-id"), "m:frontlet-container requires container-id."),
         PARAMETER_NAME("m:parameter", Set.of("name"), "m:parameter requires name."),
         STORAGE_BINDING_STORE("m:storage-binding", Set.of("store"), "m:storage-binding requires store."),
-        FRAMEWORK_FORM_BINDING("m:form", Set.of("binding"), "m:form requires binding."),
+        FRAMEWORK_FORM_BINDING("m:form", Set.of("binding"), "m:form requires binding. Use <m:form binding=\"customer\"> for @FormData(\"customer\")."),
         FRAMEWORK_INPUT_BINDING("m:input", Set.of("binding"), "m:input requires binding."),
         FRAMEWORK_TEXTAREA_BINDING("m:textarea", Set.of("binding"), "m:textarea requires binding."),
         FRAMEWORK_SELECT_BINDING("m:select", Set.of("binding"), "m:select requires binding."),
@@ -276,7 +288,6 @@ class TemplateValidationRules {
     private enum AttributePlacement {
         LINK_TARGETS("m:page, m:frontlet, and m:modal are only supported on <a> and <button>.", Set.of("m:page", "m:frontlet", "m:modal"), LINK_TAGS),
         ACTION_TARGET("m:action is only supported on <a>, <button>, and <submit>.", Set.of("m:action"), Set.of("a", "button", "submit")),
-        SUBMIT_ON_KEYUP("m:submit-onkeyup is only supported on form fields.", Set.of("m:submit-onkeyup"), FORM_FIELD_TAGS),
         FORM_BINDING("m:binding on form fields is only supported on <form>, <input>, <textarea>, <select>, and <label>.", Set.of("m:binding"), FORM_FIELD_TAGS);
 
         private final String message;

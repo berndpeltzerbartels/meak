@@ -158,7 +158,8 @@ class ControllerMethodResultMapper {
     private void mapFormData(String key, Object value, ControllerMethodResult controllerMethodResult) {
         var normalizedValue = normalizeDataValue(value);
         if (normalizedValue == null) {
-            throw new IllegalStateException("@FormData method must not return null for key: " + key);
+            throw new IllegalStateException("@FormData method must not return null for key: " + key
+                    + ". Optional.empty() also counts as null. For a new item, return an empty form object.");
         }
         controllerMethodResult.getFormData().put(key, normalizedValue);
     }

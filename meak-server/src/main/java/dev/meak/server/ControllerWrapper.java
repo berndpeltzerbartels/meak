@@ -94,11 +94,17 @@ public class ControllerWrapper {
                 .forEach(m -> invokeModelDataMethod(request, controllerResult, m));
     }
 
+    private RuntimeException missingAction(ClientRequest request) {
+        return new RuntimeException("No action-method found for action " + request.getAction()
+                + " in controller " + controller.getClass().getName()
+                + ". Check the action name in the template and the @Action method on this controller.");
+    }
+
     void invokeActionMethod(ClientRequest request, ControllerResult controllerResult) {
         SecurityUtil.checkRoles(controller.getClass(), UserContextImpl.getInstance());
         var method = actionMethods.get(request.getAction());
         if (method == null) {
-            throw new RuntimeException("No action-method found for action " + request.getAction() + " in controller " + controller.getClass().getName());
+            throw missingAction(request);
         }
         var methods = MethodSorter.sortMethods(Set.of(method), sharedValueMethods);
         methods.forEach(m -> {
@@ -155,7 +161,7 @@ public class ControllerWrapper {
 
     private void invokeActionMethod(ClientRequest request, ControllerResult controllerResult, ControllerMethod method) {
         if (method == null) {
-            throw new RuntimeException("No action-method found for action " + request.getAction());
+            throw missingAction(request);
         }
         invokeNavigationMethod(request, controllerResult, method, "action");
     }

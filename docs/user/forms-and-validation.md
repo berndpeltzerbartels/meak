@@ -16,19 +16,25 @@ import dev.meak.Page;
 
 @Page("/users/new.html")
 class NewUserPage {
+    private final UserService userService;
+
+    NewUserPage(UserService userService) {
+        this.userService = userService;
+    }
+
 
     @FormData("user")
-    UserForm user() {
-        return new UserForm("", "");
+    User user() {
+        return new User("", "");
     }
 
     @Action
-    Class<?> saveUser(@FormData("user") UserForm user) {
+    Class<?> saveUser(@FormData("user") User user) {
         userService.save(user);
         return UserListPage.class;
     }
 
-    record UserForm(String firstName, String email) {
+    record User(String firstName, String email) {
     }
 }
 ```
@@ -67,13 +73,13 @@ return a form object; returning `null` is rejected.
 
 ```java
 @FormData(value = "user", load = ModelDataLoad.INITIAL)
-UserForm emptyUser() {
-    return new UserForm("", "");
+User emptyUser() {
+    return new User("", "");
 }
 
 @FormData(value = "user", load = ModelDataLoad.AFTER_ACTION)
-UserForm userAfterSave() {
-    return new UserForm("Saved", "");
+User userAfterSave() {
+    return new User("Saved", "");
 }
 ```
 
@@ -85,8 +91,8 @@ the next render.
 ```java
 @Action
 @FormData("user")
-UserForm selectUser(@ActionParameter("userId") long userId) {
-    return UserForm.from(userService.findById(userId));
+User selectUser(@ActionParameter("userId") long userId) {
+    return userService.findById(userId);
 }
 ```
 
@@ -96,13 +102,13 @@ One form can have multiple actions.
 
 ```java
 @Action("saveDraft")
-void saveDraft(@FormData("document") DocumentForm document,
+void saveDraft(@FormData("document") Document document,
                @ActionParameter("mode") String mode) {
     documentService.saveDraft(document);
 }
 
 @Action("publish")
-Class<?> publish(@FormData("document") DocumentForm document,
+Class<?> publish(@FormData("document") Document document,
                  @ActionParameter("mode") String mode) {
     documentService.publish(document);
     return PublishedDocumentsPage.class;
@@ -169,7 +175,7 @@ Use repeated bindings when several controls should contribute values to the same
 checkbox groups:
 
 ```java
-class ProductForm {
+class Product {
     private List<String> tags;
 
     List<String> getTags() {
@@ -204,7 +210,7 @@ Element syntax:
 </m:form>
 ```
 
-If the user selects `new` and `sale`, the action receives both values in `ProductForm.tags`.
+If the user selects `new` and `sale`, the action receives both values in `Product.tags`.
 
 ## File Uploads
 
@@ -223,18 +229,24 @@ import dev.meak.UploadedFile;
 
 @Page("/documents/new.html")
 class NewDocumentPage {
+    private final DocumentService documentService;
+
+    NewDocumentPage(DocumentService documentService) {
+        this.documentService = documentService;
+    }
+
 
     @FormData("document")
-    DocumentForm document() {
-        return new DocumentForm();
+    Document document() {
+        return new Document();
     }
 
     @Action
-    void save(@FormData("document") DocumentForm document) {
+    void save(@FormData("document") Document document) {
         documentService.store(document.title, document.attachment);
     }
 
-    static class DocumentForm {
+    static class Document {
         public String title;
 
         @Upload(maxSize = 5 * 1024 * 1024)
@@ -306,7 +318,9 @@ still works as a canonical value. Integer types also accept locale grouping, suc
 English, but reject fractional values like `1,5`.
 
 ```java
-record ProductForm(String name,
+import java.math.BigDecimal;
+
+record Product(String name,
         BigDecimal price,
         Integer stock) {
 }
@@ -331,6 +345,8 @@ Element syntax:
     <m:submit action="save">Save</m:submit>
 </m:form>
 ```
+
+### Custom formatters
 
 Use a formatter when the displayed string is application-specific, for example money with a currency symbol,
 percentages, coordinates, or a date format that differs from the built-in conversion.
@@ -374,7 +390,9 @@ class MoneyFormatter implements Formatter<BigDecimal> {
 ```java
 import dev.meak.UseFormatter;
 
-record ProductForm(@UseFormatter(MoneyFormatter.class) BigDecimal price) {
+import java.math.BigDecimal;
+
+record Product(@UseFormatter(MoneyFormatter.class) BigDecimal price) {
 }
 ```
 
@@ -383,7 +401,7 @@ record ProductForm(@UseFormatter(MoneyFormatter.class) BigDecimal price) {
 MEAK validates submitted form data before the action method executes. If validation fails, the action is not called and
 validation messages are available to the template.
 
-Form DTOs can be Java classes or records. On records, put validation annotations directly on the record components; MEAK
+Bind the application object directly when its fields match the editable values. Java classes and records both work. On records, put validation annotations directly on the record components; MEAK
 reads those component annotations during deserialization and validation.
 
 ```java
@@ -399,18 +417,24 @@ import dev.meak.validation.MinLength;
 
 @Page("/register.html")
 class RegisterPage {
+    private final UserService userService;
+
+    RegisterPage(UserService userService) {
+        this.userService = userService;
+    }
+
 
     @FormData("user")
-    UserForm user() {
-        return new UserForm("", "");
+    User user() {
+        return new User("", "");
     }
 
     @Action
-    void register(@FormData("user") UserForm user) {
+    void register(@FormData("user") User user) {
         userService.register(user);
     }
 
-    record UserForm(@Mandatory
+    record User(@Mandatory
             @LabelKey("user.email")
             @EMail
             String email,
@@ -564,36 +588,55 @@ For a request locale such as Polish, messages are resolved in this order:
 The first matching key wins. Application files are the normal place for user-facing text. Default files are framework
 fallbacks. Message templates can use `${label}` and validator-specific parameters such as `${minLength}`.
 
-`@LabelKey` lets one validation annotation produce context-specific messages. Without it, a reusable validator such as
-`@NotNegative` would need different annotations or different message keys for "total price", "VAT", or "current spring
-discount". With `@LabelKey`, the validator stays generic and only the label changes.
+Use `@LabelKey` to reuse MEAK’s `@MinLength` validator for several fields while naming the right field in each error.
 
 ```java
-record OrderForm(@NotNegative
-        @LabelKey("order.total")
-        BigDecimal total,
+import dev.meak.validation.LabelKey;
+import dev.meak.validation.MinLength;
 
-        @NotNegative
-        @LabelKey("order.vat")
-        BigDecimal vat,
-
-        @NotNegative
-        @LabelKey("order.springDiscount")
-        BigDecimal springDiscount) {
+record Address(
+        @MinLength(2) @LabelKey("address.city") String city,
+        @MinLength(4) @LabelKey("address.street") String street) {
 }
 ```
 
 ```properties
-validation.notNegative=${label} must not be negative
-validation.notNegative.global=Please check ${label}
-
-order.total=total price
-order.vat=VAT
-order.springDiscount=current spring discount
+validation.minLength=${label} must contain at least ${minLength} characters
+address.city=City
+address.street=Street
 ```
 
-If `vat` is invalid, `${label}` resolves to `VAT`. If no `@LabelKey` is present, MEAK uses the Java field, parameter, or
-record component name as the label key.
+For `street = "Oak"` the message is “Street must contain at least 4 characters”.
+If no `@LabelKey` is present, MEAK uses the Java field, parameter, or record component name as the label key.
+
+## Limit the length of a note
+
+<!-- since:0.3.0 -->
+Since MEAK 0.3.0, use `@MaxLength` from `dev.meak.validation` on fields, record components or parameters. The limit is inclusive. It counts UTF-16 code units for strings, elements for collections and arrays (including primitive arrays), and entries for maps. Apply `@Mandatory` separately to require a value.
+
+```java
+import dev.meak.validation.MaxLength;
+import java.util.List;
+
+public record Note(@MaxLength(1000) String note, @MaxLength(5) List<String> tags,
+                       @MaxLength(3) int[] ratings) {}
+```
+
+The localized error uses `validation.maxLength` with the placeholder `${maxLength}`.
+
+<!-- end-since -->
+In MEAK 0.2.0, `@MinLength(8)` enforces a minimum. Its only argument is `value`. There is no built-in `@Length` or `@MaxLength` annotation. To accept up to 1000 characters including line breaks, use a full-string match on the server.
+
+```java
+import dev.meak.validation.RegExpr;
+
+public class Note {
+    @RegExpr("(?s).{0,1000}")
+    public String note;
+}
+```
+
+Set `maxlength="1000"` on the bound textarea for immediate browser feedback. Check the capacity and character counting rules of the database column as well. If the schema already exists, add a new migration. Editing a previously applied creation step leaves existing databases unchanged.
 
 ## Custom Validators
 
@@ -655,7 +698,7 @@ annotation points to the validator through `@Validate`. Validators can be normal
 services or repositories are available for checks that need application state, such as a database lookup.
 
 ```java
-record ProductForm(@Sku String sku) {
+record Product(@Sku String sku) {
 }
 ```
 
@@ -690,24 +733,24 @@ package example.orders;
 import example.validation.ValidDiscount;
 
 @ValidDiscount
-record DiscountForm(int subtotal, int discount) {
+record Discount(int subtotal, int discount) {
 }
 ```
 
 ```java
 package example.validation;
 
-import example.orders.DiscountForm;
+import example.orders.Discount;
 import dev.meak.UserContext;
 import dev.meak.validation.Validator;
 import dev.meak.validation.ValidatorException;
 
 import java.lang.reflect.AnnotatedElement;
 
-class DiscountValidator implements Validator<DiscountForm> {
+class DiscountValidator implements Validator<Discount> {
 
     @Override
-    public void validate(DiscountForm form, AnnotatedElement target, UserContext userContext)
+    public void validate(Discount form, AnnotatedElement target, UserContext userContext)
             throws ValidatorException {
         if (form.discount() > form.subtotal()) {
             throw new ValidatorException();

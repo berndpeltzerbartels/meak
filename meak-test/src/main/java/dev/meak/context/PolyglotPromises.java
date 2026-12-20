@@ -3,6 +3,8 @@ package dev.meak.context;
 import org.graalvm.polyglot.Value;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -10,35 +12,64 @@ import java.util.function.Supplier;
 
 public final class PolyglotPromises {
 
-    private static final ThreadLocal<ArrayDeque<Runnable>> deferred = new ThreadLocal<>();
+    private static final ThreadLocal<Invocation> current = new ThreadLocal<>();
 
     private PolyglotPromises() {
     }
 
     public static Object execute(Supplier<Object> invocation) {
-        if (deferred.get() != null) {
+        if (current.get() != null) {
             return await(invocation.get());
         }
-        var callbacks = new ArrayDeque<Runnable>();
-        deferred.set(callbacks);
+        var state = new Invocation();
+        current.set(state);
         try {
             var result = await(invocation.get());
-            while (!callbacks.isEmpty()) {
-                callbacks.removeFirst().run();
+            while (state.failure == null && !state.callbacks.isEmpty()) {
+                state.callbacks.removeFirst().run();
+            }
+            if (state.failure != null) {
+                throw state.failure;
             }
             return result;
+        } catch (RuntimeException e) {
+            // A rejected JS promise can mask the original server exception.
+            if (state.failure != null && state.failure != e) {
+                state.failure.addSuppressed(e);
+                throw state.failure;
+            }
+            throw e;
         } finally {
-            deferred.remove();
+            current.remove();
         }
     }
 
+    static void reportControllerFailure(Throwable failure) {
+        var state = current.get();
+        if (state == null || state.failure != null) {
+            // Direct invokeBackend calls inspect the HTTP response themselves.
+            return;
+        }
+        var seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+        Throwable cause = failure;
+        while (cause.getCause() != null && seen.add(cause)) {
+            cause = cause.getCause();
+        }
+        state.failure = new IllegalStateException("Unhandled controller failure: " + cause, failure);
+    }
+
     static void afterJavascript(Runnable callback) {
-        var callbacks = deferred.get();
-        if (callbacks == null) {
+        var state = current.get();
+        if (state == null) {
             callback.run();
         } else {
-            callbacks.addLast(callback);
+            state.callbacks.addLast(callback);
         }
+    }
+
+    private static final class Invocation {
+        private final ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
+        private RuntimeException failure;
     }
 
     public static Object await(Object value) {

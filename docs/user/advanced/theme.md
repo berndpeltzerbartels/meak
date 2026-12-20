@@ -17,6 +17,18 @@ Write normal HTML only when the generated standard structure is not enough.
 
 Add `meak-theme` next to your runtime dependency.
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle` for MEAK Boot:
 
 ```groovy
@@ -185,8 +197,8 @@ The controller stays ordinary MEAK code:
 class CustomersPage {
 
     @FormData("customer")
-    CustomerForm customer() {
-        return new CustomerForm();
+    Customer customer() {
+        return new Customer();
     }
 
     @ModelData("stages")
@@ -200,7 +212,7 @@ class CustomersPage {
     }
 
     @Action
-    void saveCustomer(@FormData("customer") CustomerForm customer) {
+    void saveCustomer(@FormData("customer") Customer customer) {
         // save
     }
 }

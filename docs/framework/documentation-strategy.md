@@ -45,7 +45,7 @@ Rules:
 
 Files:
 
-- `agents.mds`
+- `AGENTS.md`
 - `docs/agent/*`
 
 Audience:
@@ -60,7 +60,9 @@ Rules:
 
 ## Website Policy
 
-The documentation website should not become a second manually maintained truth.
+The Complete Guide is built in the sibling `meak-web` checkout by `scripts/build-guide.py` from `docs/user`. Select the framework checkout for the release being documented. Run the website checks before publishing. The two chapter indexes, Concepts, tutorials, search, optional web introductions and interactive tools are maintained on the website. Keep published fragments stable.
+
+The root README is a compact introduction. The detailed [API map](../reference-map.md) points into the public handbook.
 
 Preferred model:
 

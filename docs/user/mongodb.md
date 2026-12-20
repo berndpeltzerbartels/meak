@@ -14,6 +14,18 @@ The module is intentionally modest. It focuses on three things:
 
 ## Dependency
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 `build.gradle`
 
 ```groovy
@@ -47,6 +59,17 @@ meak.mongo.database=crm
 The connection string is optional and defaults to the MongoDB driver's normal local connection. The database name is
 required when the default `MongoDatabase` bean is used.
 
+## Test database
+
+For a Gradle MEAK Boot application with `crm` in main resources, create `src/test/resources/application.properties` with a separate MongoDB database. Use an isolated MongoDB instance or credentials restricted to the test database.
+
+```properties
+meak.mongo.connection-string=mongodb://localhost:27017
+meak.mongo.database=crm_test
+```
+
+Use MongoDB for these tests. H2 exercises SQL repositories. Before inserting or deleting any test data, assert `assertEquals("crm_test", database.getName())` on the injected `com.mongodb.client.MongoDatabase`. If this fails, inspect the active configuration and stop before cleanup. Insert a unique sample record, read it back through the repository and delete just that record.
+
 ## Documents
 
 Annotate document classes or records with `@MongoDocument`:
@@ -75,12 +98,17 @@ class Customer {
 }
 ```
 
-## Exact numbers (from 0.3.0)
+## Exact numbers
+
+MEAK 0.2.0 does not support round trips for `BigDecimal` or `BigInteger` in MongoDB.
+
+<!-- since:0.3.0 -->
+### Support from 0.3.0
 
 MEAK maps `BigDecimal` and `BigInteger` to BSON Decimal128, including parameters in `@MongoQuery`.
 Decimal128 supports up to 34 significant decimal digits within its exponent range. Values that would
 require rounding fail on conversion. Reading a fractional value into `BigInteger` also fails.
-MEAK 0.2.0 does not support this round trip.
+<!-- end-since -->
 
 ## Dates and times
 
@@ -124,9 +152,15 @@ deliberately explicit: MEAK does not try to invent a query language or derive Mo
 
 ## Change Streams
 
-MongoDB change streams can be connected to MEAK components with `@MongoWatch`:
+Declare `@RefreshOnUpdateEvents("customers")` on the page or frontlet that displays customers.
+Use `@MongoWatch` to publish that key when the collection changes.
 
 ```java
+import dev.meak.RefreshEventPublisher;
+import dev.meak.context.Component;
+import dev.meak.mongodb.MongoChangeEvent;
+import dev.meak.mongodb.MongoWatch;
+
 @Component
 class CustomerChanges {
     private final RefreshEventPublisher refreshEvents;
@@ -137,7 +171,7 @@ class CustomerChanges {
 
     @MongoWatch(Customer.class)
     void customerChanged(MongoChangeEvent<Customer> event) {
-        refreshEvents.publish(new RefreshEvent("customers"));
+        refreshEvents.publishToAll("customers");
     }
 }
 ```

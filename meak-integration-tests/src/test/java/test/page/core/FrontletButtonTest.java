@@ -21,6 +21,15 @@ class FrontletButtonTest {
     }
 
     @Test
+    void buttonTargetsOnlyTheNamedContainer() {
+        var doc = testContext.openPage("/frontletButtonPage.html").getDocument();
+        doc.getElementById("loadFrontlet1").click();
+        doc.getElementById("loadAside").click();
+        assertThat(doc.getElementById("asideContent").getInnerText()).contains("Frontlet 2 Content");
+        assertThat(doc.getElementById("frontletContent").getInnerText()).contains("Frontlet 1 Content");
+    }
+
+    @Test
     @DisplayName("Click button to load frontlet, then click button to load another frontlet")
     void test() {
         var pageController = testContext.getSingleton(FrontletButtonPage.class);

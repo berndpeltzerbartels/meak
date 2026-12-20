@@ -63,6 +63,12 @@ import dev.meak.PathVariable;
 
 @Page("/products/{id}.html")
 class ProductPage {
+    private final ProductService productService;
+
+    ProductPage(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData
     Product product(@PathVariable("id") long id) {
@@ -171,7 +177,7 @@ import dev.meak.FormData;
 import dev.meak.PageResponse;
 
 @Action
-PageResponse save(@FormData("product") ProductForm product) {
+PageResponse save(@FormData("product") Product product) {
     productService.save(product);
     return PageResponse.of(ProductDetailsPage.class, "id", product.id());
 }
@@ -185,7 +191,7 @@ import dev.meak.FormData;
 import dev.meak.FrontletResponse;
 
 @Action
-FrontletResponse save(@FormData("product") ProductForm product) {
+FrontletResponse save(@FormData("product") Product product) {
     productService.save(product);
     return FrontletResponse.of(ProductDetailsFrontlet.class, "id", product.id());
 }
@@ -200,7 +206,7 @@ An action can return a page controller class.
 
 ```java
 @Action
-Class<?> save(@FormData("product") ProductForm product) {
+Class<?> save(@FormData("product") Product product) {
     productService.save(product);
     return ProductListPage.class;
 }
@@ -227,7 +233,7 @@ With query parameters:
 
 ```java
 @Action
-PageResponse search(@FormData("search") SearchForm search) {
+PageResponse search(@FormData("search") SearchCriteria search) {
     return new PageResponse(ProductSearchPage.class)
             .queryParameter("q", search.query())
             .queryParameter("page", 1);
@@ -347,6 +353,12 @@ import dev.meak.ModelData;
 
 @Frontlet
 class ProductDetailsFrontlet {
+    private final ProductService productService;
+
+    ProductDetailsFrontlet(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData
     Product product(@FrontletParameter("productId") long productId) {
@@ -461,6 +473,12 @@ The target frontlet declares the URL:
 ```java
 @Frontlet(url = "/product-summary", containerId = "main")
 class ProductSummaryFrontlet {
+    private final ProductService productService;
+
+    ProductSummaryFrontlet(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @ModelData
     Product product(@FrontletParameter("productId") long productId) {
@@ -515,7 +533,7 @@ To save and close a modal:
 
 ```java
 @Action
-ModalResponse save(@FormData("customer") CustomerForm customer) {
+ModalResponse save(@FormData("customer") Customer customer) {
     customerService.save(customer);
     return ModalResponse.close().reloadParent();
 }
@@ -588,6 +606,12 @@ For page actions, MEAK keeps the current URL. Path variables and query parameter
 ```java
 @Page("/products/{category}.html")
 class ProductPage {
+    private final ProductService productService;
+
+    ProductPage(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @Action
     void refreshList() {
@@ -608,6 +632,12 @@ For frontlet actions, MEAK keeps the current page URL and the current frontlet p
 ```java
 @Frontlet
 class ProductListFrontlet {
+    private final ProductService productService;
+
+    ProductListFrontlet(ProductService productService) {
+        this.productService = productService;
+    }
+
 
     @Action
     void refresh() {

@@ -28,14 +28,12 @@ public class HierarchicalRolesTestPage {
 
     @Action
     @Roles("SUPPORT")
-    @FormData("data")
-    void actionWithAllThreeLevels(ProtectedDto dto) {
+    void actionWithAllThreeLevels(@FormData("data") ProtectedDto dto) {
         // Requires: (USER OR VERIFIED) AND (SUPPORT) AND (DATA_EDITOR OR CONTENT_MANAGER)
     }
 
     @Action
-    @FormData("data")
-    void actionWithControllerAndDtoRoles(ProtectedDto dto) {
+    void actionWithControllerAndDtoRoles(@FormData("data") ProtectedDto dto) {
         // Requires: (USER OR VERIFIED) AND (DATA_EDITOR OR CONTENT_MANAGER)
     }
 }

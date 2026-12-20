@@ -21,6 +21,12 @@ public class NativeAppContextBuilderImpl extends AppContextBuilderImpl {
     private final Set<Class<?>> componentClasses = new LinkedHashSet<>();
 
     public NativeAppContextBuilderImpl withComponentClass(Class<?> componentClass) {
+        // Native catalogs contain classes, not the stereotype declarations found by PackageScan.
+        for (var annotation : componentClass.getAnnotations()) {
+            if (annotation.annotationType().isAnnotationPresent(Component.class)) {
+                withComponentAnnotation(annotation.annotationType());
+            }
+        }
         componentClasses.add(componentClass);
         return this;
     }

@@ -85,8 +85,8 @@ class MeakDomainTaskTest {
             assertEquals(0, compiler.run(null, null, null, "-proc:none", "-d", root.toString(), root.resolve(path).toString()));
             var model = DomainModel.detect(root, "Book", Set.of("meak-boot", "meak-sql"), Set.of(root.toFile()));
             var files = new DomainRenderer(model).render();
-            var service = files.get("src/main/java/example/book/BookServiceImpl.java");
-            assertTrue(service.contains(body.startsWith("public") ? "item.title = row.title;" : "item.setTitle(row.title);"));
+            var mapper = files.get("src/main/java/example/book/BookMapper.java");
+            assertTrue(mapper.contains(body.startsWith("public") ? "item.title = row.title;" : "item.setTitle(row.title);"));
             assertTrue(files.get("src/main/java/example/book/BookSchema.java").contains("createBooks(DDL ddl)"));
             assertFalse(files.containsKey(path));
         }
@@ -109,6 +109,21 @@ class MeakDomainTaskTest {
                         assertTrue(all.contains("lateinit var published: LocalDate"));
                         assertTrue(all.contains("row.published = requireNotNull(form.published)"));
                     }
+                    String prefix = "src/main/" + language.dir() + "/example/book/Book";
+                    var mapper = files.get(prefix + "Mapper." + language.extension);
+                    var service = files.get(prefix + "ServiceImpl." + language.extension);
+                    assertTrue(mapper.contains(spring ? "org.springframework.stereotype.Component" : "dev.meak.context.Component"));
+                    assertTrue(mapper.contains("form.title = row.title"));
+                    assertTrue(mapper.contains("row.title = form.title.trim()"));
+                    assertFalse(mapper.contains("repository"));
+                    assertTrue(service.contains("BookMapper"));
+                    assertTrue(service.contains("mapper.update(form, row)"));
+                    assertFalse(service.contains("row.title"));
+                    assertEquals(mongo, service.contains("UUID.randomUUID()"));
+                    assertTrue(all.contains("dev.meak.validation.MaxLength(254)"));
+                    assertTrue(all.contains("createsEditsAndDeletes"));
+                    assertTrue(all.contains("getElementById(\"add\").click()"));
+                    assertTrue(all.contains("getElementById(\"delete-1\").click()"));
                     assertTrue(all.contains("BookListFrontlet"));
                     assertTrue(all.contains("BookFormFrontlet"));
                     assertTrue(all.contains("m:binding=\"copies\""));

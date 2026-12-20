@@ -78,13 +78,9 @@ class ArrayDeserializer implements JsonDeserializer<Object> {
                     deserializationFailed = true;
                 }
             }
-            if (reader.peek() == JsonToken.END_ARRAY) {
-                reader.endArray();
-                break;
-            }
-
             index++;
         }
+        reader.endArray();
         if (deserializationFailed) {
             handleDeserializationError(list, path, target, postProcessingResults, userContext);
         }

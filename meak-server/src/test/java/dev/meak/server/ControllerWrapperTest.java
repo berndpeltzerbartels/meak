@@ -33,6 +33,15 @@ class ControllerWrapperTest {
     }
 
     @Test
+    void missingActionNamesTheTargetController() {
+        var request = new ClientRequest();
+        request.setAction("save");
+        assertThatThrownBy(() -> controllerWrapper.invokeActionMethod(request, new ControllerResult()))
+                .hasMessageContaining("No action-method found for action save in controller " + ExampleController.class.getName())
+                .hasMessageContaining("@Action");
+    }
+
+    @Test
     void invokeGetModelMethods() {
         controllerWrapper.invokeGetModelMethods(new ClientRequest(), new ControllerResult());
 

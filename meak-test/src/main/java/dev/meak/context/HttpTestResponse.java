@@ -21,6 +21,11 @@ public class HttpTestResponse implements HttpResponse {
     private final Map<String, List<String>> headers = new HashMap<>();
 
     @Override
+    public void onUnhandledControllerFailure(Throwable failure) {
+        PolyglotPromises.reportControllerFailure(failure);
+    }
+
+    @Override
     public void setStatusCode(int statusCode) {
         this.statusCode = statusCode;
     }

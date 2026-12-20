@@ -29,6 +29,8 @@ var assertjVersion = rootProject.ext.libraryVersions.assertj
 
 dependencies {
     api project(":meak-http-controller")
+    // The native registry must include GsonFactory at build time.
+    api project(":meak-gson")
     api project(":meak-context")
     api project(":meak-controller-api")
     api project(":meak-resources")

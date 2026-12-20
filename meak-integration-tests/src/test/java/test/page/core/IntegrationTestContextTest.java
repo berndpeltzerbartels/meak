@@ -5,8 +5,37 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class IntegrationTestContextTest {
+
+    @Test
+    void reportsMissingFrontletParameterOnTheOpeningClick() {
+        var context = IntegrationTestContext.builder()
+                .withSingleton(FailingActionPage.class)
+                .withSingleton(MissingParameterFrontlet.class)
+                .build();
+        var page = context.openPage(FailingActionPage.class);
+        assertThatThrownBy(() -> page.getDocument().getElementById("add").click())
+                .hasMessageContaining("No frontlet parameter found for key id");
+    }
+
+    @Test
+    void reportsControllerFailureAtTheClickAndKeepsTheNextPageUsable() {
+        var context = IntegrationTestContext.builder()
+                .withSingleton(FailingActionPage.class)
+                .withSingleton(MissingParameterFrontlet.class)
+                .withSingleton(IndexPage.class)
+                .build();
+        var page = context.openPage(FailingActionPage.class);
+
+        assertThatThrownBy(() -> page.getDocument().getElementById("fail").click())
+                .hasMessageContaining("Observation is missing")
+                .hasRootCauseInstanceOf(IllegalArgumentException.class);
+        assertThat(context.openPage(IndexPage.class).getDocument().getElementByTagName("title").getInnerText())
+                .isEqualTo("Index");
+    }
+
 
     @Test
     @DisplayName("Building the integration test context works for a simple page")

@@ -26,8 +26,7 @@ public class NoControllerRolesTestPage {
     }
 
     @Action
-    @FormData("data")
-    void actionWithDtoRolesOnly(ProtectedDto dto) {
+    void actionWithDtoRolesOnly(@FormData("data") ProtectedDto dto) {
         // Requires: (DATA_EDITOR OR CONTENT_MANAGER) - no controller or method roles
     }
 }

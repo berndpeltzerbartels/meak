@@ -10,7 +10,10 @@
     
     <button id="actionWithControllerRoleOnly" m:action="actionWithControllerRoleOnly">Action With Controller Role Only</button>
     <button id="actionWithControllerAndMethodRoles" m:action="actionWithControllerAndMethodRoles">Action With Controller And Method Roles</button>
-    <button id="actionWithAllThreeLevels" m:action="actionWithAllThreeLevels">Action With All Three Levels</button>
-    <button id="actionWithControllerAndDtoRoles" m:action="actionWithControllerAndDtoRoles">Action With Controller And DTO Roles</button>
+    <m:form binding="data">
+        <input id="value" m:binding="value"/>
+        <button id="actionWithAllThreeLevels" m:action="actionWithAllThreeLevels">Action With All Three Levels</button>
+        <button id="actionWithControllerAndDtoRoles" m:action="actionWithControllerAndDtoRoles">Action With Controller And DTO Roles</button>
+    </m:form>
 </body>
 </html>

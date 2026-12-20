@@ -14,11 +14,25 @@ validation annotations from `dev.meak.validation`.
 
 ## Dependency Model
 
+Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
+
+```groovy
+// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
+Apply the [MEAK Gradle plugin](../docs/user/gradle-plugin.md) in `build.gradle` to manage the MEAK versions.
+
 Use one runtime dependency in an application:
 
 ```groovy
 dependencies {
-    implementation("dev.meak:meak-boot:<version>")
+    implementation("dev.meak:meak-boot")
 }
 ```
 
@@ -26,12 +40,12 @@ or:
 
 ```groovy
 dependencies {
-    implementation("dev.meak:meak-spring:<version>")
+    implementation("dev.meak:meak-spring")
 }
 ```
 
 Both runtime modules expose `meak-validation` transitively, so application classes can use validation annotations such as
-`@EMail`, `@MinLength`, `@RegExpr`, and `@LabelKey` without declaring `meak-validation` separately.
+`@EMail`, `@MinLength`, `@MaxLength`, `@RegExpr`, and `@LabelKey` without declaring `meak-validation` separately.
 
 Add `meak-validation` directly only when you intentionally build a library that should compile against the MEAK validation
 annotations without selecting a runtime.
@@ -42,6 +56,7 @@ annotations without selecting a runtime.
 | --- | --- | --- |
 | `@EMail` | field, parameter, record component | Validates that a string looks like an email address. |
 | `@MinLength` | field, parameter, record component | Validates the minimum length or size of strings, collections, arrays, or maps. |
+| `@MaxLength` | field, parameter, record component | Validates the maximum length or size of strings, collections, arrays, or maps. |
 | `@RegExpr` | field, parameter, record component | Validates a string against a regular expression. |
 | `@LabelKey` | field, parameter, record component, type | Resolves a user-facing label for validation messages. |
 
@@ -131,31 +146,22 @@ keeps validators reusable: one annotation can validate several fields, while the
 business context.
 
 ```java
-public record OrderForm(
-        @NotNegative
-        @LabelKey("order.total")
-        BigDecimal total,
+import dev.meak.validation.LabelKey;
+import dev.meak.validation.MinLength;
 
-        @NotNegative
-        @LabelKey("order.vat")
-        BigDecimal vat,
-
-        @NotNegative
-        @LabelKey("order.springDiscount")
-        BigDecimal springDiscount
-) {
+record AddressForm(
+        @MinLength(2) @LabelKey("address.city") String city,
+        @MinLength(4) @LabelKey("address.street") String street) {
 }
 ```
 
 ```properties
-validation.notNegative=${label} must not be negative
-validation.notNegative.global=Please check ${label}
-
-order.total=total price
-order.vat=VAT
-order.springDiscount=current spring discount
+validation.minLength=${label} must contain at least ${minLength} characters
+address.city=City
+address.street=Street
 ```
 
+For `street = "Oak"` the message is “Street must contain at least 4 characters”.
 If no `@LabelKey` is present, MEAK uses the Java field, parameter, or record component name as the label key.
 
 ## Minimal Example
@@ -172,6 +178,12 @@ import dev.meak.validation.MinLength;
 
 @Page("/register.html")
 public class RegisterPage {
+    private final UserService userService;
+
+    RegisterPage(UserService userService) {
+        this.userService = userService;
+    }
+
 
     @Action
     public void register(@FormData("user") UserForm user) {

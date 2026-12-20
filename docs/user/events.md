@@ -117,6 +117,21 @@ MEAK does not provide a targeted partial reload for arbitrary page markup. A tar
 Do not use `PageResponse` from a frontlet action just to force the whole page to reload for a header counter; that makes
 the action depend on page navigation when the actual intent is only to refresh a small UI fragment.
 
+## Refresh within the current browser
+
+When a frontlet action changes the cart, MEAK already refreshes that frontlet. To refresh a separate cart counter
+in the same browser, put the key on the action. This method belongs to a frontlet with an injected `CartService`.
+
+```java
+@Action(updateEventKeys = "cart-updated")
+void addItem() {
+    cartService.addItem();
+}
+```
+
+The action response carries the key to the browser that submitted it. Use `@RefreshOnUpdateEvents("cart-updated")`
+on the counter frontlet. Use `RefreshEventPublisher` for changes outside an action or to reach other clients.
+
 ## Publish To All Clients
 
 Inject `RefreshEventPublisher` into a service or controller and publish the declared key.

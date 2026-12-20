@@ -28,6 +28,7 @@ dependencies {
     testImplementation "org.apache.groovy:groovy:$groovyVersion"
     testImplementation project(':meak-boot-starter-test')
     testImplementation project(':meak-theme')
+    testRuntimeOnly project(':meak-language-metadata')
 }
 
 java {

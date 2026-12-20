@@ -1,23 +1,18 @@
 import @component@
 
 @Component
-class @name@ServiceImpl(private val repository: @name@Repository) : @name@Service {
-    override fun all(): List<@name@> = repository.findAll().map { row ->
-        @name@(row.id, @arguments@)
-    }
+class @name@ServiceImpl(
+    private val repository: @name@Repository,
+    private val mapper: @name@Mapper
+) : @name@Service {
+    override fun all(): List<@name@> = repository.findAll().map(mapper::toModel)
 
-    override fun form(id: @id@): @name@Form {
-        val form = @name@Form()
-        if (@existing@) {
-            val row = repository.findById(id).orElseThrow()
-@load@
-        }
-        return form
-    }
+    override fun form(id: @id@): @name@Form =
+        if (@existing@) mapper.toForm(repository.findById(id).orElseThrow()) else @name@Form()
 
     override fun save(id: @id@, form: @name@Form) {
         val row = if (@existing@) repository.findById(id).orElseThrow() else @name@@entity@()
-@save@
+@setId@        mapper.update(form, row)
         repository.save(row)
     }
 

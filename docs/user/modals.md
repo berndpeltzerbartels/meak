@@ -5,133 +5,169 @@
 Use a modal when the user should edit or confirm something without leaving the current page context. A modal is a normal
 MEAK controller with its own template fragment, model data, form data, actions, validation, and parameters.
 
+Give a dialog its own controller. Combining `@Modal` and `@Frontlet` on one class registers the same resource twice, even if you assign different IDs. See [Troubleshooting](troubleshooting.md#duplicate-key-name).
+
 ## Define A Modal
 
+The [complete Java example](https://meak.dev/public/quickstart/customer-modal.zip) adds this editor to a customer list. It reuses the service and Customer record from the [customer project](https://meak.dev/ai/examples/customer.md). The service resolves the record by ID on load and again on save. In an application with user accounts, [check record access](security.md#protect-individual-records) for both operations.
+
+`EditCustomerModal.java`
+
 ```java
+package example.customer;
+
 import dev.meak.Action;
-import dev.meak.ActionParameter;
 import dev.meak.FormData;
-import dev.meak.ModalParameter;
 import dev.meak.Modal;
+import dev.meak.ModalParameter;
 import dev.meak.ModalResponse;
-import dev.meak.validation.Mandatory;
 
-@Modal("/customers/edit")
-class EditCustomerModal {
+@Modal
+public class EditCustomerModal {
+    private final CustomerService service;
 
-    static class CustomerForm {
-        @Mandatory
-        public String name;
+    public EditCustomerModal(CustomerService service) {
+        this.service = service;
     }
 
     @FormData("customer")
-    CustomerForm customer() {
-        return new CustomerForm();
+    public Customer form(@ModalParameter("id") Long id) {
+        return service.form(id);
     }
 
-    @Action
-    ModalResponse save(@FormData("customer") CustomerForm customer) {
-        customerService.save(customer);
+    @Action("save")
+    public ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
+        service.save(id, form);
         return ModalResponse.close().reloadParent();
+    }
+
+    @Action("cancel")
+    public ModalResponse cancel() {
+        return ModalResponse.close();
     }
 }
 ```
 
-`EditCustomerModal.html`
+Create `EditCustomerModal.html` beside the controller. Write this fragment by hand. In 0.2.0 `meakTemplates` generates templates for pages and frontlets.
 
 ```html
 <div xmlns:m="https://meak.dev/xsd">
-  <h2>Edit customer</h2>
-
-  <m:form binding="customer">
-    <label for="customer-name">Name</label>
-    <input id="customer-name" m:binding="name" m:error-class="error"/>
-    <m:message message-for="name"/>
-
-    <button m:action="save">Save</button>
-  </m:form>
+    <h2>Customer details</h2>
+    <m:form binding="customer">
+        <label for="name">Name</label>
+        <input id="name" type="text" m:binding="name" maxlength="254"/>
+        <m:message message-for="name"/>
+        <label for="email">Email</label>
+        <input id="email" type="email" m:binding="email" maxlength="254"/>
+        <m:message message-for="email"/>
+        <button id="modal-save" m:action="save">Save</button>
+        <button id="modal-cancel" type="button" m:action="cancel">Cancel</button>
+    </m:form>
 </div>
 ```
 
-The template is a fragment, not a full HTML document.
-
 ## Open From HTML
 
-Use `m:modal` on a button or link when the click can open the modal directly. This is the normal case.
+In the repeated list row, `item` represents the current customer. The modal ID defaults to its class name.
 
 ```html
-<button m:modal="EditCustomerModal">Edit</button>
-```
-
-Pass modal parameters with `m:parameter`. The modal receives them with `@ModalParameter`.
-
-```html
-<button m:modal="EditCustomerModal">
-  <m:parameter name="customerId" value="${customer.id}"/>
-  Edit
+<button id="dialog-${item.id}" m:modal="EditCustomerModal">
+    <m:parameter name="id" value="${item.id}"/>Edit in dialog
 </button>
 ```
 
+To accept a path, declare `@Modal("/customers/edit")`. The trigger `m:modal="/customers/edit?id=42"` supplies the same `@ModalParameter("id")`. For dynamic values prefer the ID and an explicit parameter.
+
+## Read a note over a list
+
+When the user only needs to read a value, expose it with `@ModelData` and close with `ModalResponse.close()`. Keep the selected row in the list. Binding just a note to a form with mandatory name and date fields can make Save fail validation.
+
+This example uses an observation list. Inside the row for `item`, replace the inline note with this button.
+
+```html
+<button id="show-note-${item.id}" m:modal="ObservationNoteModal">
+    <m:parameter name="id" value="${item.id}"/>Read note
+</button>
+```
+
+`ObservationNoteModal.java` uses the generated list service for this small local example. For a large list, expose an authorized lookup by ID on the service instead of loading every row. Check access to the selected record in applications with user accounts.
+
 ```java
-@FormData("customer")
-CustomerForm customer(@ModalParameter("customerId") long customerId) {
-    return customerService.form(customerId);
+package com.sternwarte.nachtbuch.observation;
+
+import dev.meak.Action;
+import dev.meak.ModelData;
+import dev.meak.Modal;
+import dev.meak.ModalParameter;
+import dev.meak.ModalResponse;
+
+@Modal
+public class ObservationNoteModal {
+    private final ObservationService service;
+
+    public ObservationNoteModal(ObservationService service) {
+        this.service = service;
+    }
+
+    @ModelData("entry")
+    public Observation entry(@ModalParameter("id") Long id) {
+        return service.all().stream().filter(item -> id.equals(item.id())).findFirst().orElseThrow();
+    }
+
+    @Action("close")
+    public ModalResponse close() {
+        return ModalResponse.close();
+    }
 }
 ```
 
-You can also open a modal by a simple modal path such as `m:modal="/customers/edit"`. For dynamic values, prefer the
-modal id plus `m:parameter`; it is easier to read and does not make the client guess route variables.
-
-Modal paths may also contain query parameters:
+`ObservationNoteModal.html`
 
 ```html
-<button m:modal="/customers/edit?customerId=${customer.id}">Edit</button>
+<div xmlns:m="https://meak.dev/xsd">
+    <h2>${entry.objectName}</h2>
+    <p id="note-text" style="white-space: pre-wrap">${entry.note}</p>
+    <button id="modal-close" type="button" m:action="close">Close</button>
+</div>
 ```
 
-These values are modal parameters, not page URL query parameters, so the modal reads them with `@ModalParameter`.
+### Test a rejected save and the note dialog
+
+This Java example extends the Initializr's `ObservationsPageTest` for a required `objectName`, a required `observationDate` and an optional `note`. Keep the generated test and its `MemoryService`, which assigns ID 1. Add `ObservationNoteModal.class` to the existing `@MeakTest` class list and add this method to the class. It uses JUnit Jupiter's static assertions. For a database-backed service, use the actual saved ID.
+
+```java
+@Test
+void correctsAnInvalidFormAndReadsTheNote(IntegrationTestContext context) {
+    var doc = context.openPage("/observations.html").getDocument();
+    doc.getElementById("add").click();
+    doc.getInputElementById("objectName").setValue("Saturn");
+    doc.getElementById("save").click(); // Missing date
+    assertNotNull(doc.getElementById("save"));
+    assertEquals("Saturn", doc.getInputElementById("objectName").getValue());
+
+    doc.getInputElementById("observationDate").setValue("2025-03-01");
+    doc.getInputElementById("note").setValue("Rings visible");
+    doc.getElementById("save").click();
+    assertEquals("Saturn", doc.getElementById("objectName-1").getInnerText());
+
+    doc.getElementById("show-note-1").click();
+    assertEquals("Rings visible", doc.getElementById("note-text").getInnerText());
+    assertNotNull(doc.getElementById("edit-1"));
+    doc.getElementById("modal-close").click();
+    assertNull(doc.getElementById("note-text"));
+    assertEquals("Saturn", doc.getElementById("objectName-1").getInnerText());
+}
+```
+
+Open Add once. A rejected Save leaves this form open. Correct the missing field there. A second invalid submission is useful when checking a different constraint or whether messages update. After Cancel or a successful Save returns to the list, open Add again for a new record.
+
+Choose different values for the heading and note. Checking `note-text` against the saved note catches a dialog that accidentally displays the title twice. Checking that a row is still in the document covers the UI state. Use a browser to verify visibility and scroll position.
 
 ## Open Or Close From Java
 
-Actions can return `ModalResponse`. Use this when the server must decide which modal to open, when it must compute
-parameters first, or when an action inside a modal should close it. If a button or link only opens a known modal, prefer
-`m:modal`; it keeps the template easier to read and avoids an unnecessary action method.
+Use `m:modal` when the destination is known. When the server decides, return `ModalResponse.open(EditCustomerModal.class).parameter("id", id)` from the action. With the optional path above you can also return `ModalResponse.open("/customers/edit?id=42")`.
 
-```java
-@Action
-ModalResponse edit(@ActionParameter("customerId") long customerId) {
-    return ModalResponse.open(EditCustomerModal.class)
-            .parameter("customerId", customerId);
-}
-```
-
-`ModalResponse.open("/customers/edit?customerId=42")` follows the same rule: the query string is available in the modal
-as `@ModalParameter("customerId")`.
-
-Return `void` when the action should stay in the modal and simply refresh its data. Return `ModalResponse` when the
-action should open another modal, close the current modal, or close it and reload the parent UI.
-
-Close without reloading the parent:
-
-```java
-@Action
-ModalResponse cancel() {
-    return ModalResponse.close();
-}
-```
-
-Close and reload the parent:
-
-```java
-@Action
-ModalResponse save(@FormData("customer") CustomerForm customer) {
-    customerService.save(customer);
-    return ModalResponse.close().reloadParent();
-}
-```
-
-If the modal was opened from a page, `reloadParent()` reloads that page. If it was opened from a frontlet, MEAK reloads
-exactly the frontlet instance that opened the modal. This matters for lists where every row is the same frontlet type:
-saving one row dialog should not reload every row.
+Return `void` to refresh the current modal. Return `ModalResponse.close()` to dismiss it. After saving, `ModalResponse.close().reloadParent()` refreshes the opening page or the specific frontlet instance that opened it.
 
 ## Validation
 
@@ -145,6 +181,4 @@ change should update other browsers, other users, or unrelated visible parts of 
 
 ## Tests
 
-Modal behavior is covered in the E2E suite. See `ModalE2ETest` in the end-to-end test repository for examples that open a
-modal from HTML, open one from an action response, validate a modal form, close it, and reload only the opening frontlet
-instance.
+Run `./gradlew meakValidate test` in the extracted project. The [CustomerModalTest example](https://meak.dev/ai/modal.md) opens a customer, cancels an edit, rejects an invalid email, saves a valid correction and checks the updated list. Run `./gradlew meakRun`, open [the list](http://localhost:8080/customers.html) and add a customer to compare both editing styles. See also `ModalE2ETest` for browser coverage.

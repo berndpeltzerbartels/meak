@@ -353,7 +353,7 @@ Equivalent element syntax:
 ```
 
 ```java
-class ProductForm {
+class Product {
     private List<String> tags;
 
     List<String> getTags() {
@@ -481,6 +481,10 @@ Use `text="true"` to insert the raw content as plain text:
 ```
 
 ## Element Required Attributes
+
+Check mandatory attributes in context. For `<m:frontlet-container>`, `container-id` names the region. Omit `default-frontlet` to start empty. On a regular element, `m:default-frontlet` and `m:scroll-to-top` require `m:frontlet-container` on that element. For example, `<div m:default-frontlet="List"></div>` lacks its container declaration.
+
+For `<m:button>` pick the intended operation. A button without a page, frontlet, modal or action has no MEAK operation. Providing one attribute alone does not establish that the referenced controller exists or the target can be resolved. Check [frontlet targeting](core-model.md#frontlet-containers) and run `./gradlew meakValidate --all-errors`. Test the resulting interaction too.
 
 Some framework elements need one or more attributes so MEAK can bind them to a controller method, model value, or target
 container. The template validator reports these cases during the build.

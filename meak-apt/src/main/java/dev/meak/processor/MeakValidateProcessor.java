@@ -103,6 +103,16 @@ public class MeakValidateProcessor extends AbstractProcessor {
     private List<ControllerTemplateModel> collectControllerModels(RoundEnvironment roundEnv, Path projectDir) {
         List<ControllerTemplateModel> controllers = new ArrayList<>();
         for (TypeElement controllerType : findControllerTypes(roundEnv)) {
+            // Both registrations feed the same resource map. Even distinct IDs resolve to the modal ID.
+            if (hasAnnotation(controllerType, "dev.meak.Frontlet") && hasAnnotation(controllerType, "dev.meak.Modal")) {
+                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR,
+                        controllerType.getQualifiedName() + ": A @Modal controller already uses frontlet rendering. "
+                                + "Remove @Frontlet and keep @Modal.", controllerType);
+                if (failFast()) {
+                    return List.of();
+                }
+                continue;
+            }
             controllers.add(controllerModel(projectDir, controllerType));
         }
         return controllers;
