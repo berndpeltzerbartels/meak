@@ -43,10 +43,11 @@ dependencies {
 
     implementation "org.reflections:reflections:$reflectionsVersion"
 
+    testCompileOnly "org.projectlombok:lombok:$lombokVersion"
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
     testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.0'
     testImplementation "org.assertj:assertj-core:$assertjVersion"
 
@@ -66,10 +67,6 @@ test {
 
 
 dependencies {
-
-    // Lombok dependencies
-    annotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    implementation "org.projectlombok:lombok:$lombokVersion"
 
     // JUnit dependencies
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"

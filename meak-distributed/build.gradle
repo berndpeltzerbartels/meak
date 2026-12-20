@@ -42,7 +42,7 @@ dependencies {
 
     // Annotation processors
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
 
     implementation "org.slf4j:slf4j-api:$slf4jVersion"
 

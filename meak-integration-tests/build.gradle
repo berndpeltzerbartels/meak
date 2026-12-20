@@ -53,10 +53,10 @@ dependencies {
     testImplementation project(":meak-theme")
     // Lombok dependencies
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
 
     testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    testImplementation "org.projectlombok:lombok:$lombokVersion"
+    testCompileOnly "org.projectlombok:lombok:$lombokVersion"
 
     // JUnit dependencies
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"

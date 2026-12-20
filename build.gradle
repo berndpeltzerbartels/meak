@@ -564,6 +564,9 @@ import dev.meak.http.MeakHttpApplication;
 
 public class ReleaseSmokeApp {
     public static void main(String[] args) {
+        if (ReleaseSmokeApp.class.getClassLoader().getResource("lombok/Getter.class") != null) {
+            throw new IllegalStateException("MEAK brought Lombok onto the application runtime classpath");
+        }
         System.out.println("meak release smoke: " + Page.class.getName());
         System.out.println("Public entry points: " + MeakBootApplication.class.getName() + ", "
                 + MeakBootRunner.class.getName() + ", " + MeakHttpApplication.class.getName());

@@ -30,7 +30,7 @@ var mongodbVersion = rootProject.ext.libraryVersions.mongodb
 dependencies {
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
     implementation "org.mongodb:mongodb-driver-sync:$mongodbVersion"
     implementation project(':meak-context')
     implementation project(':meak-util')

@@ -58,7 +58,7 @@ dependencies {
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
     // Implementation dependencies
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
     implementation "org.reflections:reflections:$reflectionsVersion"
     implementation "org.mockito:mockito-core:$mockitoVersion"
     api "org.graalvm.js:js-language:$graalVmVersion"

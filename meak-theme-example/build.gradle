@@ -35,7 +35,6 @@ dependencies {
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
     
     // Lombok
-    implementation "org.projectlombok:lombok:$lombokVersion"
     compileOnly "org.projectlombok:lombok:$lombokVersion"
 }
 

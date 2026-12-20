@@ -40,7 +40,7 @@ dependencies {
 
     // Lombok dependencies
     annotationProcessor("org.projectlombok:lombok:$lombokVersion")
-    implementation("org.projectlombok:lombok:$lombokVersion")
+    compileOnly("org.projectlombok:lombok:$lombokVersion")
 
     // Spring Context dependency
     compileOnly("org.springframework:spring-context:$springContextVersion")

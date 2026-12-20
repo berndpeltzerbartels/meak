@@ -49,7 +49,7 @@ dependencies {
 
     // Lombok dependencies
     annotationProcessor("org.projectlombok:lombok:$lombokVersion")
-    implementation("org.projectlombok:lombok:$lombokVersion")
+    compileOnly("org.projectlombok:lombok:$lombokVersion")
 
     // JUnit dependencies
     testImplementation("org.junit.jupiter:junit-jupiter-api:$junitVersion")

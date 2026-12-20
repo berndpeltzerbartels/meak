@@ -23,7 +23,7 @@ var lombokVersion = rootProject.ext.libraryVersions.lombok
 dependencies {
     // Lombok dependencies
     annotationProcessor("org.projectlombok:lombok:$lombokVersion")
-    implementation("org.projectlombok:lombok:$lombokVersion")
+    compileOnly("org.projectlombok:lombok:$lombokVersion")
     compileOnly(project(":meak-context"))
     compileOnly(project(":meak-security-common"))
     compileOnly(project(":meak-token"))

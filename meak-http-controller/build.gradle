@@ -39,7 +39,7 @@ dependencies {
 
     // Lombok dependencies
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    implementation "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
     testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
     implementation "com.google.code.gson:gson:$gsonVersion"
