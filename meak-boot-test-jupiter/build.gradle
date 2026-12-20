@@ -28,6 +28,7 @@ var mockitoVersion = rootProject.ext.libraryVersions.mockito
 
 dependencies {
     api project(':meak-test')
+    testImplementation project(':meak-controller-api')
     api project(':meak-context')
     compileOnly "org.junit.jupiter:junit-jupiter-api:$junitVersion"
     compileOnly "org.mockito:mockito-core:$mockitoVersion"

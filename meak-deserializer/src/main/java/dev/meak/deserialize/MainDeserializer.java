@@ -55,7 +55,8 @@ public class MainDeserializer {
         Optional<?> value;
         try {
             value = getDeserializer(reader, target).deserialize(reader, path, target, userContext, this, postProcessingResults);
-            if (value.isEmpty() && target.isAnnotationPresent(Mandatory.class)) {
+            if (target.isAnnotationPresent(Mandatory.class)
+                    && (value.isEmpty() || value.get() instanceof String text && text.isBlank())) {
                 var context = new DeserializationContext(path, target, Mandatory.class, userContext);
                 postProcessingResults.add(new InvalidValueError(context, MISSING_MANDATORY_PROPERTY.getMessageKey(), MISSING_MANDATORY_PROPERTY.getGlobalMessageKey(), null));
             }

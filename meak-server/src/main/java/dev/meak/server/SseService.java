@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import dev.meak.Frontlet;
 import dev.meak.Page;
 import dev.meak.RefreshEvent;
-import dev.meak.RefreshEventPublisher;
 import dev.meak.RefreshOnUpdateEvents;
 import dev.meak.RefreshTarget;
 import dev.meak.auth.token.DefaultUserSecurityService;
@@ -36,7 +35,7 @@ import java.util.stream.Stream;
 @Slf4j
 @DefaultComponent
 @RequiredArgsConstructor
-public class SseService implements RefreshEventPublisher {
+public class SseService {
 
     /**
      * clientId -> active SSE emitters. A browser can have several windows that share the same client id.
@@ -99,7 +98,6 @@ public class SseService implements RefreshEventPublisher {
     // RefreshEventPublisher
     // -------------------------------------------------------------------------
 
-    @Override
     public void publish(RefreshEvent refreshEvent) {
         validateEventKey(refreshEvent.getEventKey());
         String payload = buildPayload(refreshEvent.getEventKey());

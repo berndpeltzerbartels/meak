@@ -68,7 +68,7 @@ Create `EditCustomerModal.html` beside the controller. Write this fragment by ha
 
 ## Open From HTML
 
-In the repeated list row, `item` represents the current customer. The modal ID defaults to its class name.
+In the repeated list row, `item` represents the current customer. The modal ID defaults to its class name. With `@ModelData("items")`, wrap the button in `<li m:repeat="item:items">...</li>` inside a list. See [iteration](tags-and-attributes.md#iteration).
 
 ```html
 <button id="dialog-${item.id}" m:modal="EditCustomerModal">
@@ -171,12 +171,12 @@ Return `void` to refresh the current modal. Return `ModalResponse.close()` to di
 
 ## Validation
 
-Validation works like normal MEAK forms. If validation fails, the modal stays open, the action method is not called, and
+Use `@Mandatory` from `dev.meak.validation` on a required input field, for example `@Mandatory String name`. Bind the input with `m:binding="name"` and place `<m:message message-for="name"/>` beside it. See [form validation](forms-and-validation.md#validation). If validation fails, the modal stays open, the action method is not called, and
 the validation messages are rendered inside the modal.
 
 ## When To Use Events Instead
 
-`ModalResponse.close().reloadParent()` is for the current browser and the immediate parent UI. Use refresh events when a
+`ModalResponse.close().reloadParent()` is for the current browser and the immediate parent UI. Use [refresh events](events.md#publish-to-all-clients) when a
 change should update other browsers, other users, or unrelated visible parts of the page.
 
 ## Tests

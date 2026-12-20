@@ -425,6 +425,12 @@ Run `./gradlew test --tests example.customer.CustomerListTest`. Use the static M
 `when(service.all()).thenReturn(...)`. The service interface has no `when` method.
 If several actions need to share state, pass a small in-memory implementation to `withSingleton` instead.
 
+## Verify a refresh event
+
+To check the decision to publish, add `@Mock RefreshEventPublisher events;` to the test using `dev.meak.test.Mock` and `dev.meak.RefreshEventPublisher`. After a rejected submit, call `Mockito.verify(events, Mockito.never()).publishToAll("orders-changed")`. Correct the form, save and call `Mockito.verify(events).publishToAll("orders-changed")` to check exactly one call.
+
+A mock records calls without delivering them. For [delivery to another browser](events.md#test-a-shared-list-with-two-editors), use two sessions with the real publisher.
+
 ## Build The Test Context
 
 Register individual classes or instances when you want a small, explicit test. Here `productService` is an

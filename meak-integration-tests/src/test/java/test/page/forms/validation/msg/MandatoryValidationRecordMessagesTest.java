@@ -69,6 +69,32 @@ class MandatoryValidationRecordMessagesTest {
     }
 
     @Test
+    void rejectsWhitespaceOnlyRequiredRecordField() {
+        var model = new AllFormElementsRecordModel(
+                "   ",
+                "textarea",
+                true,
+                "radio",
+                "select",
+                Collections.singletonList("item"),
+                new String[]{"array"}
+        );
+        var request = new dev.meak.server.ClientRequest();
+        request.setPageId("/allFormElementsRecord.html");
+        request.setPageUrl("/allFormElementsRecord.html");
+        request.setAction("save");
+        request.setFormData(of("formObject", new GsonFactory().gson().toJson(model)));
+        request.setZoneId("Europe/London");
+        request.setLocale(Locale.ENGLISH);
+
+        var response = frontendService.processActionRequest(request);
+
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getValidatorMessages().getGlobalMessages())
+                .contains("[textField] is mandatory");
+    }
+
+    @Test
     void recordWithValidData() {
         var model = new AllFormElementsRecordModel(
                 "text",

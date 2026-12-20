@@ -164,6 +164,17 @@ class CartPage {
 SSE stream, MEAK keeps the refresh event briefly and delivers it after the reconnect. Use this for public or shared state
 such as a scoreboard.
 
+## Test a shared list with two editors
+
+For a [dialog over a list](modals.md#open-from-html), subscribe the list frontlet with `@RefreshOnUpdateEvents("customers-changed")`. After a successful commit publish the same key with `publishToAll`. The sender is included. Returning `ModalResponse.close().reloadParent()` also refreshes the opener locally, so the list may be read twice.
+
+1. Open the list in two independent browser sessions. Open the same record in both and type an unsaved draft in B.
+2. In A, clear a required field and save. Check the message, the still-open dialog and the unchanged stored value.
+3. Correct the field in A and save again. Wait for the new value in both lists without reloading. A's editor should close.
+4. With only the list frontlet subscribed, check that B's editor stays open with its draft intact. Cancel it, reopen the row and verify the newly stored value.
+
+A refresh notification does not prevent concurrent writes. If stale edits must be rejected, compare the submitted revision with the stored revision atomically during the write and handle conflicts in the application. An integration test can simulate a refresh with `context.simulatePushEvent("customers-changed")`. Use real browser sessions to verify SSE delivery.
+
 ## Publish To One Client
 
 Use `@ClientId` when only the browser client that triggered an action should refresh.

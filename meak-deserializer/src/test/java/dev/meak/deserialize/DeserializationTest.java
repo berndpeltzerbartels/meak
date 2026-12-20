@@ -47,6 +47,29 @@ class DeserializationTest {
         when(userContext.getZoneId()).thenReturn(ZoneId.of("Europe/Berlin"));
     }
 
+    static class Names {
+        @Mandatory String required;
+        String optional;
+    }
+
+    @Test
+    void mandatoryRejectsWhitespaceWithoutTrimmingValues() throws NoSuchFieldException {
+        var required = Names.class.getDeclaredField("required");
+        var optional = Names.class.getDeclaredField("optional");
+        for (String input : List.of("   ", "\t\n", "\u2003")) {
+            var results = new PostProcessingResults();
+            var json = new com.google.gson.Gson().toJson(input);
+            assertThat(mainDeserializer.deserialize(json, required, userContext, results)).isEqualTo(input);
+            assertThat(results.postProcessingResults(InvalidValueError.class)).hasSize(1);
+            var valid = new PostProcessingResults();
+            assertThat(mainDeserializer.deserialize(json, optional, userContext, valid)).isEqualTo(input);
+            assertThat(valid.postProcessingResults(InvalidValueError.class)).isEmpty();
+        }
+        var valid = new PostProcessingResults();
+        assertThat(mainDeserializer.deserialize("\"  Ada  \"", required, userContext, valid)).isEqualTo("  Ada  ");
+        assertThat(valid.postProcessingResults(InvalidValueError.class)).isEmpty();
+    }
+
     @Test
     void deserializeIntField() throws NoSuchMethodException {
         var parameter = getClass().getDeclaredMethod("testMethodBeanParameter", TestBean.class).getParameters()[0];

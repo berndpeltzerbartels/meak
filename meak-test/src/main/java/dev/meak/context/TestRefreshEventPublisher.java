@@ -2,8 +2,6 @@ package dev.meak.context;
 
 import dev.meak.RefreshEvent;
 import dev.meak.RefreshEventPublisher;
-import dev.meak.auth.token.UserSecurityService;
-import dev.meak.server.SseService;
 
 /**
  * Test implementation of {@link RefreshEventPublisher} for integration tests.
@@ -11,13 +9,9 @@ import dev.meak.server.SseService;
  * <p>Instead of opening a real network transport, this publisher triggers the
  * active JS-side push simulation directly.
  */
-public class TestRefreshEventPublisher extends SseService implements PushEventSimulatorAware {
+public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEventSimulatorAware {
 
     private final java.util.List<PushEventSimulator> simulators = new java.util.ArrayList<>();
-
-    public TestRefreshEventPublisher(UserSecurityService userSecurityService) {
-        super(userSecurityService);
-    }
 
     @Override
     public void setPushEventSimulator(PushEventSimulator simulator) {

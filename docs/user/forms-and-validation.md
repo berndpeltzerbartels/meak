@@ -471,7 +471,7 @@ Common annotations:
 
 | Annotation | Purpose |
 | --- | --- |
-| `@Mandatory` | Value must not be null, empty, or blank. |
+| `@Mandatory` | Rejects missing, empty and whitespace-only strings (`String.isBlank()`). Surrounding whitespace in a nonblank value is preserved. |
 | `@EMail` | String must be an email address. |
 | `@MinLength` | String, collection, array, or map must have a minimum length or size. |
 | `@RegExpr` | String must match a regular expression. |
@@ -560,6 +560,8 @@ General server errors are handled separately by the browser-side message handler
 message area, but form templates should still use `m:message-for` and `<m:global-messages/>` when the user needs to
 see the errors next to the form.
 
+## Translate validation messages
+
 Validation messages are resolved from message property files on the classpath. Application files override the MEAK
 defaults. The same resolved bundle is also available in templates as `messages`, so ordinary UI text can use
 `${messages.title}` or `${messages['customer.form.title']}`.
@@ -608,6 +610,18 @@ address.street=Street
 
 For `street = "Oak"` the message is “Street must contain at least 4 characters”.
 If no `@LabelKey` is present, MEAK uses the Java field, parameter, or record component name as the label key.
+
+For `@Mandatory @LabelKey("order.customerName") String customerName`, add the label to
+`src/main/resources/messages_de.properties` for German. The built-in validation texts can stay unchanged.
+
+```properties
+order.customerName=Kundenname
+```
+
+With the default German messages, the field shows “erforderlich” and the global message says “Kundenname ist erforderlich”.
+Override `validation.mandatory` for the inline message or `validation.mandatory.global` for the global message.
+These keys affect other required fields too. To translate the visible HTML label with the same key, use
+`<label for="customerName">${messages['order.customerName']}</label>` and provide a translation for each supported locale.
 
 ## Limit the length of a note
 
