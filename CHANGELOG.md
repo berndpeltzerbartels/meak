@@ -13,6 +13,10 @@
 
 ### Fixed
 
+- Keep Lombok on the compiler and annotation processor paths only. Applications no longer inherit a Lombok runtime dependency.
+- Support Gradle 9 in project dependency resolution and native builds. Application builds were tested on JDK 17, 21, 25 and 27 with Gradle 9.8.1.
+- Resolve MEAK repository factories through the MEAK context in Spring applications so they can use MEAK data sources. Create each proxy once.
+- Align the JUnit launcher, Byte Buddy and GraalJS dependencies for tests on recent JDKs.
 - Update Mockito to 5.12 so the test starter can mock classes compiled with Java 21.
 - Serialize JSON object responses from HTTP controllers and register controllers and Gson in native HTTP services.
 - Report validation failures with more context and preserve underlying errors.

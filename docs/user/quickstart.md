@@ -7,8 +7,10 @@ template, and action model; only the application entry point and dependencies di
 
 ## Prerequisites
 
-- JDK 17 or 21
+- JDK 17 or 21 for this walkthrough
 - Gradle 8.12 for a new project without a wrapper
+
+For Java 25 or 27, choose the JDK in the [Initializr](https://meak.dev/initializr/) and use the included Gradle 9.8.1 wrapper. Native projects use GraalVM 21.
 
 Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper --gradle-version 8.12` once, then add `build.gradle`. If your project already includes a wrapper, use it directly. On Windows use `.\gradlew.bat` in PowerShell.
 
