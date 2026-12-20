@@ -118,6 +118,48 @@ Function parameters can be expressions, and function calls can be nested:
 
 Keep complex business rules in Java `@ModelData` methods. Use template expressions for presentation logic.
 
+## Template shortcuts
+
+| Task | Expression |
+| --- | --- |
+| Count an already loaded list | `size(pending)`, `count(pending)` or `length(pending)` |
+| Check emptiness | `isEmpty(pending)`, `notEmpty(pending)` |
+| Compare and choose | `size(pending) > 0 ? 'New' : 'None'` |
+| Show a localized date | `formatDate(order.createdAt, 'de-DE')` |
+| Round a number | `round(amount, 2)` |
+
+Use one badge for both states. Counting an existing list avoids an extra repository call. For a paged result,
+`size` counts only loaded rows. Query the total separately when needed.
+
+```html
+<span id="pending-count" class="count ${isEmpty(pending) ? 'muted' : 'highlight'}">${size(pending)}</span>
+```
+
+`formatDate` uses browser date handling. A bare ISO date can shift a day west of UTC in 0.3.0.
+For calendar dates such as birthdays, keep `LocalDate` in the model and format a display value with
+Java `DateTimeFormatter` in the view mapper. Use Java `NumberFormat` for locale-specific separators or currency.
+Rounding alone does not localize a number.
+
+## Shared layout and validation styles
+
+Put shared CSS in `src/main/resources/public/css/app.css`. Link it from each page and the custom login template.
+Register a header fragment with `@Include("header")` from `dev.meak.Include` on a class named `Header` with a
+matching `Header.html`. Use `<m:include name="header"/>` for markup bound to the surrounding controller.
+Use a frontlet for independent state.
+
+```html
+<link rel="stylesheet" href="/css/app.css"/>
+```
+
+`<m:message message-for="email"/>` keeps its tag and receives text. Target it directly in CSS.
+The form summary contains `ul.error`. Keep the shell's technical message area visible even on pages without forms.
+
+```css
+m\:message { display: block; color: #a32119; }
+m\:global-messages ul.error { color: #a32119; background: #fff1ef; }
+#system-messages > .error { padding: .75rem; color: #761b14; background: #fff1ef; }
+```
+
 ## Built-in EL Functions
 
 MEAK includes a set of expression-language functions for common template work. These are built into the browser runtime.

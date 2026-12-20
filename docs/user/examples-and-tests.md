@@ -442,6 +442,25 @@ To check the decision to publish, add `@Mock RefreshEventPublisher events;` to t
 
 A mock records calls without delivering them. For [delivery to another browser](events.md#test-a-shared-list-with-two-editors), use two sessions with the real publisher.
 
+## Test API at a glance
+
+| Type | Calls for a typical UI test |
+| --- | --- |
+| `dev.meak.context.IntegrationTestContext` | `builder()`, `context.getSingleton(OrderService.class)`, `getOptionalSingleton(type)`, `openPage("/orders.html")`, `simulatePushEvent(key)` |
+| `IntegrationTestContext.Builder` | `withSingleton(type)` or `withSingleton(instance)`, `withMock(type, mock)`, `withBasePackageClass(type)`, `withPackage(name)`, `withLoggedInUser(account, password)`, `build()` |
+| `dev.meak.context.TestClient` | `getDocument()`, `getWindow().location.href`, `openPage(uri)` |
+| `dev.meak.test.dom.Document` | `getElementById(id)`, `getInputElementById(id)`, `querySelector(selector)`, `querySelectorAll(selector)` |
+| `dev.meak.test.dom.Element` | `click()`, `getInnerText()`, `getAttribute(name)`. Use `getValue()` and `setValue(text)` on `dev.meak.test.dom.InputElement`. |
+
+Use `getSingleton`, not Spring's `getBean`. Each `context.openPage(uri)` returns a client. Use `client.openPage(uri)` to navigate the same client. Look up elements again after an action replaces their container.
+
+In 0.3.0 open a page before calling a service that publishes refresh events. If setup fails with
+`TestEventConnector failed for update-event key=`, check this order first. The development version ignores events
+before the first page opens. To test refresh delivery, always open the observing page before the change.
+
+For other signatures use `meak_api` or `POST /api` with `{"symbol":"IntegrationTestContext"}`.
+Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.3.0`.
+
 ## Build The Test Context
 
 Register individual classes or instances when you want a small, explicit test. Here `productService` is an

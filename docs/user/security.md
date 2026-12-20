@@ -517,6 +517,11 @@ class MembersPageTest {
 
 Run `./gradlew meakValidate test`. Separately exercise the real password and restart flow in a browser. The simulated user checks page permissions only.
 
+## Logout in 0.3.0
+
+MEAK 0.3.0 provides no built-in logout action or `m:logout` attribute. Returning to the login page does not
+end a session. Changing a local password does not revoke existing tokens. Treat logout as a separate requirement.
+
 ## Custom Login Template
 
 The login page is a normal MEAK template. The only special part is that MEAK already provides the controller, form object,

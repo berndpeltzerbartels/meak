@@ -37,6 +37,16 @@ class RefreshEventTest {
     }
 
     @Test
+    void beforeOpeningAPageEventsHaveNoRecipientAndLaterEventsStillRefresh() {
+        var service = context.getSingleton(MatchService.class);
+        service.homeGoal();
+        var doc = context.openPage(MatchPage.class).getDocument();
+        assertThat(doc.getElementById("home-goals").getInnerText()).isEqualTo("1");
+        service.homeGoal();
+        assertThat(doc.getElementById("home-goals").getInnerText()).isEqualTo("2");
+    }
+
+    @Test
     @DisplayName("Test refresh publisher replaces the default framework publisher in integration tests")
     void testRefreshPublisherIsInjectedIntoTheService() throws Exception {
         var publisherField = MatchService.class.getDeclaredField("refreshEventPublisher");
