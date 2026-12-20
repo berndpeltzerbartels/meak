@@ -220,6 +220,10 @@ class CustomerStatusSchema {
 Other schema changes follow the same pattern:
 
 ```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
+
 @ChangeSet(value = "customer-cleanup", previous = CustomerStatusSchema.class)
 class CustomerCleanupSchema {
 
@@ -246,6 +250,7 @@ Annotate entities with `@Entity`. Field names map directly to column names, and 
 underscore column names.
 
 ```java
+import dev.meak.sql.Entity;
 
 @Entity("customers")
 record Customer(long id, String firstName, String lastName) {
@@ -279,6 +284,8 @@ for example a library class may expose roles as a JSON column while one applicat
 another loads them from a separate role table in its `UserAccountService`.
 
 ```java
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.sql.Entity;
 
 @Entity("employees")
 class Employee extends UserAccountImpl {
@@ -408,6 +415,11 @@ A repository is an interface annotated with `@Repository`. Generic CRUD reposito
 single-column primary key.
 
 ```java
+import dev.meak.sql.CrudRepository;
+import dev.meak.sql.Param;
+import dev.meak.sql.Repository;
+import dev.meak.sql.Select;
+import java.util.List;
 
 @Repository
 interface CustomerRepository extends CrudRepository<Customer, Long> {
@@ -457,6 +469,8 @@ relations are rejected.
 With explicit SQL, parameters can be bound with JDBC `?` placeholders or with named placeholders:
 
 ```java
+import dev.meak.sql.Insert;
+import dev.meak.sql.Param;
 
 @Insert("insert into customers (id, first_name, last_name) values ({id}, {firstName}, {lastName})")
 int insert(@Param("id") long id,
@@ -467,6 +481,7 @@ int insert(@Param("id") long id,
 Entity parameters can be used directly:
 
 ```java
+import dev.meak.sql.Insert;
 
 @Insert("insert into customers (id, first_name, last_name) values ({id}, {firstName}, {lastName})")
 Customer insert(Customer customer);
@@ -476,6 +491,8 @@ If the annotation value is empty, the method must have exactly one entity parame
 builds the statement:
 
 ```java
+import dev.meak.sql.Insert;
+import dev.meak.sql.Update;
 
 @Insert
 int insert(Customer customer);
@@ -527,6 +544,7 @@ delete semantics.
 With SQL, `@Save` behaves like a normal modification statement:
 
 ```java
+import dev.meak.sql.Save;
 
 @Save("insert into customers (id, first_name, last_name) values ({id}, {firstName}, {lastName})")
 Customer insert(Customer customer);
@@ -541,6 +559,7 @@ This form does not inspect foreign-key metadata and does not cascade through obj
 Without SQL, `@Delete` deletes one entity instance:
 
 ```java
+import dev.meak.sql.Delete;
 
 @Delete
 boolean deleteCustomer(Customer customer);
@@ -556,6 +575,8 @@ is available for single-column primary-key relations.
 With SQL, `@Delete` behaves like `@Insert` or `@Update`:
 
 ```java
+import dev.meak.sql.Delete;
+import dev.meak.sql.Param;
 
 @Delete("delete from customers where id = {id}")
 int deleteOnlyCustomerRow(@Param("id") long id);
@@ -605,6 +626,8 @@ class CustomerServiceImpl implements CustomerService {
 You may also put the annotation on the interface method:
 
 ```java
+import dev.meak.sql.Transactional;
+
 interface CustomerService {
 
     @Transactional
@@ -617,6 +640,8 @@ The same type-level variant also works on the service interface itself.
 If every method of a service should run in a transaction, annotate the implementing class:
 
 ```java
+import dev.meak.context.Service;
+import dev.meak.sql.Transactional;
 
 @Transactional
 @Service
@@ -654,6 +679,10 @@ a
 repository operation:
 
 ```java
+import dev.meak.sql.Insert;
+import dev.meak.sql.Param;
+import dev.meak.sql.Repository;
+import dev.meak.sql.Transactional;
 
 @Repository
 interface CustomerRepository {
@@ -685,6 +714,9 @@ During an HTTP request, an open transaction is completed automatically when requ
 `@Function` calls a database function. The Java method return value is the function return value:
 
 ```java
+import dev.meak.sql.Function;
+import dev.meak.sql.Param;
+import java.math.BigDecimal;
 
 @Function("calculate_discount")
 BigDecimal calculateDiscount(@Param("customerId") long customerId);
@@ -700,6 +732,8 @@ MEAK calls it through JDBC as a callable statement with a function return slot:
 return `void`, `boolean`, a number, or one of the method parameter types:
 
 ```java
+import dev.meak.sql.Param;
+import dev.meak.sql.StoredProcedure;
 
 @StoredProcedure("archive_customer")
 int archiveCustomer(@Param("customerId") long customerId);
@@ -709,6 +743,9 @@ A stored procedure may also expose exactly one OUT parameter as the Java return 
 the annotation and is appended after all Java method parameters:
 
 ```java
+import dev.meak.sql.Param;
+import dev.meak.sql.StoredProcedure;
+import java.math.BigDecimal;
 
 @StoredProcedure(value = "calculate_discount", out = "discount")
 BigDecimal calculateDiscount(@Param("customerId") long customerId);

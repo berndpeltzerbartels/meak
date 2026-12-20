@@ -153,6 +153,9 @@ The drop element calls an action and can use that name as an action argument.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
 @Action
 void move(@ActionParameter("from") String from, @ActionParameter("target") String target) {}
 ```
@@ -353,6 +356,8 @@ Equivalent element syntax:
 ```
 
 ```java
+import java.util.List;
+
 class Product {
     private List<String> tags;
 

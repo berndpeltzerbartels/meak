@@ -43,3 +43,5 @@ Advanced documentation should still contain copyable examples. The difference is
 reader needs the topic.
 
 Core documentation should make a developer productive. Advanced documentation should make a developer complete.
+
+**Java imports** · `dev.meak.RefreshEventPublisher`

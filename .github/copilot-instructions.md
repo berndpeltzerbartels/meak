@@ -57,6 +57,9 @@ MyFrontlet.html        // Frontlet template
 
 ### Common Response Patterns
 ```java
+import dev.meak.Action;
+import dev.meak.FrontletResponse;
+
 @Action 
 void simpleAction() { } // Stay on current page
 
@@ -70,10 +73,14 @@ FrontletResponse updateFrontlet() { return new FrontletResponse(SomeFrontlet.cla
 ### Testing Controllers
 Use `IntegrationTestContext` - no web server needed:
 ```java 
+import dev.meak.context.IntegrationTestContext;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 var context = IntegrationTestContext.builder()
     .withSingleton(MyPage.class).build();
 var result = context.openPage(MyPage.class);
-assertThat(result.getDocument().getElementById("test").getInnerText()).isEqualTo("expected");
+assertEquals("expected", result.getDocument().getElementById("test").getInnerText());
 ```
 
 ## Critical Implementation Details

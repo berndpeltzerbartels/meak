@@ -26,6 +26,8 @@ pages and frontlets through their normal MEAK client config.
 The central contract is `MeakDistributedConfig`:
 
 ```java
+import java.util.List;
+
 interface MeakDistributedConfig {
     List<String> getHosts();
 }
@@ -187,3 +189,5 @@ The module is covered by unit tests for:
 - the host-list endpoint
 
 Browser-level end-to-end coverage can live in `meak-end-to-end-tests` with separate shell and remote runtimes.
+
+**Java imports** · `dev.meak.context.DefaultComponent`

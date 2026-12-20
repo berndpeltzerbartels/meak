@@ -80,6 +80,8 @@ class CustomerServiceImpl implements CustomerService {
 ```
 
 ```java
+import dev.meak.context.Service;
+
 @Service
 class CustomerPageService {
 

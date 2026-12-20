@@ -122,6 +122,12 @@ When a factory declares the mocked interface, MEAK skips the factory method. Whe
 MEAK may need to call the factory to identify the actual implementation. Mock the declared type to avoid factory side effects.
 
 ```java
+import dev.meak.boot.test.MeakTest;
+import dev.meak.context.IntegrationTestContext;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @MeakTest({ProductPage.class, ProductService.class})
 class ProductPageTest {
 
@@ -326,6 +332,10 @@ The rendered document supports DOM-style lookup and interaction. After opening a
 buttons instead of calling `openPage` again in the same flow.
 
 ```java
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @Test
 void actionUpdatesThePage() {
     var result = context.openPage("/counter.html");
@@ -349,6 +359,7 @@ with one shared `DataTransfer` object, so the test follows the same public inter
 
 ```java
 import dev.meak.test.dom.DragAndDrop;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -437,6 +448,8 @@ Register individual classes or instances when you want a small, explicit test. H
 instance of the service required by the page.
 
 ```java
+import dev.meak.context.IntegrationTestContext;
+
 var context = IntegrationTestContext.builder()
         .withSingleton(ProductPage.class)
         .withSingleton(productService)
@@ -446,6 +459,8 @@ var context = IntegrationTestContext.builder()
 Use package scanning when the test should load a larger slice.
 
 ```java
+import dev.meak.context.IntegrationTestContext;
+
 var context = IntegrationTestContext.builder()
         .withBasePackageClass(Application.class)
         .build();
@@ -454,6 +469,8 @@ var context = IntegrationTestContext.builder()
 You can also include and exclude packages explicitly.
 
 ```java
+import dev.meak.context.IntegrationTestContext;
+
 var context = IntegrationTestContext.builder()
         .withPackage("example.products")
         .withoutPackage("example.products.external")
@@ -468,6 +485,11 @@ not a real Spring application context. It is deliberately smaller and faster.
 For protected pages, provide a logged-in user in the test context:
 
 ```java
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.context.IntegrationTestContext;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+
 @BeforeEach
 void setUp() {
     var user = new UserAccountImpl();
@@ -541,6 +563,10 @@ src/main/java/example/products/ProductPage.html
 It shows the complete public API interaction:
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
 @Page("/products/{id}.html")
 class ProductPage {
     private final ProductService productService;

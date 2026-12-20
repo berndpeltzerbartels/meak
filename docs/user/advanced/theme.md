@@ -192,6 +192,11 @@ Generated:
 The controller stays ordinary MEAK code:
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.ModelData;
+import dev.meak.Page;
+import java.util.List;
 
 @Page("/customers.html")
 class CustomersPage {

@@ -65,6 +65,9 @@ Rules:
 `@ModelData` exposes values to the template.
 
 ```java
+import dev.meak.ModelData;
+import java.util.List;
+
 @ModelData
 List<Product> products() {
     return productService.findAll();
@@ -80,6 +83,8 @@ List<Product> products() {
 The model key can be chosen in three ways:
 
 ```java
+import dev.meak.ModelData;
+
 @ModelData("customer")
 Customer selectedCustomer() {
     return customerService.currentCustomer();
@@ -117,6 +122,9 @@ browser.
 actions by default. Use `load` when a value is only meaningful in one phase:
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.ModelDataLoad;
+
 @ModelData(value = "selectedStepId", load = ModelDataLoad.INITIAL)
 Long selectedStepId() {
     return pipelineService.firstStepId().orElse(null);
@@ -137,6 +145,9 @@ only affects methods that initialize forms; action parameters still receive subm
 `@Action` marks methods that can be called from the template.
 
 ```java
+import dev.meak.Action;
+import dev.meak.PathVariable;
+
 @Action
 Class<?> delete(@PathVariable("id") long id) {
     productService.delete(id);
@@ -162,6 +173,10 @@ See [Navigation and responses](navigation.md) for the complete navigation model.
 Path variables from a page URL are available to model and action methods.
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
 @Page("/orders/{orderId}.html")
 class OrderPage {
     private final OrderService orderService;
@@ -244,6 +259,8 @@ or with a named container:
 Frontlet IDs default to the simple class name. Use an explicit ID if two frontlets would otherwise have the same name:
 
 ```java
+import dev.meak.Frontlet;
+
 @Frontlet("AdminProductSummary")
 class ProductSummaryFrontlet {
 }

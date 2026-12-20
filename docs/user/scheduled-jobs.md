@@ -45,6 +45,9 @@ Define exactly one interval:
 call site.
 
 ```java
+import dev.meak.context.Scheduled;
+import java.util.concurrent.TimeUnit;
+
 @Scheduled(initialDelay = 5, fixedRate = 10, timeUnit = TimeUnit.SECONDS)
 void refreshDashboardCache() {
 }

@@ -60,6 +60,10 @@ class ProductRouter {
 The same pattern can also return a page:
 
 ```java
+import dev.meak.PageResponse;
+import dev.meak.PathVariable;
+import dev.meak.Route;
+
 @Route("/{id}/edit.html")
 PageResponse editProduct(@PathVariable("id") long id) {
     if (productService.requiresApproval(id)) {
@@ -77,6 +81,11 @@ method, and then processes the returned navigation target through the normal res
 The class-level `@Router` path and method-level `@Route` path are joined:
 
 ```java
+import dev.meak.PageResponse;
+import dev.meak.PathVariable;
+import dev.meak.Route;
+import dev.meak.Router;
+
 @Router("/products")
 class ProductRouter {
 
@@ -98,6 +107,11 @@ A router can provide the application's welcome entry when the first request shou
 Annotate the selected `@Route` method with `@WelcomePage`:
 
 ```java
+import dev.meak.ClientId;
+import dev.meak.Route;
+import dev.meak.Router;
+import dev.meak.WelcomePage;
+
 @Router("/entry")
 class EntryRouter {
 

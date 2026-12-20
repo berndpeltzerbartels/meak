@@ -202,6 +202,9 @@ Path variables stay part of the concrete URL returned by your action. The remote
 path in its own config:
 
 ```java
+import dev.meak.Action;
+import dev.meak.Page;
+
 @Page("/cart.html")
 class CartPage {
 

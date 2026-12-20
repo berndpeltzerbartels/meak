@@ -205,3 +205,5 @@ public class RegisterPage {
 
 During deserialization, MEAK validates annotated fields, parameters, and record components before the controller method
 continues with the bound value.
+
+**Java imports** · `dev.meak.validation.AllElementsMandatory`, `dev.meak.validation.Mandatory`, `dev.meak.validation.MaxLength`, `dev.meak.validation.RegExpr`

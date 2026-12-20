@@ -230,6 +230,9 @@ plugin and add `meak-boot-native` so the native metadata is part of the jar.
 `@Bean` methods may return concrete application classes, application interfaces, or application base classes:
 
 ```java
+import dev.meak.context.Bean;
+import dev.meak.context.Component;
+
 @Component
 class MailConfiguration {
 
@@ -249,6 +252,8 @@ This is important for readable application design. Consumers should depend on th
 the concrete implementation class:
 
 ```java
+import dev.meak.context.Component;
+
 @Component
 class CustomerNotifier {
 
@@ -263,6 +268,8 @@ class CustomerNotifier {
 Avoid strongly generic return types in native applications:
 
 ```java
+import dev.meak.context.Bean;
+
 @Bean
 Object mailSender() {
     return new SmtpMailSender();

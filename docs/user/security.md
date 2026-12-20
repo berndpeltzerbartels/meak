@@ -80,6 +80,9 @@ role. Use
 `@Authenticated` is a good fit for community areas, profile pages, carts, or applications where a login is enough:
 
 ```java
+import dev.meak.Authenticated;
+import dev.meak.Page;
+
 @Page("/community.html")
 @Authenticated
 class CommunityPage {
@@ -157,6 +160,10 @@ logged-in
 users. `@Roles` belongs on a DTO type used by an action parameter.
 
 ```java
+import dev.meak.Action;
+import dev.meak.Authenticated;
+import dev.meak.FormData;
+
 @Action
 void rememberReturnUrl(@Authenticated @FormData("returnUrl") String returnUrl) {
     navigationService.remember(returnUrl);
@@ -281,6 +288,10 @@ page with the current page as `redirect_uri`.
 `@OwnedBy` can be placed on the DTO class or on the concrete action parameter:
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.OwnedBy;
+
 @Action
 void save(@OwnedBy(CustomerOwnershipGuard.class)
           @FormData("customer") Customer form) {
@@ -374,6 +385,19 @@ After a successful login, MEAK redirects back to the original page.
 
 ## Provision the first local admin
 
+Protect the administration page and independently callable actions and frontlets. Use the controller annotation from `dev.meak` on each protected entry point. For example, put the following annotations on the existing page class.
+
+```java
+import dev.meak.Page;
+import dev.meak.Roles;
+
+@Page("/members.html")
+@Roles("ADMIN")
+public class MembersPage {
+    // Keep the existing constructor, model providers and actions here.
+}
+```
+
 For a single-instance MEAK Boot application with SQL, use the [local authentication dependencies](security.md#local-authentication), a configured persistent data source and its JDBC driver. In the application package use this component **instead of** the in-memory `AppUsers` above. It supplies one account. Membership rows do not grant login rights.
 
 For a local H2 demonstration, keep the H2 driver and add `dev.meak:meak-authentication` and `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
@@ -452,7 +476,9 @@ import dev.meak.auth.UserAccountImpl;
 import dev.meak.context.IntegrationTestContext;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MembersPageTest {
     private IntegrationTestContext.Builder app() {

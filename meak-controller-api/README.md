@@ -134,6 +134,11 @@ page controller is selected and delegates them through methods annotated with `@
 actions share one business destination, but backend code must decide the final view.
 
 ```java
+import dev.meak.PageResponse;
+import dev.meak.PathVariable;
+import dev.meak.Route;
+import dev.meak.Router;
+
 @Router("/products")
 public class ProductRouter {
 
@@ -515,6 +520,9 @@ extension interfaces such as `Formatter`.
 needs custom locale-aware display formatting and parsing.
 
 ```java
+import java.time.ZoneId;
+import java.util.Locale;
+
 public interface Formatter<T> {
     String format(T value, Locale locale, ZoneId zoneId);
 
@@ -539,6 +547,8 @@ needed to build the destination URL.
 Common usage:
 
 ```java
+import dev.meak.PageResponse;
+
 return new PageResponse(ProductPage.class)
         .pathVariable("id", productId)
         .queryParameter("tab", "details");
@@ -547,6 +557,8 @@ return new PageResponse(ProductPage.class)
 or:
 
 ```java
+import dev.meak.PageResponse;
+
 return PageResponse.of(ProductPage.class, "id", productId);
 ```
 
@@ -568,12 +580,16 @@ parameters, target a container, or request that a frontlet reload.
 Common usage:
 
 ```java
+import dev.meak.FrontletResponse;
+
 return FrontletResponse.of(ProductFrontlet.class, "productId", productId);
 ```
 
 or:
 
 ```java
+import dev.meak.FrontletResponse;
+
 return new FrontletResponse(ProductFrontlet.class)
         .frontletParameter("productId", productId)
         .targetContainer("details");
@@ -625,3 +641,10 @@ return new FrontletResponse(ProductFrontlet.class)
 | `PageResponse` | Navigates to a page controller with optional path variables and query parameters. |
 | `PageUrlResponse` | Navigates to a concrete URL string. |
 | `FrontletResponse` | Targets frontlet updates, frontlet parameters, target containers, or frontlet reloads. |
+
+## Java import reference
+
+| Package | Types |
+| --- | --- |
+| `dev.meak` | `ActionParameter`, `Authenticated`, `ClientId`, `ClientState`, `DefaultHtmlFile`, `FormData`, `Frontlet`, `FrontletParameter`, `HtmlFile`, `ImportInstances`, `Include`, `LocalStorage`, `ModalParameter`, `ModalResponse`, `NullAllowed`, `OwnedBy`, `QueryParameter`, `RefreshOnUpdateEvents`, `Roles`, `SessionStorage`, `SharedValue`, `Title`, `UseFormatter`, `UserContext`, `UserId`, `WelcomePage` |
+| `dev.meak.validation` | `AllElementsMandatory`, `Mandatory` |

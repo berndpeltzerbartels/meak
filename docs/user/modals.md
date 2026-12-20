@@ -136,6 +136,13 @@ public class ObservationNoteModal {
 This Java example extends the Initializr's `ObservationsPageTest` for a required `objectName`, a required `observationDate` and an optional `note`. Keep the generated test and its `MemoryService`, which assigns ID 1. Add `ObservationNoteModal.class` to the existing `@MeakTest` class list and add this method to the class. It uses JUnit Jupiter's static assertions. For a database-backed service, use the actual saved ID.
 
 ```java
+import dev.meak.context.IntegrationTestContext;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 @Test
 void correctsAnInvalidFormAndReadsTheNote(IntegrationTestContext context) {
     var doc = context.openPage("/observations.html").getDocument();

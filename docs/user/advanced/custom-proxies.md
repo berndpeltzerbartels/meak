@@ -104,6 +104,8 @@ about cross-cutting behavior around normal service methods, not about generated 
 If the factory type should not be loaded directly from the annotation, use `factoryName`:
 
 ```java
+import dev.meak.context.Proxy;
+
 @Proxy(factoryName = "com.example.audit.AuditClientProxyFactory")
 @interface AuditClient {
 }

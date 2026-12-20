@@ -205,6 +205,9 @@ fails, the modal stays open and displays validation messages like any other MEAK
 An action can return a page controller class.
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+
 @Action
 Class<?> save(@FormData("product") Product product) {
     productService.save(product);
@@ -221,6 +224,8 @@ The action may live on a page or on a frontlet. Returning a page class always na
 Use `PageResponse` when the target page has path variables or query parameters.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
 import dev.meak.PageResponse;
 
 @Action
@@ -232,6 +237,10 @@ PageResponse openProduct(@ActionParameter("productId") long productId) {
 With query parameters:
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.PageResponse;
+
 @Action
 PageResponse search(@FormData("search") SearchCriteria search) {
     return new PageResponse(ProductSearchPage.class)
@@ -245,6 +254,11 @@ PageResponse search(@FormData("search") SearchCriteria search) {
 `PageResponse` can also be returned by a frontlet action. The result is still page navigation:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.Frontlet;
+import dev.meak.PageResponse;
+
 @Frontlet
 class CartFrontlet {
 
@@ -261,6 +275,9 @@ class CartFrontlet {
 For page actions, returning a string that resolves to a known MEAK page URL can navigate to that page.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
 @Action
 String openProductUrl(@ActionParameter("productId") long productId) {
     return "/products/" + productId + ".html";
@@ -275,6 +292,8 @@ visible in Java.
 Use `PageUrlResponse` when the action already has a concrete URL string.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
 import dev.meak.PageUrlResponse;
 
 @Action
@@ -292,6 +311,10 @@ action should navigate and carry a small browser-side value into the next page o
 storage parameter to the action method.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.PageResponse;
+
 @Action
 PageResponse chooseTenant(@ActionParameter("tenantId") String tenantId) {
     return new PageResponse(TenantDashboardPage.class)
@@ -406,6 +429,8 @@ occupy a page region.
 An action can return a frontlet controller class.
 
 ```java
+import dev.meak.Action;
+
 @Action
 Class<?> showCreateForm() {
     return ProductFormFrontlet.class;
@@ -424,6 +449,8 @@ A page action can also replace a frontlet. In that case, give the triggering ele
 ```
 
 ```java
+import dev.meak.Action;
+
 @Action
 Class<?> showDetails() {
     return ProductDetailsFrontlet.class;
@@ -437,6 +464,8 @@ The `m:target-container` value must match a frontlet container ID on the current
 Use `FrontletResponse` when you need to pass parameters, choose a container, or reload frontlets.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
 import dev.meak.FrontletResponse;
 
 @Action
@@ -450,6 +479,10 @@ FrontletResponse showProduct(@ActionParameter("productId") long productId) {
 Shortcut:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FrontletResponse;
+
 @Action
 FrontletResponse showProduct(@ActionParameter("productId") long productId) {
     return FrontletResponse.of(ProductDetailsFrontlet.class, "productId", productId)
@@ -461,6 +494,10 @@ You can also address a frontlet by its frontlet id or by a public frontlet URL. 
 distributed applications, because the caller does not need the target frontlet class on its classpath.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FrontletResponse;
+
 @Action
 FrontletResponse showProductByUrl(@ActionParameter("productId") long productId) {
     return new FrontletResponse("/product-summary?productId=" + productId)
@@ -471,6 +508,10 @@ FrontletResponse showProductByUrl(@ActionParameter("productId") long productId) 
 The target frontlet declares the URL:
 
 ```java
+import dev.meak.Frontlet;
+import dev.meak.FrontletParameter;
+import dev.meak.ModelData;
+
 @Frontlet(url = "/product-summary", containerId = "main")
 class ProductSummaryFrontlet {
     private final ProductService productService;
@@ -504,6 +545,10 @@ the response:
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FrontletResponse;
+
 @Action
 FrontletResponse showPreview(@ActionParameter("productId") long productId) {
     return FrontletResponse.of(ProductPreviewFrontlet.class, "productId", productId)
@@ -532,6 +577,10 @@ ModalResponse editCustomer(@ActionParameter("customerId") long customerId) {
 To save and close a modal:
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.ModalResponse;
+
 @Action
 ModalResponse save(@FormData("customer") Customer customer) {
     customerService.save(customer);
@@ -555,6 +604,10 @@ page path variables, query parameters, or frontlet URL metadata.
 Example: a product page controls which frontlet loads and passes the product ID to it.
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
 @Page("/products/{id}.html")
 class ProductPage {
 
@@ -604,6 +657,13 @@ model data.
 For page actions, MEAK keeps the current URL. Path variables and query parameters from that URL are still available:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+import dev.meak.QueryParameter;
+import java.util.List;
+
 @Page("/products/{category}.html")
 class ProductPage {
     private final ProductService productService;
@@ -630,6 +690,14 @@ class ProductPage {
 For frontlet actions, MEAK keeps the current page URL and the current frontlet parameters:
 
 ```java
+import dev.meak.Action;
+import dev.meak.Frontlet;
+import dev.meak.FrontletParameter;
+import dev.meak.ModelData;
+import dev.meak.PathVariable;
+import dev.meak.QueryParameter;
+import java.util.List;
+
 @Frontlet
 class ProductListFrontlet {
     private final ProductService productService;

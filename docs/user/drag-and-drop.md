@@ -29,6 +29,9 @@ The drop element calls an action. The named drag value is available as an action
 The action method receives the evaluated arguments:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
 @Action
 void move(@ActionParameter("from") String from, @ActionParameter("target") String target) {
     chessService.move(from, target);
@@ -57,6 +60,10 @@ such as `@SharedValue` or `@ClientId`, do not affect action-parameter binding.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.Page;
+
 @Page("/board.html")
 class BoardPage {
 
@@ -99,6 +106,7 @@ Integration tests can execute the same drag and drop flow with `DragAndDrop` fro
 
 ```java
 import dev.meak.test.dom.DragAndDrop;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

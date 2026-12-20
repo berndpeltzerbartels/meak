@@ -67,6 +67,13 @@ The provider method must not be annotated with `@Action`: MEAK calls shared-valu
 their value, not because a user triggered them directly.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+import dev.meak.SharedValue;
+
 @Page("/products/{id}.html")
 class ProductPage {
 
@@ -104,6 +111,11 @@ Use `@Action` and `@ModelData` on the same method when a user action should prod
 on the current page or frontlet.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
+import dev.meak.Page;
+
 @Page("/quote.html")
 class QuotePage {
     private final QuoteService quoteService;
@@ -182,6 +194,11 @@ for complex objects.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FormData;
+import dev.meak.ModalParameter;
+
 @Action
 void delete(@ActionParameter("productId") long productId) {
     productService.delete(productId);
@@ -202,6 +219,9 @@ Action parameters never implicitly fall back to frontlet or modal parameters. If
 parameters explicitly. Positional action parameters are also supported:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
 @Action
 void move(@ActionParameter(index = 1) String from, @ActionParameter(index = 2) String to) {
 }
@@ -221,6 +241,9 @@ Use `@Value` on a field when a component needs a property from `application.prop
 file:
 
 ```java
+import dev.meak.context.Component;
+import dev.meak.context.Value;
+
 @Component
 class MailSettings {
 
@@ -245,6 +268,10 @@ frontlet.
 Use storage parameters for values that intentionally live in the browser:
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.LocalStorage;
+
 class CartPage {
 
     @Action("addToCart")
@@ -401,6 +428,8 @@ normal first application path.
 An include always has an annotation and a template:
 
 ```java
+import dev.meak.Include;
+
 @Include("header")
 class Header {
 }
@@ -424,3 +453,20 @@ arbitrary files by walking through resource directories.
 An include is for markup reuse, not for its own controller state. The included markup is still initialized as part of the
 surrounding page or frontlet, so it may use model expressions, MEAK links, action buttons, and parameters that belong to
 that surrounding controller.
+
+## Java import reference
+
+Choose `dev.meak.PathVariable` for page navigation and `dev.meak.http.PathVariable` for HTTP controllers. Use `dev.meak.sql.Delete` on SQL repositories and `dev.meak.http.Delete` on HTTP endpoints.
+
+| Package | Types |
+| --- | --- |
+| `dev.meak` | `Action`, `ActionParameter`, `Authenticated`, `ClientId`, `ClientState`, `DefaultHtmlFile`, `FormData`, `Frontlet`, `FrontletParameter`, `HtmlFile`, `ImportInstances`, `Include`, `LocalStorage`, `Modal`, `ModalParameter`, `ModelData`, `NullAllowed`, `OwnedBy`, `Page`, `PathVariable`, `QueryParameter`, `RefreshOnUpdateEvents`, `Roles`, `Route`, `Router`, `SessionStorage`, `SharedValue`, `Title`, `Upload`, `UseFormatter`, `UserId`, `WelcomePage` |
+| `dev.meak.boot` | `MeakBootApplication` |
+| `dev.meak.boot.test` | `MeakTest` |
+| `dev.meak.context` | `Bean`, `Component`, `DefaultComponent`, `EventListener`, `Init`, `Inject`, `Proxy`, `Scheduled`, `Service`, `UseAdvice`, `Value` |
+| `dev.meak.ddl` | `Change`, `ChangeSet` |
+| `dev.meak.http` | `BearerToken`, `Controller`, `CookieValue`, `Delete`, `Get`, `Head`, `MeakHttpApplication`, `Options`, `PathVariable`, `Post`, `Produces`, `PublicResources`, `Put`, `RequestBody`, `RequestHeader`, `ResponseHeader`, `Trace`, `UrlParameter` |
+| `dev.meak.mongodb` | `MongoDocument`, `MongoField`, `MongoId`, `MongoIgnore`, `MongoQuery`, `MongoRepository`, `MongoWatch` |
+| `dev.meak.sql` | `Column`, `Delete`, `Entity`, `Function`, `Ignore`, `Insert`, `JsonColumn`, `NoColumn`, `OptionalColumn`, `Param`, `Repository`, `Save`, `Select`, `StoredProcedure`, `Transactional`, `Update` |
+| `dev.meak.test` | `Captor`, `Mock`, `Spy` |
+| `dev.meak.validation` | `AllElementsMandatory`, `EMail`, `LabelKey`, `Mandatory`, `MaxLength`, `MinLength`, `RegExpr`, `Validate` |

@@ -44,6 +44,10 @@ class PersonWriteServiceImpl implements PersonWriteService {
 Use `dev.meak.sql.Transactional` and `dev.meak.context.Component`. Resolve the service through its interface so MEAK can apply the transaction. Let the duplicate-key failure propagate. In a test using the same data source, check the database after the exception:
 
 ```java
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 var service = context.getSingleton(PersonWriteService.class);
 assertThrows(RuntimeException.class, service::createPersonAndFail);
 assertEquals(1, repository.count());
@@ -62,6 +66,11 @@ declared on the business method and MEAK opens, commits, or rolls back the trans
 advice. Manual `SqlTransaction` use should be the exception, not the normal style.
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Page;
+import dev.meak.sql.SqlTransaction;
+
 @Page("/customers.html")
 class CustomerPage {
     private final CustomerRepository customers;

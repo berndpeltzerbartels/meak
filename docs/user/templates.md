@@ -316,6 +316,9 @@ Simple drag-and-drop actions use `m:drag` and `m:drop`:
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
 @Action
 void move(@ActionParameter("from") String from, @ActionParameter("target") String target) {
 }

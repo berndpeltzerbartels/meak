@@ -72,6 +72,9 @@ an `@Action` method, because submitted form values exist only while that action 
 return a form object; returning `null` is rejected.
 
 ```java
+import dev.meak.FormData;
+import dev.meak.ModelDataLoad;
+
 @FormData(value = "user", load = ModelDataLoad.INITIAL)
 User emptyUser() {
     return new User("", "");
@@ -89,6 +92,10 @@ model request. It runs only when the matching action is triggered, and then its 
 the next render.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FormData;
+
 @Action
 @FormData("user")
 User selectUser(@ActionParameter("userId") long userId) {
@@ -101,6 +108,10 @@ User selectUser(@ActionParameter("userId") long userId) {
 One form can have multiple actions.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FormData;
+
 @Action("saveDraft")
 void saveDraft(@FormData("document") Document document,
                @ActionParameter("mode") String mode) {
@@ -175,6 +186,8 @@ Use repeated bindings when several controls should contribute values to the same
 checkbox groups:
 
 ```java
+import java.util.List;
+
 class Product {
     private List<String> tags;
 
@@ -801,6 +814,8 @@ The exception can add global messages, field messages, or both. Message keys are
 used by normal validation.
 
 ```java
+import dev.meak.validation.ValidationFailedException;
+
 throw new ValidationFailedException("project.delete.pipelineNotEmpty")
         .addFieldMessage("/project/name", "project.name.notDeletable");
 ```

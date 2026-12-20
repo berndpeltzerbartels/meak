@@ -64,3 +64,9 @@ Instead:
 - other MEAK modules build on it for dependency injection and component replacement
 
 If you want to understand bean wiring, fallback components, or property injection semantics, `meak-context` is the right place to look.
+
+## Java import reference
+
+| Package | Types |
+| --- | --- |
+| `dev.meak.context` | `Bean`, `Component`, `DefaultComponent`, `Init`, `Inject`, `Value` |

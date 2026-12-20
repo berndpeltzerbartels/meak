@@ -211,3 +211,5 @@ It gives you:
 - profile-specific property files
 
 without requiring the larger Spring Boot model.
+
+**Java imports** · `dev.meak.context.DefaultComponent`, `dev.meak.context.Inject`

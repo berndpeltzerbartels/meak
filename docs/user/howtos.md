@@ -84,6 +84,8 @@ Give a screen its own URL when users should bookmark or reload it. For an editor
 In an existing Java app, create `ProductsPage.java` in the application package. Import `dev.meak.Page`.
 
 ```java
+import dev.meak.Page;
+
 @Page("/products.html")
 public class ProductsPage {}
 ```
@@ -100,6 +102,8 @@ Use a path variable for a shareable detail URL. For a temporary selection in a d
 
 Map the controller with `@Page("/products/{id}.html")`. Inside a repeated product row use `<a m:page="/products/${product.id}.html">View</a>`. Receive `@PathVariable("id") long id` on the model method. Check access before returning the record.
 
+**Java imports** · `dev.meak.Page`, `dev.meak.PathVariable`
+
 **Watch for** · A user can edit the URL. Authorize the requested record independently of the link.
 
 **Check** · Bookmark two different rows and reopen each URL. [Details and example](navigation.md#page-urls-and-path-variables)
@@ -110,6 +114,8 @@ Use an include for shared markup. For a header with its own actions, [use a fron
 
 Register a class with `@Include("header")` and place the header fragment in its matching template. Insert `<header m:include="header"></header>` on each page.
 
+**Java imports** · `dev.meak.Include`
+
 **Watch for** · Use the registered include key, not the fragment filename.
 
 **Check** · Change one heading in the shared template and open both pages. [Details and example](tags-and-attributes.md#includes)
@@ -119,6 +125,8 @@ Register a class with `@Include("header")` and place the header fragment in its 
 Choose a frontlet for a region with its own data and actions. For markup alone, [use an include](howtos.md#reuse-a-header).
 
 Give a cart its own `@Frontlet` class named `CartFrontlet` and a matching HTML fragment. Insert `<m:frontlet name="CartFrontlet"/>` on the page. Put cart model methods and the cart button action on the frontlet. A void action refreshes its current view. To swap components use a frontlet container instead.
+
+**Java imports** · `dev.meak.Frontlet`
 
 **Watch for** · A button handled by the surrounding page can refresh more than the cart. Keep the action on the cart.
 
@@ -135,6 +143,8 @@ Return a collection from a controller method annotated with `@ModelData("items")
     <li m:repeat="item:items" id="row-${item.id}">${item.name}</li>
 </ul>
 ```
+
+**Java imports** · `dev.meak.ModelData`
 
 **Watch for** · A row index can change after sorting. Use the record ID for actions and test selectors.
 
@@ -155,6 +165,9 @@ Provide an input object from `@FormData("customer") Customer form()`. In the sam
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+
 @Action("save")
 void save(@FormData("customer") Customer customer) {
     service.save(customer);
@@ -173,6 +186,8 @@ Choose two named actions when the same inputs lead to different operations. Use 
 
 Inside one `<form m:binding="document">`, add `<button type="submit" m:action="saveDraft">Draft</button>` and `<button type="submit" m:action="publish">Publish</button>`. Define two actions with the corresponding names. Both receive `@FormData("document") Document document`. Add a nested `m:parameter` only for extra arguments.
 
+**Java imports** · `dev.meak.FormData`
+
 **Watch for** · Keep both buttons inside the bound form so each action receives the edited values.
 
 **Check** · Exercise both buttons independently. Saving a draft must leave publication untouched. [Details and example](forms-and-validation.md#multiple-submit-actions)
@@ -183,6 +198,8 @@ Use the built-in email validator for format checks. Add a custom rule only for f
 
 On the input model use `@Mandatory @EMail String email` from `dev.meak.validation`. Bind the input with `m:binding="email"` and place `<m:message message-for="email"/>` next to it in the form. Keep the write in the submit action so failed validation prevents it.
 
+**Java imports** · `dev.meak.validation.EMail`, `dev.meak.validation.Mandatory`
+
 **Watch for** · Format and presence are separate checks. Omit `@Mandatory` for an optional address.
 
 **Check** · Try blank and malformed input. Correct the existing form and verify a single successful write. [Details and example](forms-and-validation.md#validation)
@@ -192,6 +209,8 @@ On the input model use `@Mandatory @EMail String email` from `dev.meak.validatio
 Write a validator for a reusable rule that existing annotations cannot express. For email syntax, [use the built-in validator](howtos.md#validate-an-email-address).
 
 Define a runtime annotation for the input field with `@Validate(validatorClass = SkuValidator.class, messageKey = "validation.sku")`. Register `SkuValidator` as a bean implementing `Validator<String>`. In `validate(String value, AnnotatedElement target, UserContext userContext)` throw `new ValidatorException()` on rejection. Add the message key to your translations and apply the annotation to the field.
+
+**Java imports** · `dev.meak.UserContext`, `dev.meak.validation.Validate`
 
 **Watch for** · Register the validator with the application context and supply the translation for its message key.
 
@@ -212,6 +231,9 @@ For a customer list, create `EditCustomerModal.java` with `@Modal` and a matchin
 In the dialog controller load the selected customer using the same key.
 
 ```java
+import dev.meak.FormData;
+import dev.meak.ModalParameter;
+
 @FormData("customer")
 public Customer form(@ModalParameter("id") Long id) {
     return service.form(id);
@@ -219,6 +241,8 @@ public Customer form(@ModalParameter("id") Long id) {
 ```
 
 Bind the fragment with `<m:form binding="customer">`. For the complete controller, markup and tests see the [customer dialog project](https://meak.dev/public/quickstart/customer-modal.zip).
+
+**Java imports** · `dev.meak.Modal`
 
 **Watch for** · A modal already behaves as a frontlet. Annotate its controller only with `@Modal`.
 
@@ -229,6 +253,8 @@ Bind the fragment with `<m:form binding="customer">`. For the complete controlle
 Choose this when a server action decides whether to open the editor. For unconditional opening, [use the template trigger](howtos.md#open-a-dialog).
 
 Pass the row ID to the action as `@ActionParameter("id") Long id`. Return `ModalResponse.open(EditCustomerModal.class).parameter("id", id)`. Read the value on the receiving side with `@ModalParameter("id")`.
+
+**Java imports** · `dev.meak.ActionParameter`, `dev.meak.ModalParameter`, `dev.meak.ModalResponse`
 
 **Watch for** · Read the incoming action argument and the outgoing modal parameter at their respective boundaries.
 
@@ -241,6 +267,11 @@ Refresh the opener when only the current list needs new data. For other users or
 In the modal, save against the selected ID after checking access. Refresh the immediate opener on success.
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.ModalParameter;
+import dev.meak.ModalResponse;
+
 @Action("save")
 public ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
     service.save(id, form);
@@ -271,6 +302,8 @@ Inside each list row, expose the destructive action only on the second button.
 
 Read `@ActionParameter("id")` in the action and enforce authorization before deleting.
 
+**Java imports** · `dev.meak.ActionParameter`
+
 **Watch for** · Keep the destructive action on the confirmation button. MEAK has no `m:confirm` attribute.
 
 **Check** · Open and close the disclosure without deleting. Then confirm and verify only the selected row disappears. [Details and example](troubleshooting.md#unknown-meak-attribute-name-on-tag)
@@ -285,6 +318,8 @@ Keep a shared order list up to date without polling or client code. MEAK sends a
 2. Inject `RefreshEventPublisher` into the service. After the change commits, call `publisher.publishToAll("orders-changed")` for a shared list.
 3. For a private list, use `publisher.publishToUser("orders-changed", userId)` to reach that user's connected devices. Check access again when loading the data.
 
+**Java imports** · `dev.meak.RefreshEventPublisher`, `dev.meak.RefreshOnUpdateEvents`
+
 **Watch for** · Publish after commit so a fast subscriber reads the new state. Choose the narrowest audience that needs the update.
 
 **Check** · Assign an order in one browser. Verify that a second browser shows the change without a manual reload. For a private list, verify that a different user sees no private data. Reconnect and verify the next change too. [Choosing the right target](events.md#choosing-the-right-target)
@@ -293,7 +328,21 @@ Keep a shared order list up to date without polling or client code. MEAK sends a
 
 Use a role for permissions shared by a group. For ownership rules, also check the record in the service.
 
-With authentication configured, put `@Roles("ADMIN")` on the `@Action` method. Before saving, check the selected record belongs to an allowed account.
+With authentication configured, put `@Roles("ADMIN")` on the `@Action` method.
+
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.Roles;
+
+@Action("approve")
+@Roles("ADMIN")
+public void approve(@ActionParameter("id") Long id) {
+    service.approve(id);
+}
+```
+
+The service must enforce any record-specific permissions before saving.
 
 **Watch for** · A hidden button does not protect a server action.
 
@@ -316,6 +365,12 @@ Use a custom query for a filter beyond the inherited repository operations. Use 
 In the SQL repository, use the mapped type and its primary key type. The example assumes a customers table with a last_name column.
 
 ```java
+import dev.meak.sql.CrudRepository;
+import dev.meak.sql.Param;
+import dev.meak.sql.Repository;
+import dev.meak.sql.Select;
+import java.util.List;
+
 @Repository
 interface CustomerRepository extends CrudRepository<Customer, Long> {
     @Select("select * from customers where last_name = {lastName}")
@@ -336,9 +391,14 @@ Use a MongoDB query for document filters beyond the inherited operations. For re
 In a `@MongoRepository` interface extending `MongoCrudRepository<Customer, String>`, bind the first method argument using position zero.
 
 ```java
+import dev.meak.mongodb.MongoQuery;
+import java.util.List;
+
 @MongoQuery("{ lastName: ?0 }")
 List<Customer> findByLastName(String lastName);
 ```
+
+**Java imports** · `dev.meak.mongodb.MongoRepository`
 
 **Watch for** · Bind the first argument with `?0` and use the stored field name. The method name alone does not define the query.
 
@@ -351,6 +411,9 @@ Add a migration when a table may already exist. For a new, unapplied schema, def
 Keep the applied creation step. In the existing SQL change set add a new unique step after it.
 
 ```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.DDL;
+
 @Change("002-add-status")
 public void addStatus(DDL ddl) {
     ddl.alterTable("customers").addColumn("status").varchar(20);
@@ -379,6 +442,8 @@ Mock a service to isolate a UI behavior. Keep the real repository for persistenc
 
 Add Mockito to the test dependencies. Include the page and its frontlets in `@MeakTest`. Declare `@Mock CustomerService service;` with `dev.meak.test.Mock`. Stub `when(service.all()).thenReturn(List.of())` before opening the page. A mock replaces one matching bean or supplies a missing dependency.
 
+**Java imports** · `dev.meak.boot.test.MeakTest`
+
 **Watch for** · A mock can supply a missing dependency. Passing this test does not prove that the production bean is registered.
 
 **Check** · Verify the empty state and `verify(service).all()`. Use a separate persistence test for the real repository. [Details and example](examples-and-tests.md#mock-a-service-with-mockito)
@@ -390,6 +455,9 @@ Test a dialog through its opening page when parameter passing, validation or clo
 Include the modal controller in the test context. Open the page by URL, arrange a row with a note, then interact through the document.
 
 ```java
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 doc.getElementById("show-note-1").click();
 assertEquals("Rings visible", doc.getElementById("note-text").getInnerText());
 doc.getElementById("modal-close").click();
@@ -461,6 +529,11 @@ public interface MemberRepository extends CrudRepository<Member, Long> {
 For a page with a constructor-injected `MemberRepository repository`, replace its current list provider. Import `ModelData`, `NullAllowed` and `QueryParameter` from `dev.meak`.
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.NullAllowed;
+import dev.meak.QueryParameter;
+import java.util.List;
+
 @ModelData("members")
 public List<Member> members(@QueryParameter("status") @NullAllowed String status) {
     return status == null || status.isBlank() ? repository.findAll() : repository.findByStatus(status);
@@ -476,6 +549,8 @@ Keep the existing `m:repeat="member:members"` list. Add links above it.
 <a href="/members.html">All</a>
 ```
 
+**Java imports** · `dev.meak.sql.Entity`
+
 **Watch for** · `@NullAllowed` matters when the URL has no status. Use `@Select` and `@Param` with the unquoted placeholder `{status}`. A method name alone does not create an SQL query. MEAK SQL uses `@Select`. There is no MEAK `@Query` annotation. Keep existing ownership restrictions in both branches.
 
 **Check** · Seed two active members and one pending member. Open both URLs in separate tests. Assert the exact rows and verify Reset after a filtered view. [Test the filter](howtos.md#test-a-filter-against-sql)
@@ -485,6 +560,12 @@ Keep the existing `m:repeat="member:members"` list. Add links above it.
 Use a dedicated H2 database and the real repository for the [status filter](howtos.md#filter-a-list-by-status). With `@MeakTest(packageClasses = Application.class)` and the application's change sets loaded, add this test. The fixture has active IDs 1 and 4, pending ID 2 and inactive ID 3. Each row has `id="row-${member.id}"`.
 
 ```java
+import dev.meak.context.IntegrationTestContext;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 @Test
 void filters(IntegrationTestContext context) {
     var doc = context.openPage("/members.html?status=ACTIVE").getDocument();
@@ -495,6 +576,8 @@ void filters(IntegrationTestContext context) {
 }
 ```
 
+**Java imports** · `dev.meak.boot.test.MeakTest`
+
 **Watch for** · A mocked service cannot detect an incorrect SQL placeholder. Use test data in an isolated database. For dialect-specific queries use the production dialect in a test instance.
 
 **Check** · Before implementing the filter, verify the test fails on the unrelated rows. In a second test, open `/members.html` and expect all four. [Test database](sql.md#separate-test-database)
@@ -504,6 +587,10 @@ void filters(IntegrationTestContext context) {
 For a search term in a SQL repository, use the same named binding for values as in the [status filter](howtos.md#filter-a-list-by-status). This example searches a name or email and uses a stable order.
 
 ```java
+import dev.meak.sql.Param;
+import dev.meak.sql.Select;
+import java.util.List;
+
 @Select("SELECT id, name, email FROM customers WHERE LOWER(name) LIKE LOWER({byName}) OR LOWER(email) LIKE LOWER({byEmail}) ORDER BY name, id")
 List<Customer> search(@Param("byName") String byName, @Param("byEmail") String byEmail);
 ```
@@ -519,6 +606,10 @@ Pass the same pattern to both parameters, for example `"%Ada%"`. Choose from fix
 For H2 or PostgreSQL add a repository method with a stable order and a unique tie breaker.
 
 ```java
+import dev.meak.sql.Param;
+import dev.meak.sql.Select;
+import java.util.List;
+
 @Select("SELECT id, name, status FROM members ORDER BY name, id LIMIT {size} OFFSET {start}")
 List<Member> page(@Param("size") int size, @Param("start") int start);
 ```
@@ -534,6 +625,9 @@ Keep the page number in the URL. Bound the page size on the server and reject ne
 Use `@Update` for a transition with a prerequisite in the database. Put the authorization check on the server and use the persisted state in the predicate.
 
 ```java
+import dev.meak.sql.Param;
+import dev.meak.sql.Update;
+
 @Update("UPDATE members SET status = 'ACTIVE' WHERE id = {id} AND status = 'PENDING'")
 int approve(@Param("id") long id);
 ```
@@ -557,9 +651,15 @@ In MEAK Boot put `dev.meak.sql.Transactional` on a service interface method. Inj
 Add a method to an existing `@MongoRepository` with an `Instant` timestamp stored under `start`.
 
 ```java
+import dev.meak.mongodb.MongoQuery;
+import java.time.Instant;
+import java.util.List;
+
 @MongoQuery("{ start: { $gte: ?0, $lt: ?1 } }")
 List<Visit> inRange(Instant from, Instant until);
 ```
+
+**Java imports** · `dev.meak.mongodb.MongoRepository`
 
 **Watch for** · Use the stored field name and unquoted positional arguments. Convert calendar days in the user's time zone to a half-open interval.
 
@@ -571,6 +671,8 @@ For an existing local account, inject `dev.meak.auth.LocalCredentialService` and
 
 For the complete example with the persistent connection and permission tests, use `meak_documentation` with `{"chapter":"security","section":"provision-the-first-local-admin"}`.
 
+**Java imports** · `dev.meak.auth.LocalCredentialRepository`, `dev.meak.auth.UserAccountService`
+
 **Watch for** · An in-memory database loses credentials when the JVM stops. The setter also replaces an existing password. For one-time provisioning check `LocalCredentialRepository.findByUserId("master")` first and provision on one instance only. Never put passwords in chats, generated projects or logs.
 
 **Check** · Open a protected page, reject a wrong password, then sign in. Remove the initial secret, restart against the same database and sign in again.
@@ -579,6 +681,8 @@ For the complete example with the persistent connection and permission tests, us
 
 In an authenticated self-service action, take the account ID from `@UserId`. Validate the current password with `LocalCredentialService.validateCredentials(userId, current)`. Reject failure, apply the application's password policy, check confirmation and only then call `setPassword(userId, replacement)`.
 
+**Java imports** · `dev.meak.UserId`, `dev.meak.auth.LocalCredentialService`
+
 **Watch for** · Do not accept the account ID from the form. Password changes and revoking existing sessions are separate operations. Keep secret values out of model data returned to the browser.
 
 **Check** · A wrong current password must leave the account unchanged. Test a new login with both the old and new credentials. [Local login](security.md#local-authentication)
@@ -586,6 +690,8 @@ In an authenticated self-service action, take the account ID from `@UserId`. Val
 ## Separate public registration from approval
 
 Use a public page for registration. Accept only the applicant's editable fields and assign `PENDING` in the service. Put `@Roles("ADMIN")` on the administration page and protect independently callable frontlets and mutation actions too. Use [a conditional update](howtos.md#update-a-status-conditionally) to approve.
+
+**Java imports** · `dev.meak.Roles`
 
 **Watch for** · Keep status, roles and owner ID out of the public form. A membership record is separate from credentials and account roles. A hidden button does not enforce access.
 
@@ -596,6 +702,8 @@ Use a public page for registration. Accept only the applicant's editable fields 
 For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, "test-password").build()`. Add the page's dependencies to the same context.
 
 Use `context.openPage("/account.html")` and inspect `client.getWindow().location.href` to verify a redirect to login. Keep tests in `src/test/java`. [Full test for a guest, a regular user and an admin](security.md#provision-the-first-local-admin)
+
+**Java imports** · `dev.meak.auth.UserAccountImpl`, `dev.meak.context.IntegrationTestContext`
 
 **Watch for** · A simulated user tests authorization. Verify real credential storage and the login redirect separately.
 
@@ -611,6 +719,8 @@ Add `@LabelKey("member.name")` to the validated field. Define `member.name=Name`
 <m:message message-for="name"/>
 ```
 
+**Java imports** · `dev.meak.validation.LabelKey`
+
 **Watch for** · A label key does not create a translation. Keep MEAK's built-in validation messages unless their wording must change.
 
 **Check** · Switch the browser locale to French, submit an empty required field and inspect the visible label and global error. [Translation files](forms-and-validation.md#translate-validation-messages)
@@ -618,6 +728,8 @@ Add `@LabelKey("member.name")` to the validated field. Define `member.name=Name`
 ## Validate dependent form fields
 
 For a rule involving multiple fields, check the bound form in the save action before writing data. For example, when a delivery date precedes the order date, throw `new ValidationFailedException("order.invalidDates")` from `dev.meak.validation`. Add the message key to the application's bundles and place `<m:global-messages/>` inside the form.
+
+**Java imports** · `dev.meak.validation.ValidationFailedException`
 
 **Watch for** · Use field validators for independent constraints. For a rule shared by different callers, enforce the invariant in the service as well.
 
@@ -627,6 +739,8 @@ For a rule involving multiple fields, check the bound form in the save action be
 
 Apply `@MaxLength(5)` from `dev.meak.validation` to a bound collection or array for at most five entries. Add `@Mandatory` to require at least one entry.
 
+**Java imports** · `dev.meak.validation.Mandatory`, `dev.meak.validation.MaxLength`
+
 **Watch for** · Collection length and individual element validity are separate constraints. The annotation also counts map entries.
 
 **Check** · Test the empty collection, the boundary of five and a rejected sixth item. [Length rules](forms-and-validation.md#limit-the-length-of-a-note)
@@ -634,6 +748,8 @@ Apply `@MaxLength(5)` from `dev.meak.validation` to a bound collection or array 
 ## Move an editor into a modal
 
 Keep the existing list on the page. Put the edit form in an `@Modal` fragment. Open it with `m:modal` and a nested `<m:parameter name="id" value="${member.id}"/>`. Read the ID with `@ModalParameter("id")` and reload the authorized record on the server. Return `ModalResponse.close().reloadParent()` after saving.
+
+**Java imports** · `dev.meak.Frontlet`, `dev.meak.Modal`, `dev.meak.ModalParameter`, `dev.meak.ModalResponse`
 
 **Watch for** · A modal already has frontlet behavior. Do not add `@Frontlet`. Keep validation errors inside the dialog.
 
@@ -643,6 +759,8 @@ Keep the existing list on the page. Put the edit form in an `@Modal` fragment. O
 
 Move the list template and its `@ModelData` provider into a separate `@Frontlet`. Keep page-wide state on the page. Mount the fragment with `<div m:frontlet-container="members" m:default-frontlet="MemberList"></div>` for a frontlet named `MemberList`. Put `@RefreshOnUpdateEvents("members-changed")` on the list.
 
+**Java imports** · `dev.meak.Frontlet`, `dev.meak.ModelData`, `dev.meak.RefreshOnUpdateEvents`
+
 **Watch for** · A static shared layout only needs an include. Use a frontlet when it owns behavior or updates independently. Supply required parameters when opening it.
 
 **Check** · Refresh the list from a second browser and confirm an unrelated form keeps its unsaved text. [Refresh targets](events.md#page-content-or-frontlet)
@@ -650,6 +768,8 @@ Move the list template and its `@ModelData` provider into a separate `@Frontlet`
 ## Notify one signed-in user
 
 After saving, call `RefreshEventPublisher.publishToUser("inbox-changed", recipientId)` on the injected publisher. On the recipient's list declare `@RefreshOnUpdateEvents("inbox-changed")`.
+
+**Java imports** · `dev.meak.RefreshEventPublisher`, `dev.meak.RefreshOnUpdateEvents`
 
 **Watch for** · Derive the recipient from the authorized operation. The list still needs to enforce access when it reloads.
 
@@ -659,6 +779,8 @@ After saving, call `RefreshEventPublisher.publishToUser("inbox-changed", recipie
 
 In a MEAK test mock `RefreshEventPublisher` with `@Mock`. After a rejected submit, call `verifyNoInteractions(publisher)` from Mockito. Correct the current form, save and call `verify(publisher).publishToAll("members-changed")`.
 
+**Java imports** · `dev.meak.RefreshEventPublisher`, `dev.meak.test.Mock`
+
 **Watch for** · Replace the publisher only. An interaction test cannot establish that the browser's SSE connection is working.
 
 **Check** · Run the integration test and a separate two-browser check. [Publisher test](examples-and-tests.md#verify-a-refresh-event)
@@ -666,6 +788,8 @@ In a MEAK test mock `RefreshEventPublisher` with `@Mock`. After a rejected submi
 ## Move business rules into a service
 
 Extract a service interface for the operation. Implement it with a MEAK Boot `@Component` or Spring component and inject the interface through the controller constructor. Let the controller bind form data and select the response. Authorize and persist through the service.
+
+**Java imports** · `dev.meak.context.Component`
 
 **Watch for** · Keep the service independent of HTML element IDs. Pass trusted identity separately from editable values. Preserve the existing repository and mapper when extracting the method.
 

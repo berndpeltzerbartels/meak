@@ -167,6 +167,8 @@ framework-specific configuration styles at the application edge.
 The distributed module should define an interface such as:
 
 ```java
+import dev.meak.ImportInstances;
+
 @ImportInstances
 interface DistributedComponentMapping {
 

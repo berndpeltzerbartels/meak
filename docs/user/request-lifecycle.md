@@ -10,6 +10,10 @@ new rendered page or frontlet.
 When the browser opens a page URL, MEAK matches the URL to a `@Page` controller.
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
 @Page("/products/{id}.html")
 class ProductPage {
     private final ProductService productService;
@@ -55,6 +59,10 @@ An action is a user-triggered call to a Java method annotated with `@Action`.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.PageResponse;
+
 @Action
 PageResponse delete(@ActionParameter("productId") long productId) {
     productService.delete(productId);
@@ -95,6 +103,10 @@ results that should appear immediately without adding another model method.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
+
 @Action
 @ModelData("discountMessage")
 String calculateDiscount(@ActionParameter("productId") long productId) {
@@ -106,6 +118,11 @@ If an action method and a regular model method both write the same model key, th
 response. This lets an action replace an initial default value without being overwritten by the default model method.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
+import dev.meak.ModelDataLoad;
+
 @ModelData(varName = "selectedStepId", load = ModelDataLoad.INITIAL)
 Long selectedStepId() {
     return pipelineService.firstStepId().orElse(null);
@@ -140,6 +157,15 @@ After the user clicks another item, that explicit choice must win and must not b
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.Frontlet;
+import dev.meak.FrontletParameter;
+import dev.meak.ModelData;
+import dev.meak.ModelDataLoad;
+import dev.meak.SharedValue;
+import java.util.List;
+
 @Frontlet
 class PipelineFrontlet {
     private final PipelineService pipelineService;
@@ -191,6 +217,10 @@ A form action adds binding and validation before the action method runs.
 ```
 
 ```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.PageResponse;
+
 @Action
 PageResponse save(@FormData("product") Product product) {
     productService.save(product);
@@ -207,6 +237,10 @@ be built from the current selection, but after a successful action the form shou
 of being overwritten by the initial default again.
 
 ```java
+import dev.meak.FormData;
+import dev.meak.ModelDataLoad;
+import dev.meak.SharedValue;
+
 @FormData(value = "step", load = ModelDataLoad.INITIAL)
 PipelineStep initiallySelectedStep(@SharedValue("selectedStep") PipelineStep selectedStep) {
     return selectedStep;
@@ -224,6 +258,10 @@ Because `@Action` is a lifecycle filter, this method is not called when MEAK ini
 `selectStep` is triggered.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.FormData;
+
 @Action
 @FormData("step")
 PipelineStep selectStep(@ActionParameter("stepId") long stepId) {
@@ -238,6 +276,12 @@ See [Forms and validation](forms-and-validation.md) for message rendering, custo
 Use `@SharedValue` when several methods in the same processing flow need the same object.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
+import dev.meak.PathVariable;
+import dev.meak.SharedValue;
+
 @SharedValue("product")
 Product product(@PathVariable("id") long id) {
     return productService.findById(id);
@@ -267,6 +311,10 @@ does not send the whole browser state. It scans controller annotations and only 
 current controller.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.LocalStorage;
+
 @Action
 void addToCart(@LocalStorage("cart") Cart cart,
                @ActionParameter("productId") String productId) {
@@ -286,6 +334,9 @@ To publish one, inject `RefreshEventPublisher` and call `publishToAll(...)`, `pu
 `publishToUser(...)`, or `publishToAllUsers(...)`.
 
 ```java
+import dev.meak.Action;
+import dev.meak.ClientId;
+
 @Action
 void addItem(@ClientId String clientId) {
     cartService.add(clientId);

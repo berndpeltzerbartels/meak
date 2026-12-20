@@ -75,6 +75,8 @@ Use MongoDB for these tests. H2 exercises SQL repositories. Before inserting or 
 Annotate document classes or records with `@MongoDocument`:
 
 ```java
+import dev.meak.mongodb.MongoDocument;
+
 @MongoDocument("customers")
 record Customer(String id, String firstName, String lastName) {
 }
@@ -83,6 +85,11 @@ record Customer(String id, String firstName, String lastName) {
 The field or record component named `id` maps to MongoDB `_id`. Use `@MongoId` when the id has another Java name.
 
 ```java
+import dev.meak.mongodb.MongoDocument;
+import dev.meak.mongodb.MongoField;
+import dev.meak.mongodb.MongoId;
+import dev.meak.mongodb.MongoIgnore;
+
 @MongoDocument("customers")
 class Customer {
     @MongoId
@@ -119,6 +126,10 @@ MEAK stores these document fields as BSON DateTime values with millisecond preci
 Use unquoted parameters in `@MongoQuery`. The following repository method includes the start and excludes the end of the interval.
 
 ```java
+import dev.meak.mongodb.MongoQuery;
+import java.time.LocalDateTime;
+import java.util.List;
+
 @MongoQuery("{ start: { $gte: ?0, $lt: ?1 } }")
 List<Event> findBetween(LocalDateTime start, LocalDateTime end);
 ```
@@ -128,6 +139,11 @@ List<Event> findBetween(LocalDateTime start, LocalDateTime end);
 A repository is an interface annotated with `@MongoRepository` and extending `MongoCrudRepository`.
 
 ```java
+import dev.meak.mongodb.MongoCrudRepository;
+import dev.meak.mongodb.MongoQuery;
+import dev.meak.mongodb.MongoRepository;
+import java.util.List;
+
 @MongoRepository
 interface CustomerRepository extends MongoCrudRepository<Customer, String> {
 
@@ -177,6 +193,8 @@ class CustomerChanges {
 The method can receive either `MongoChangeEvent<T>` or the changed document type directly:
 
 ```java
+import dev.meak.mongodb.MongoWatch;
+
 @MongoWatch(Customer.class)
 void customerChanged(Customer customer) {
 }

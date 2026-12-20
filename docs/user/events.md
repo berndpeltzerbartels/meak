@@ -59,6 +59,10 @@ look like a refresh that simply never arrives.
 A value such as a cart counter can live directly in the page template:
 
 ```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.RefreshOnUpdateEvents;
+
 @Page("/products.html")
 @RefreshOnUpdateEvents("cart-updated")
 class ProductsPage {
@@ -123,6 +127,8 @@ When a frontlet action changes the cart, MEAK already refreshes that frontlet. T
 in the same browser, put the key on the action. This method belongs to a frontlet with an injected `CartService`.
 
 ```java
+import dev.meak.Action;
+
 @Action(updateEventKeys = "cart-updated")
 void addItem() {
     cartService.addItem();
@@ -246,6 +252,8 @@ the same way as client targeting.
 Use `publishToAllUsers(...)` when every authenticated client should refresh, but anonymous clients should not.
 
 ```java
+import dev.meak.Action;
+
 @Action
 void publishAccountNotice() {
     refreshEvents.publishToAllUsers("account-notice-updated");

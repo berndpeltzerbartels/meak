@@ -1,7 +1,9 @@
 import dev.meak.boot.test.MeakTest
 import dev.meak.context.IntegrationTestContext
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 
 @MeakTest(@name@sPage::class, @name@ListFrontlet::class, @name@FormFrontlet::class, @name@sPageTest.MemoryService::class)
 class @name@sPageTest {
