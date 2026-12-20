@@ -29,7 +29,7 @@ java {
 var lombokVersion = rootProject.ext.libraryVersions.lombok
 var reflectionsVersion = rootProject.ext.libraryVersions.reflections
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
-var graalVmVersion = "23.0.1"
+var graalVmVersion = "25.0.2"
 var slf4jVersion = rootProject.ext.libraryVersions.slf4j
 var jacksonVersion = rootProject.ext.libraryVersions.jackson
 var junitVersion = rootProject.ext.libraryVersions.junit
@@ -61,7 +61,8 @@ dependencies {
     implementation "org.projectlombok:lombok:$lombokVersion"
     implementation "org.reflections:reflections:$reflectionsVersion"
     implementation "org.mockito:mockito-core:$mockitoVersion"
-    api "org.graalvm.js:js:$graalVmVersion"
+    api "org.graalvm.js:js-language:$graalVmVersion"
+    runtimeOnly "org.graalvm.tools:chromeinspector-tool:$graalVmVersion"
     api "org.graalvm.js:js-scriptengine:$graalVmVersion"
     api "org.graalvm.truffle:truffle-api:$graalVmVersion"
     implementation "org.slf4j:slf4j-api:$slf4jVersion"

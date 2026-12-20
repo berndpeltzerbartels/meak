@@ -76,6 +76,8 @@ dependencies {
 
 test {
     maxParallelForks = 4
+    // Bound the lifetime of GraalJS contexts across the browser integration suite.
+    forkEvery = 15
     useJUnitPlatform()
 
     // Allow debug mode to be controlled via multiple methods:

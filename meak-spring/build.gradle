@@ -72,6 +72,7 @@ dependencies {
     testImplementation project(":meak-test")
     testImplementation project(":meak-adapter-spi")
     testImplementation project(":meak-sql")
+    testImplementation "com.h2database:h2:2.2.224"
     testImplementation "org.springframework.boot:spring-boot-starter-web:$springBootVersion"
     testImplementation "org.springframework:spring-test:$springContextVersion"
     testImplementation "com.google.code.gson:gson:$gsonVersion"

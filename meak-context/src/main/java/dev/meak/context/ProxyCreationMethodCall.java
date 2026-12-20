@@ -38,7 +38,7 @@ public class ProxyCreationMethodCall implements SingletonProducer {
 
     @Override
     public boolean isInvocable() {
-        return parent.getBeanClass() != null;
+        return !invoked && parent.getTarget() != null;
     }
 
     @Override

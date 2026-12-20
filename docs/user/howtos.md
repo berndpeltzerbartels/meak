@@ -193,9 +193,13 @@ Read `@ActionParameter("id")` in the action and enforce authorization before del
 
 ## Refresh other browsers
 
-On a shared dashboard declare `@RefreshOnUpdateEvents("stock-changed")`. Inject `RefreshEventPublisher` into the service and call `publisher.publishToAll("stock-changed")` after a successful change. For private data target the relevant user with `publishToUser` and authorize the reload.
+Keep a shared order list up to date without polling or client code. MEAK sends a refresh event over Server-Sent Events (SSE). The browser reloads the model from the server.
 
-**Check** · Open two browsers and change the stock in one. Verify the second reloads its model. [Details and example](events.md#choosing-the-right-target)
+1. Put `@RefreshOnUpdateEvents("orders-changed")` on the page controller. To refresh just the list, put it on the list frontlet instead.
+2. Inject `RefreshEventPublisher` into the service. After the change commits, call `publisher.publishToAll("orders-changed")` for a shared list.
+3. For a private list, use `publisher.publishToUser("orders-changed", userId)` to reach that user's connected devices. Check access again when loading the data.
+
+**Check** · Assign an order in one browser. Verify that a second browser shows the change without a manual reload. For a private list, verify that a different user sees no private data. Reconnect and verify the next change too. [Choosing the right target](events.md#choosing-the-right-target)
 
 ## Restrict an action to a role
 

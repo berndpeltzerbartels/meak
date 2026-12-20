@@ -1,6 +1,8 @@
 package dev.meak.spring;
 
+import dev.meak.context.Component;
 import dev.meak.context.ProxyFactory;
+import org.springframework.aop.target.AbstractLazyCreationTargetSource;
 import dev.meak.utils.lang.ClassUtils;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
@@ -45,7 +47,27 @@ class SpringProxyFactoryBean<I> implements FactoryBean<I>, BeanFactoryAware {
         this.beanFactory = beanFactory;
     }
 
+    static boolean isMeakFactory(Class<?> factory) {
+        return factory.isAnnotationPresent(Component.class);
+    }
+
     private I createProxy() {
+        // Spring constructs consumers before the MEAK context is built on ContextRefreshedEvent.
+        // Defer only MEAK component factories. Custom Spring factories still use Spring injection.
+        if (isMeakFactory(proxyFactoryClass())) {
+            return org.springframework.aop.framework.ProxyFactory.getProxy(proxyInterface(),
+                    new AbstractLazyCreationTargetSource() {
+                        @Override
+                        protected Object createObject() {
+                            var context = beanFactory.getBean(SpringContextAdapter.class).getContext();
+                            if (context == null) {
+                                throw new IllegalStateException("Cannot use " + proxyInterfaceName
+                                        + " before MEAK context initialization. Call it after application startup.");
+                            }
+                            return context.getSingleton(proxyInterface());
+                        }
+                    });
+        }
         return createFactory().createProxy(proxyInterface());
     }
 

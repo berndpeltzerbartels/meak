@@ -8,7 +8,7 @@ Consider an order desk. A user filters orders, opens a row in a dialog, corrects
 
 - **Screens and navigation** — link to bookmarkable pages, reuse independent parts of a screen, render lists and conditions, or open [dialogs](modals.md) over the current view.
 - **Input** — bind fields to typed objects, format values, upload files, validate input, display errors and handle [multiple submit buttons](forms-and-validation.md#multiple-submit-actions).
-- **Updates** — refresh a region after a save or [notify other open browsers](events.md) when shared data changes.
+- **Live updates without polling** — when a dispatcher assigns an order, other operators can see their lists update without reloading the page. [Push a refresh event](howtos.md#refresh-other-browsers) to all browsers, one client or all connected devices of one signed-in user. MEAK handles the Server-Sent Events (SSE) connection and refreshes the affected page or component. No custom JavaScript is required.
 - **Data and access** — use [SQL](sql.md) with migrations, [MongoDB](mongodb.md), or existing services. Protect operations with [authentication and role checks](security.md). Your service decides which records a user may access.
 - **Larger applications** — group controllers, templates and tests by business capability. Split independently deployed UI areas with [microfrontends](advanced/microfrontend-architecture.md) when needed. A lightweight runtime does not limit the number of features.
 

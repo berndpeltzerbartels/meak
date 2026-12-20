@@ -230,7 +230,7 @@ public class MeakPlugin implements Plugin<Project> {
                 .stream()
                 .filter(ProjectDependency.class::isInstance)
                 .map(ProjectDependency.class::cast)
-                .map(ProjectDependency::getDependencyProject)
+                .map(dependency -> project.project(dependency.getPath()))
                 .filter(dependencyProject -> dependencyProject.getTasks().findByName("generateFrameworkComponents") != null)
                 .map(dependencyProject -> dependencyProject.getTasks().named("generateFrameworkComponents"))
                 .toList();
@@ -245,7 +245,7 @@ public class MeakPlugin implements Plugin<Project> {
                             .stream()
                             .filter(ProjectDependency.class::isInstance)
                             .map(ProjectDependency.class::cast)
-                            .map(ProjectDependency::getDependencyProject)
+                            .map(dependency -> project.project(dependency.getPath()))
                             .map(dependencyProject -> dependencyProject.getLayout().getBuildDirectory()
                                     .dir("generated/resources/meakFrameworkComponents/main"))
                             .toList());
@@ -298,7 +298,7 @@ public class MeakPlugin implements Plugin<Project> {
                 .stream()
                 .filter(ProjectDependency.class::isInstance)
                 .map(ProjectDependency.class::cast)
-                .map(ProjectDependency::getDependencyProject)
+                .map(dependency -> project.project(dependency.getPath()))
                 .filter(dependencyProject -> dependencyProject.getTasks().findByName("generateNativeClassCatalog") != null)
                 .map(dependencyProject -> dependencyProject.getTasks().named("generateNativeClassCatalog"))
                 .toList();
@@ -312,7 +312,7 @@ public class MeakPlugin implements Plugin<Project> {
                             .stream()
                             .filter(ProjectDependency.class::isInstance)
                             .map(ProjectDependency.class::cast)
-                            .map(ProjectDependency::getDependencyProject)
+                            .map(dependency -> project.project(dependency.getPath()))
                             .map(dependencyProject -> dependencyProject.getLayout().getBuildDirectory()
                                     .dir("generated/resources/meakNativeClassCatalog/main"))
                             .toList());

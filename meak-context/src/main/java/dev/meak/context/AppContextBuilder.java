@@ -33,6 +33,8 @@ public interface AppContextBuilder {
 
     /**
      * Adds a singleton class that should be constructed by the context.
+     * An interface with a {@link Proxy} stereotype is registered with its factory
+     * without scanning the rest of the application package.
      */
     AppContextBuilder withSingletonClass(Class<?> clazz);
 

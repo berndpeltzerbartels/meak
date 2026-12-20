@@ -21,6 +21,12 @@ import java.util.List;
 
 class SpringProxyInterfaceRegistrar implements BeanDefinitionRegistryPostProcessor {
 
+    private final java.util.Set<Class<?>> meakInterfaces = new java.util.LinkedHashSet<>();
+
+    java.util.Set<Class<?>> meakInterfaces() {
+        return java.util.Set.copyOf(meakInterfaces);
+    }
+
     @Override
     public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) throws BeansException {
         if (!(registry instanceof ConfigurableListableBeanFactory beanFactory)) {
@@ -69,6 +75,9 @@ class SpringProxyInterfaceRegistrar implements BeanDefinitionRegistryPostProcess
         String beanName = beanName(proxyInterface);
         if (registry.containsBeanDefinition(beanName)) {
             return;
+        }
+        if (SpringProxyFactoryBean.isMeakFactory(ClassUtils.classForName(proxyFactoryClassName))) {
+            meakInterfaces.add(proxyInterface);
         }
         var definition = new GenericBeanDefinition();
         definition.setBeanClass(SpringProxyFactoryBean.class);

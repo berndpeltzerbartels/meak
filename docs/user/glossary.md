@@ -36,7 +36,7 @@ A server method invoked by a [link, button or form submission](navigation.md#act
 
 ## Refresh event
 
-A [named notification](events.md) that causes interested screens or components to reload their data. Use it when another browser or part of the application should react. A dialog can refresh its opener directly.
+MEAK uses Server-Sent Events (SSE) to push a [named notification](events.md) to open browsers. A subscribed page or frontlet reloads its data from the server. Use it when another browser or part of the application should react. A dialog can refresh its opener directly.
 
 ## Repository
 

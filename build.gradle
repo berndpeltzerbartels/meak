@@ -12,7 +12,7 @@ ext {
     libraryVersions = [
             junit            : "5.8.2",
             assertj          : "3.27.7",
-            lombok           : "1.18.34",
+            lombok           : "1.18.48",
             reflections      : "0.10.2",
             guava            : "33.1.0-jre",
             "dom4j"          : "2.1.4",
@@ -24,7 +24,7 @@ ext {
             "springBoot"     : "3.5.14",
             "netty"          : "4.2.13.Final",
             "springContext"  : "6.2.14",
-            "groovy"         : "4.0.24",
+            "groovy"         : "4.0.33",
             "jakartaInject"  : "2.0.1",
             "mongodb"        : "5.6.1",
             "testcontainers" : "1.20.6",

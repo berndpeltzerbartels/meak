@@ -63,7 +63,6 @@ def lombokVersion = rootProject.ext.libraryVersions.lombok
 def mockitoVersion = rootProject.ext.libraryVersions.mockito
 def junitVersion = "5.7.0"
 def assertjVersion = rootProject.ext.libraryVersions.assertj
-def graalVersion = "23.0.1"
 
 dependencies {
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
@@ -79,14 +78,10 @@ dependencies {
 
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"
     testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:$junitVersion"
-    implementation "org.mockito:mockito-core:$mockitoVersion"
+    testImplementation "org.mockito:mockito-core:$mockitoVersion"
     testImplementation "org.assertj:assertj-core:$assertjVersion"
     testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
-    implementation "org.graalvm.js:js-scriptengine:$graalVersion"
-    implementation "org.graalvm.truffle:truffle-api:$graalVersion"
-    implementation "org.graalvm.js:js:$graalVersion"
-    implementation "org.graalvm.tools:chromeinspector:$graalVersion"
 }
 
 test {

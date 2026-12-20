@@ -85,6 +85,7 @@ public class SpringContextAdapter implements BeanPostProcessor, ApplicationConte
         return AppContextBuilder.createInstance()
                 .withSingletons(singletons)
                 .withSingletonClasses(httpControllerClasses())
+                .withSingletonClasses(applicationContext.getBean(SpringProxyInterfaceRegistrar.class).meakInterfaces())
                 .withMeak()
                 .build();
     }

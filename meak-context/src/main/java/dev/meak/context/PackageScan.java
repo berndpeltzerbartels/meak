@@ -77,7 +77,7 @@ class PackageScan {
         return proxyAnnotations()
                 .map(annotation -> (Class<A>) annotation)
                 .collect(Collectors.toMap(
-                        this::getFactoryClass,
+                        PackageScan::getFactoryClass,
                         annotation -> new HashSet<>(interfaceClassesForProxyAnnotation(annotation)),
                         (left, right) -> {
                             left.addAll(right);
@@ -90,7 +90,7 @@ class PackageScan {
     }
 
 
-    private <F extends ProxyFactory<?>> Class<F> getFactoryClass(Class<? extends Annotation> annotation) {
+    static <F extends ProxyFactory<?>> Class<F> getFactoryClass(Class<? extends Annotation> annotation) {
         Proxy proxyAnnotation = annotation.getAnnotation(Proxy.class);
         if (!proxyAnnotation.factory().equals(NoProxyFactoryClass.class)) {
             return (Class<F>) proxyAnnotation.factory();

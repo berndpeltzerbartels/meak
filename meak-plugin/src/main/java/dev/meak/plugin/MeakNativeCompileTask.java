@@ -14,6 +14,9 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.api.DefaultTask;
 
+import org.gradle.process.ExecOperations;
+
+import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -30,6 +33,9 @@ public abstract class MeakNativeCompileTask extends DefaultTask {
     private final ConfigurableFileCollection nativeClasspath = getProject().files();
     private final Property<String> graalVmHome = getProject().getObjects().property(String.class);
     private final ListProperty<String> nativeImageArgs = getProject().getObjects().listProperty(String.class);
+
+    @Inject
+    protected abstract ExecOperations getExecOperations();
 
     public MeakNativeCompileTask() {
         setGroup("meak");
@@ -107,7 +113,7 @@ public abstract class MeakNativeCompileTask extends DefaultTask {
         nativeImageCommand.add(getMainClass().get());
         nativeImageCommand.add(outputFile.getAbsolutePath());
 
-        getProject().exec(exec -> {
+        getExecOperations().exec(exec -> {
             exec.executable(nativeImage.getAbsolutePath());
             exec.args(nativeImageCommand);
         });

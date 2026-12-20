@@ -23,12 +23,15 @@ java {
     withJavadocJar()
 }
 
-var junitVersion = rootProject.ext.libraryVersions.junit
+var junitVersion = "5.11.4"
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
 
 dependencies {
     api project(':meak-boot-test-jupiter')
     api "org.junit.jupiter:junit-jupiter:$junitVersion"
+    runtimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
+    runtimeOnly "net.bytebuddy:byte-buddy:1.17.8"
+    runtimeOnly "net.bytebuddy:byte-buddy-agent:1.17.8"
     runtimeOnly "org.mockito:mockito-core:$mockitoVersion"
 }
 

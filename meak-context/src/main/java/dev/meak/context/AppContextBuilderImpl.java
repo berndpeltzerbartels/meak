@@ -34,6 +34,7 @@ public class AppContextBuilderImpl implements AppContextBuilder {
         return this;
     }
 
+    private final Set<Class<?>> proxyInterfaces = new HashSet<>();
     private final Set<Class<?>> singletonClasses = new HashSet<>();
     private final Set<Object> singletons = new HashSet<>();
     private final Set<Class<? extends Annotation>> componentAnnotations = new HashSet<>();
@@ -45,6 +46,11 @@ public class AppContextBuilderImpl implements AppContextBuilder {
     @Override
     public AppContextBuilder withSingletonClass(Class<?> clazz) {
         if (clazz.isInterface()) {
+            if (java.util.Arrays.stream(clazz.getAnnotations())
+                    .anyMatch(a -> a.annotationType().isAnnotationPresent(Proxy.class))) {
+                proxyInterfaces.add(clazz);
+                return this;
+            }
             log.warn("Ignoring interface {} - interfaces cannot be instantiated", clazz.getName());
             return this;
         }
@@ -113,6 +119,7 @@ public class AppContextBuilderImpl implements AppContextBuilder {
     @Override
     public AppContext build() {
         var scanResult = scanResult(annotations());
+        proxyInterfaces.forEach(scanResult::registerProxyInterface);
         var contextFactory = new AppContextFactory(new ArrayList<>(singletons), singletonClasses.toArray(Class[]::new), scanResult, overrides);
         return contextFactory.createContext(strictFields);
     }
