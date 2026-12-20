@@ -221,6 +221,10 @@ class FormHandler extends TagHandler {
                 }
             }
         }
+        if (this.globalMessageHandlers.length === 0) {
+            app.messageHandler.showValidationToast(validatorMessages);
+            return;
+        }
         for (var handler of this.globalMessageHandlers) {
             handler.refreshValidatorMessages(validatorMessages);
         }

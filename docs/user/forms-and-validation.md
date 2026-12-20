@@ -568,10 +568,25 @@ or layout wrappers:
 `m:error-style` applies inline CSS for the error state. Prefer `m:error-class` for reusable application styling;
 `m:error-style` is mainly useful for small prototypes or generated markup.
 
-General server errors are handled separately by the browser-side message handler. If a page contains an element with
-`id="system-messages"`, MEAK can render server errors there. Validation messages may also be copied into that general
-message area, but form templates should still use `m:message-for` and `<m:global-messages/>` when the user needs to
-see the errors next to the form.
+### Form errors, system messages and toasts
+
+A **global validation message** belongs to the submitted form. Place `<m:global-messages/>` inside that form,
+including in a frontlet or modal. A validator can supply both a short field message such as “Required” and
+a sentence for the summary such as “First name is required”. Both help the user correct the input.
+
+**System messages** can appear without a form, for example when loading a page fails because the server is
+unreachable. The default browser shell provides `#system-messages` outside the page content. Keep it available
+during navigation. Style it separately from the form summary. Do not duplicate it inside a page or frontlet.
+A system error can remain visible until the next request clears it, even if CSS positions it like a toast.
+
+**Toasts** are temporary notifications. Explicit action toasts and server error toasts use the browser's
+`.meak-toast` elements and disappear after five seconds. Without a system message container, the browser
+can also report a connection error as a toast.
+
+In MEAK 0.3.0 the browser also copies global validation messages into `#system-messages`. This can display
+the same summary twice. Keep the form summary in place. Hiding the system area would also hide connection failures.
+The development version keeps validation out of that area. If the submitted form has no global message tag,
+it shows the summary in one temporary toast instead.
 
 ## Translate validation messages
 

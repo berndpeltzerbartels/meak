@@ -20,7 +20,8 @@ class BodyTagHandlerBufferTest {
         var document = Document.of("""
                 <html>
                     <body>
-                        <script id="bundle" ignore="true"></script>
+                        <script id="bundle" ignore="true" ignore-position="start"></script>
+                        <div id="system-messages" ignore="true" ignore-position="end"></div>
                     </body>
                 </html>
                 """);
@@ -44,6 +45,7 @@ class BodyTagHandlerBufferTest {
                 nextTemplate.appendChild(newContent);
 
                 var handler = new BodyTagHandler(tagHandlers);
+                if (!document.getElementById('system-messages')) throw new Error('No error area before initial response');
                 handler.bind(currentTemplate);
 
                 handler.initBuffer()

@@ -341,7 +341,14 @@ function isSet(value) {
     return value !== undefined && value !== null;
 }
 
-function reportError(message, error)    {
+// The connector, request handler and final catch can all observe the same failure.
+const reportedErrors = new WeakSet();
+
+function reportError(message, error) {
+    if (error && typeof error === 'object') {
+        if (reportedErrors.has(error)) return;
+        reportedErrors.add(error);
+    }
     console.error(message, error);
     app.messageHandler.addErrorMessage(message);
 }

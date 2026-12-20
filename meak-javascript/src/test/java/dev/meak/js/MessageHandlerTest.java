@@ -65,4 +65,22 @@ class MessageHandlerTest {
 
         assertThat(result).isEqualTo("1:Error during HTTP request");
     }
+
+    @Test
+    void validationUsesOnlyTheSubmittingFormsSummaryOrOneFallbackToast() throws ScriptException {
+        var script = Javascript.getScript(CLASSES) + """
+                var shown = [];
+                var app = {messageHandler: Object.create(MessageHandler.prototype)};
+                app.messageHandler.showToast = (text, level) => shown.push(level + ':' + text);
+                var form = Object.create(FormHandler.prototype);
+                var validation = {messages: {}, globalMessages: ['First', 'Second']};
+                form.globalMessageHandlers = [{refreshValidatorMessages: data => shown.push(data.globalMessages.join(','))}];
+                form.refreshValidatorMessages(validation);
+                form.globalMessageHandlers = [];
+                form.refreshValidatorMessages(validation);
+                form.refreshValidatorMessages({messages: {}, globalMessages: []});
+                shown.join('|');
+                """;
+        assertThat(JSUtil.execute(script).asString()).isEqualTo("First,Second|error:First\nSecond");
+    }
 }

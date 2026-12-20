@@ -91,8 +91,9 @@ class HttpConnector {
                 // TODO use errorhandler
             }
             xmlHttp.onerror = function (e) {
-                reportError('Error during HTTP request to ' + uri, e);
-                reject(new Error('HTTP request failed: ' + method + ' ' + uri));
+                const failure = new Error('HTTP request failed: ' + method + ' ' + uri, { cause: e });
+                reportError('Cannot reach the server. Check your connection and try again.', failure);
+                reject(failure);
             };
 
         });

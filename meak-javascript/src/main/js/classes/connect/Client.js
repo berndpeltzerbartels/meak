@@ -134,7 +134,7 @@ class Client {
 
 
 
-     async handleResponse(response) {
+     async handleResponse(response, { formSubmission = false } = {}) {
         if (this.serverError(response)) {
             this.handleServerError(response);
             return Promise.reject();
@@ -157,9 +157,9 @@ class Client {
             return Promise.resolve(this.forward(responseObject.redirectUrl))
                 .then(() => Promise.reject({type: 'redirect'}));
         }
-        const globalMessages = this.globalValidatorMessages(responseObject);
-        if (globalMessages.length > 0) {
-            app.messageHandler.addValidationErrors(globalMessages);
+        // A submitted form knows which summary belongs to this response.
+        if (!formSubmission) {
+            app.messageHandler.showValidationToast(responseObject.validatorMessages);
         }
         this.showToastMessages(responseObject);
         return Promise.resolve(responseObject);
@@ -230,15 +230,6 @@ class Client {
              return response.responseText;
          }
      }
-
-     globalValidatorMessages(response) {
-         const globalMessages = response.validatorMessages ? response.validatorMessages.globalMessages : [];
-         if (Array.isArray(globalMessages)) {
-             return globalMessages.filter(s => s && s.trim().length > 0);
-         }
-         return [];
-     }
-
 
     /**
      * @protected

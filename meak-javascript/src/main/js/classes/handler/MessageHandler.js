@@ -1,6 +1,6 @@
 class MessageHandler {
     /**
-     * @param {HTMLElement} [container=document.getElementById('messages')]
+     * @param {HTMLElement} [container=document.getElementById('system-messages')]
      * @param {Object} [options]
      * @param {{info:number|null, warning:number|null, error:number|null}} [options.autoHideDurations]
      *        ms per level; null disables auto-hide for that level.
@@ -8,7 +8,7 @@ class MessageHandler {
     constructor(container, options = {}) {
         this.messageTag = container || document.getElementById('system-messages');
         if (!this.messageTag) {
-            console.warn('[MessageHandler] No container element found (id="messages"). Rendering is disabled.');
+            console.warn('[MessageHandler] No #system-messages container. Using toasts for system messages.');
         }
 
         this.errorMessages = [];
@@ -26,23 +26,10 @@ class MessageHandler {
         this.showToast(message, 'error');
     }
 
-    /**
-     * Validation messages: no auto-hide timer here.
-     * Accepts: string[], or { field: string[] }.
-     */
-    addValidationErrors(errors) {
-        if (Array.isArray(errors)) {
-            errors.forEach(msg => this.addMessage(msg, 'error', { render: false, autoHide: false }));
-        } else if (errors && typeof errors === 'object') {
-            Object.values(errors).forEach(arr => {
-                if (Array.isArray(arr)) {
-                    arr.forEach(msg => this.addMessage(msg, 'error', { render: false, autoHide: false }));
-                }
-            });
-        } else if (errors != null) {
-            this.addMessage(String(errors), 'error', { render: false, autoHide: false });
-        }
-        this._render();
+    showValidationToast(validation) {
+        if (!validation || !Array.isArray(validation.globalMessages)) return;
+        const messages = validation.globalMessages.filter(text => text && text.trim());
+        if (messages.length) this.showToast(messages.join('\n'), 'error');
     }
 
     addInfoMessage(message)    { this.addMessageOrToast(message, 'info'); }

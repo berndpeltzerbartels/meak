@@ -168,7 +168,7 @@ class HttpClient extends Client {
             const response = await this.httpConnector.post(this.resolvePageUri('/meak/page/action', resolvedURL.normalizedPath), request, {});
             return this.handleResponse(response);
         } catch (error) {
-            return this.handleRequestError('Error during HTTP request to /meak/page/action', error, false);
+            return this.handleRequestError('Error during HTTP request to /meak/page/action', error);
         }
 
     }
@@ -178,7 +178,7 @@ class HttpClient extends Client {
         const request = this.createFormRequest(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, undefined, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolveFormUri('/meak/form/action', resolvedURL, frontletId), request, {}, uploads);
-            return this.handleResponse(response);
+            return this.handleResponse(response, { formSubmission: true });
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/form/action', error);
         }
@@ -194,14 +194,11 @@ class HttpClient extends Client {
         }
     }
 
-    handleRequestError(message, error, reportConnectionProblem = true) {
+    handleRequestError(message, error) {
         if (error && error.type === 'redirect') {
             return Promise.reject(error);
         }
         reportError(message, error);
-        if (reportConnectionProblem) {
-            app.messageHandler.reportServerError('connection problem');
-        }
         return Promise.reject(error);
     }
 
@@ -256,14 +253,6 @@ class HttpClient extends Client {
         } catch (e) {
             return response.responseText;
         }
-    }
-
-    globalValidatorMessages(response) {
-        const globalMessages = response.validatorMessages ? response.validatorMessages.globalMessages : [];
-        if (Array.isArray(globalMessages)) {
-            return globalMessages.filter(s => s && s.trim().length > 0);
-        }
-        return [];
     }
 
     resolvePageUri(path, normalizedPath) {

@@ -14,13 +14,10 @@ class BodyTagHandler extends TagHandler {
         this.buffer = undefined;
         this.releasedBodyTemplate = undefined;
 
-        // Find, remove, and store persistent nodes from the body once at initialization.
+        // Keep persistent nodes visible even if the first page request fails.
         const nodesToScan = this.nodeListToArray(this.tag.childNodes);
         for (const node of nodesToScan) {
             if (node.nodeType === Node.ELEMENT_NODE && node.getAttribute('ignore') === 'true') {
-                // Remove from the live DOM
-                this.tag.removeChild(node);
-                // Store for later use
                 if (node.getAttribute('ignore-position') === 'start') {
                     this.persistentNodes.start.push(node);
                 } else { // Default or ignore-position="end"
@@ -100,18 +97,17 @@ class BodyTagHandler extends TagHandler {
     bind(bodyTemplate) {
         this.bodyTemplate = bodyTemplate;
         var target = this.buffer || this.tag;
-        this.appendMissingPersistentNodes(this.persistentNodes.start, target);
+        const marker = this.buffer ? null : this.firstVisiblePersistentEndNode();
         while (bodyTemplate.firstChild) {
-            target.appendChild(bodyTemplate.firstChild);
+            target.insertBefore(bodyTemplate.firstChild, marker);
         }
-        this.appendMissingPersistentNodes(this.persistentNodes.end, target);
         var bodyTemplateHandler = this.tagHandlers.getRootHandler(bodyTemplate);
         this.addDescendantHandler(bodyTemplateHandler);
     }
 
     /**
     * Moves all dynamic children from the body-tag back to the bodyTemplate.
-    * The body will be empty after this call.
+    * Persistent nodes stay attached.
     * @public
     * @param {Element} bodyTemplate
     */
@@ -121,8 +117,8 @@ class BodyTagHandler extends TagHandler {
             this.descendantHandlers = [];
             return;
         }
-        // Move all dynamic children from the body tag back to the bodyTemplate. The body will be empty after this call.
         for (var node of this.nodeListToArray(this.tag.childNodes)) {
+            if (this.isPersistentNode(node)) continue;
             this.tag.removeChild(node);
             bodyTemplate.appendChild(node);
         }
@@ -158,14 +154,6 @@ class BodyTagHandler extends TagHandler {
             this.tag.removeAttribute(name);
         }
         this.attributeHandlers = [];
-    }
-
-    appendMissingPersistentNodes(nodes, target) {
-        for (const node of nodes) {
-            if (node.parentNode !== this.tag) {
-                target.appendChild(node);
-            }
-        }
     }
 
     firstVisiblePersistentEndNode() {

@@ -396,8 +396,8 @@ When messages are present, MEAK inserts a generated `<ul class="error">` with on
 the element. Style `.error` or use selectors such as `m\:global-messages ul.error` when you want to target the
 generated list specifically.
 
-General server errors are rendered by the browser-side message handler into an element with `id="system-messages"` when
-that element exists on the page.
+The browser shell provides `#system-messages` for technical failures such as a lost connection, even on pages
+without forms. Keep this area separate from the form. See [form errors, system messages and toasts](forms-and-validation.md#form-errors-system-messages-and-toasts).
 
 Use `m:error-class` together with `m:binding` when a field or label should receive a CSS class on validation error:
 

@@ -120,4 +120,18 @@ class FunctionsTest {
         assertThat(result).isEqualTo("true:Unhandled error: Backend exploded");
     }
 
+
+    @Test
+    void sameRequestFailureIsReportedOnceAndStillPropagates() throws ScriptException {
+        var script = functions + """
+                var shown = [];
+                var app = {messageHandler: {addErrorMessage: msg => shown.push(msg)}};
+                var failure = new Error('POST /meak/page/model');
+                reportError('Connection failed', failure);
+                try { handleError(failure); } catch (e) { shown.push(e === failure); }
+                reportError('New request failed', new Error('POST /meak/page/model'));
+                shown.join('|');
+                """;
+        assertThat(JSUtil.execute(script).asString()).isEqualTo("Connection failed|true|New request failed");
+    }
 }
