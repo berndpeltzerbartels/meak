@@ -22,7 +22,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 
 repositories {
@@ -42,7 +42,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 
 repositories {
@@ -800,8 +800,8 @@ Add one repository implementation to validate user passwords and client secrets.
 For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:0.2.0"
-implementation "dev.meak:meak-idp-credentials-sql:0.2.0"
+implementation "dev.meak:meak-idp-server:0.3.0"
+implementation "dev.meak:meak-idp-credentials-sql:0.3.0"
 ```
 
 In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.

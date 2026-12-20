@@ -625,17 +625,6 @@ public record Note(@MaxLength(1000) String note, @MaxLength(5) List<String> tags
 The localized error uses `validation.maxLength` with the placeholder `${maxLength}`.
 
 <!-- end-since -->
-In MEAK 0.2.0, `@MinLength(8)` enforces a minimum. Its only argument is `value`. There is no built-in `@Length` or `@MaxLength` annotation. To accept up to 1000 characters including line breaks, use a full-string match on the server.
-
-```java
-import dev.meak.validation.RegExpr;
-
-public class Note {
-    @RegExpr("(?s).{0,1000}")
-    public String note;
-}
-```
-
 Set `maxlength="1000"` on the bound textarea for immediate browser feedback. Check the capacity and character counting rules of the database column as well. If the schema already exists, add a new migration. Editing a previously applied creation step leaves existing databases unchanged.
 
 ## Custom Validators

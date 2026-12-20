@@ -12,6 +12,10 @@ Consider an order desk. A user filters orders, opens a row in a dialog, corrects
 - **Data and access** — use [SQL](sql.md) with migrations, [MongoDB](mongodb.md), or existing services. Protect operations with [authentication and role checks](security.md). Your service decides which records a user may access.
 - **Larger applications** — group controllers, templates and tests by business capability. Split independently deployed UI areas with [microfrontends](advanced/microfrontend-architecture.md) when needed. A lightweight runtime does not limit the number of features.
 
+## Serve external clients
+
+A MEAK SPA already handles browser/server communication. You only need [a separate HTTP service](howtos.md#build-an-http-service) when another client, such as a mobile app or a partner system, needs an endpoint. You can also generate plain data classes and services without a database.
+
 ## Choose a deployment model
 
 Use [standalone MEAK Boot or Spring Boot](runtime-and-dependencies.md). Standalone includes dependency injection and interface-based aspects. You can register third-party libraries using factory methods. Spring Boot fits an existing Spring environment or a team relying on its starters and dependency management. Both share the same controller and template model with constructor injection.

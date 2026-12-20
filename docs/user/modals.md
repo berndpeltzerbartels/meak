@@ -48,7 +48,7 @@ public class EditCustomerModal {
 }
 ```
 
-Create `EditCustomerModal.html` beside the controller. Write this fragment by hand. In 0.2.0 `meakTemplates` generates templates for pages and frontlets.
+Create `EditCustomerModal.html` beside the controller. Write this fragment by hand. In 0.3.0 `meakTemplates` generates templates for pages and frontlets.
 
 ```html
 <div xmlns:m="https://meak.dev/xsd">

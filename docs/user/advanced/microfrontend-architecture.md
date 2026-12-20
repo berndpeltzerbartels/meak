@@ -31,7 +31,7 @@ For standalone MEAK Boot:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 
 repositories {
@@ -51,7 +51,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.5.0"
     id "io.spring.dependency-management" version "1.1.7"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 
 repositories {

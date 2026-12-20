@@ -494,7 +494,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.2.0"
+    testImplementation "dev.meak:meak-boot-starter-test:0.3.0"
 }
 ```
 

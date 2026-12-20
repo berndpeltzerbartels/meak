@@ -26,6 +26,10 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 - [Refresh other browsers](howtos.md#refresh-other-browsers)
 - [Restrict an action to a role](howtos.md#restrict-an-action-to-a-role)
 
+**HTTP services**
+
+- [Build an HTTP service](howtos.md#build-an-http-service)
+
 **Data and persistence**
 
 - [Generate a CRUD package](howtos.md#generate-a-crud-package)
@@ -293,3 +297,13 @@ Stop the old server if it would keep a local database locked.
 Use a Java or Kotlin MEAK Boot Native project with GraalVM and the host build tools. Run `./gradlew meakNativeCompile` to build or `./gradlew meakNativeRun` to launch. Check the driver and any libraries that need runtime reflection.
 
 **Check** · Run `./gradlew meakNativeSmokeTest` and exercise a database-backed page in the native application. [Details and example](cloud-native.md#native-tasks)
+
+## Build an HTTP service
+
+A MEAK SPA already handles browser/server communication. Choose an HTTP service for external clients.
+
+1. In the [Initializr](https://meak.dev/initializr/), select **HTTP service**, **Standalone JVM** and **None** for the database. Download and unpack the project.
+2. Run `./gradlew test` and then `./gradlew meakRun`. In another terminal run `curl -i http://localhost:8080/hello`. Expect HTTP 200 and a JSON object with a message.
+3. Extend the generated controller with [HTTP endpoint annotations](annotations.md#plain-http-endpoint-annotations). Add a test for each new route.
+
+For a preview via MCP (`meak_project`) or REST (`POST /projects`), send `{"name":"demo","package":"demo.app","language":"java","projectType":"http","runtime":"meak-boot","database":"none"}`. Use `"projectType":"spa"` for a web application.

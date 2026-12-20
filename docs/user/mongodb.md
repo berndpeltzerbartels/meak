@@ -31,7 +31,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 
 repositories {
@@ -99,8 +99,6 @@ class Customer {
 ```
 
 ## Exact numbers
-
-MEAK 0.2.0 does not support round trips for `BigDecimal` or `BigInteger` in MongoDB.
 
 <!-- since:0.3.0 -->
 ### Support from 0.3.0

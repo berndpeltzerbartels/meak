@@ -1,7 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
+### Migration
+
+- Run `meakValidate` before upgrading templates. Unknown MEAK elements and `m:` attributes now fail validation. Remove redundant `@Frontlet` annotations from `@Modal` classes.
+
+### Added
+
+- Validate the maximum length of strings, collections, maps and arrays with `@MaxLength`.
+- Generate a dedicated mapper bean, string length constraints and an editable CRUD workflow test with `meakDomain`.
+
+### Fixed
+
+- Update Mockito to 5.12 so the test starter can mock classes compiled with Java 21.
+- Serialize JSON object responses from HTTP controllers and register controllers and Gson in native HTTP services.
+- Report validation failures with more context and preserve underlying errors.
 - Store, read and query BigInteger and BigDecimal values as BSON Decimal128 without intermediate double conversion.
 
 ## 0.2.0

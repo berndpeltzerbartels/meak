@@ -23,7 +23,7 @@ Use the plugin when you want the usual MEAK layout:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.2.0"
+    id "dev.meak.plugin" version "0.3.0"
 }
 ```
 
@@ -171,7 +171,7 @@ Use a Long ID for SQL and a String ID for MongoDB. Supported field types are Str
 The generated CRUD test clicks Add, fills the form, checks the values after reopening, edits a field and deletes the row. It uses a single-row service with the generated mapper. Add separate tests for repository queries, database constraints and migrations. Generated string fields have a server-side `@MaxLength(254)` matching the HTML limit.
 <!-- end-since -->
 
-Check the preview for `CustomerMapper`. The 0.2.0 Gradle plugin performs the same mapping inside `CustomerServiceImpl`. The newer generator injects the mapper and repository through the service constructor. The service controls record identity and persistence.
+The generator injects `CustomerMapper` and repository through the service constructor. The service controls record identity and persistence.
 
 Only the selected persistence variant is generated. Review the SQL change set before startup. Independent domains can each use `@Change("001-create")` under their own `@ChangeSet` ID. For foreign keys, define the order explicitly in the [SQL changes](sql.md).
 
@@ -366,7 +366,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.2.0"
+    testImplementation "dev.meak:meak-boot-starter-test:0.3.0"
 }
 ```
 
