@@ -569,7 +569,9 @@ List<Visit> inRange(Instant from, Instant until);
 
 For an existing local account, inject `dev.meak.auth.LocalCredentialService` and call `passwords.setPassword("master", initial)` with a secret supplied at deployment. SQL applications can use `meak-authentication` and `meak-local-credentials-sql`. Provide `UserAccountService` for that same user ID and its roles. [Complete first-start component](security.md#provision-the-first-local-admin)
 
-**Watch for** · The setter also replaces an existing password. For one-time provisioning check `LocalCredentialRepository.findByUserId("master")` first and provision on one instance only. Never put passwords in chats, generated projects or logs.
+For the complete example with the persistent connection and permission tests, use `meak_documentation` with `{"chapter":"security","section":"provision-the-first-local-admin"}`.
+
+**Watch for** · An in-memory database loses credentials when the JVM stops. The setter also replaces an existing password. For one-time provisioning check `LocalCredentialRepository.findByUserId("master")` first and provision on one instance only. Never put passwords in chats, generated projects or logs.
 
 **Check** · Open a protected page, reject a wrong password, then sign in. Remove the initial secret, restart against the same database and sign in again.
 
@@ -592,6 +594,8 @@ Use a public page for registration. Accept only the applicant's editable fields 
 ## Test a protected page
 
 For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, "test-password").build()`. Add the page's dependencies to the same context.
+
+Use `context.openPage("/account.html")` and inspect `client.getWindow().location.href` to verify a redirect to login. Keep tests in `src/test/java`. [Full test for a guest, a regular user and an admin](security.md#provision-the-first-local-admin)
 
 **Watch for** · A simulated user tests authorization. Verify real credential storage and the login redirect separately.
 

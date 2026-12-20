@@ -376,7 +376,9 @@ After a successful login, MEAK redirects back to the original page.
 
 For a single-instance MEAK Boot application with SQL, use the [local authentication dependencies](security.md#local-authentication), a configured persistent data source and its JDBC driver. In the application package use this component **instead of** the in-memory `AppUsers` above. It supplies one account. Membership rows do not grant login rights.
 
-`LocalAdmin.java`
+For a local H2 demonstration, keep the H2 driver and add `dev.meak:meak-authentication` and `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
+
+`src/main/java/example/club/LocalAdmin.java`
 
 ```java
 package example.club;
@@ -434,6 +436,60 @@ public class LocalAdmin implements UserAccountService<UserAccountImpl> {
 3. Remove the initial secret and restart with the same database. Sign in again. The lookup prevents a restart from overwriting the password. For multiple instances, provision on one instance before starting the others. The check and write are separate operations.
 
 This example targets MEAK Boot's `AppContextInitializedEvent`. For Spring, call the same credential services in a controlled provisioning step after schema setup. Only use this account implementation with local authentication. Keep the existing account service if the application already manages users. The [password change flow](howtos.md#change-a-local-password) must verify the caller before replacing a stored password.
+
+**Test access without provisioning real credentials**
+
+For the [members list](howtos.md#filter-a-list-by-status), assume `@Roles("ADMIN")` on `MembersPage` and a `MemberSchema` change set that creates the members table and seeds ID 1. Put the test below in **src/test/java**. Use a separate H2 database in `src/test/resources/application.properties` with `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` and the test database credentials.
+
+Use a focused builder so the startup component does not run in this test. `IntegrationTestContext` uses `openPage` and its builder supplies `withLoggedInUser`. There are no `context.get(url)` or `context.login(...)` methods. Test-only credentials below have no connection to the deployed account.
+
+`src/test/java/example/club/MembersPageTest.java`
+
+```java
+package example.club;
+
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.context.IntegrationTestContext;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MembersPageTest {
+    private IntegrationTestContext.Builder app() {
+        return IntegrationTestContext.builder()
+                .withSingleton(MembersPage.class)
+                .withSingleton(MemberRepository.class)
+                .withSingleton(MemberSchema.class);
+    }
+
+    @Test
+    void guestsSeeLogin() {
+        var client = app().build().openPage("/members.html");
+        assertTrue(client.getWindow().location.href.contains("/login.html"));
+    }
+
+    @Test
+    void nonAdminCannotSeeList() {
+        var user = new UserAccountImpl();
+        user.setUserId("reader");
+        user.setRoles(Set.of("USER"));
+        var client = app().withLoggedInUser(user, "test-only").build().openPage("/members.html");
+        assertTrue(client.getWindow().location.href.contains("/login.html"));
+    }
+
+    @Test
+    void adminSeesList() {
+        var user = new UserAccountImpl();
+        user.setUserId("master");
+        user.setRoles(Set.of("ADMIN"));
+        var context = app().withLoggedInUser(user, "test-only").build();
+        var doc = context.openPage("/members.html").getDocument();
+        assertNotNull(doc.getElementById("row-1"));
+    }
+}
+```
+
+Run `./gradlew meakValidate test`. Separately exercise the real password and restart flow in a browser. The simulated user checks page permissions only.
 
 ## Custom Login Template
 
