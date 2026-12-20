@@ -372,6 +372,69 @@ client follows that location and opens the login page. With local authentication
 
 After a successful login, MEAK redirects back to the original page.
 
+## Provision the first local admin
+
+For a single-instance MEAK Boot application with SQL, use the [local authentication dependencies](security.md#local-authentication), a configured persistent data source and its JDBC driver. In the application package use this component **instead of** the in-memory `AppUsers` above. It supplies one account. Membership rows do not grant login rights.
+
+`LocalAdmin.java`
+
+```java
+package example.club;
+
+import dev.meak.auth.LocalCredentialRepository;
+import dev.meak.auth.LocalCredentialService;
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.auth.UserAccountService;
+import dev.meak.context.AppContextInitializedEvent;
+import dev.meak.context.Component;
+import dev.meak.context.EventListener;
+import java.util.Optional;
+import java.util.Set;
+
+@Component
+public class LocalAdmin implements UserAccountService<UserAccountImpl> {
+    private static final String ID = "master";
+    private final LocalCredentialRepository records;
+    private final LocalCredentialService passwords;
+
+    public LocalAdmin(LocalCredentialRepository records, LocalCredentialService passwords) {
+        this.records = records;
+        this.passwords = passwords;
+    }
+
+    @EventListener
+    public void provision(AppContextInitializedEvent event) {
+        if (records.findByUserId(ID).isPresent()) return;
+        String initial = System.getenv("CLUB_INITIAL_PASSWORD");
+        if (initial == null || initial.isBlank()) {
+            throw new IllegalStateException("Supply CLUB_INITIAL_PASSWORD for the first start.");
+        }
+        passwords.setPassword(ID, initial);
+    }
+
+    @Override
+    public Optional<UserAccountImpl> getUserAccount(String userId) {
+        if (!ID.equals(userId)) return Optional.empty();
+        var user = new UserAccountImpl();
+        user.setUserId(ID);
+        user.setPreferredUsername(ID);
+        user.setRoles(Set.of("ADMIN"));
+        return Optional.of(user);
+    }
+
+    @Override
+    public void saveUserAccount(UserAccountImpl user) {
+        throw new UnsupportedOperationException("Local login only");
+    }
+}
+```
+
+1. On the first start supply `CLUB_INITIAL_PASSWORD` through your deployment's secret configuration. Keep it out of source, logs and chat. The listener runs after component initialization, when SQL changes have run. The credential service hashes and stores the secret. The example fails startup if the account has no password and the secret is missing.
+2. Put `@Roles("ADMIN")` on a page. Open it signed out and log in as `master` using the built-in login page. Check a wrong password first.
+3. Remove the initial secret and restart with the same database. Sign in again. The lookup prevents a restart from overwriting the password. For multiple instances, provision on one instance before starting the others. The check and write are separate operations.
+
+This example targets MEAK Boot's `AppContextInitializedEvent`. For Spring, call the same credential services in a controlled provisioning step after schema setup. Only use this account implementation with local authentication. Keep the existing account service if the application already manages users. The [password change flow](howtos.md#change-a-local-password) must verify the caller before replacing a stored password.
+
 ## Custom Login Template
 
 The login page is a normal MEAK template. The only special part is that MEAK already provides the controller, form object,

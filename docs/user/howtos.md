@@ -45,6 +45,38 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 - [Change the application port](howtos.md#change-the-application-port)
 - [Build a native executable](howtos.md#build-a-native-executable)
 
+
+**Change an existing query**
+
+- [Filter a list by status](howtos.md#filter-a-list-by-status)
+- [Test a filter against SQL](howtos.md#test-a-filter-against-sql)
+- [Combine search and sorting](howtos.md#combine-search-and-sorting)
+- [Page through SQL results](howtos.md#page-through-sql-results)
+- [Update a status conditionally](howtos.md#update-a-status-conditionally)
+- [Roll back a multi-step save](howtos.md#roll-back-a-multi-step-save)
+- [Filter MongoDB by date range](howtos.md#filter-mongodb-by-date-range)
+
+**Accounts and authorization**
+
+- [Set the first local password](howtos.md#set-the-first-local-password)
+- [Change a local password](howtos.md#change-a-local-password)
+- [Separate public registration from approval](howtos.md#separate-public-registration-from-approval)
+- [Test a protected page](howtos.md#test-a-protected-page)
+
+**Adapt an existing form**
+
+- [Translate a form label](howtos.md#translate-a-form-label)
+- [Validate dependent form fields](howtos.md#validate-dependent-form-fields)
+- [Limit the number of submitted items](howtos.md#limit-the-number-of-submitted-items)
+
+**Change existing screens and services**
+
+- [Move an editor into a modal](howtos.md#move-an-editor-into-a-modal)
+- [Extract a live list into a frontlet](howtos.md#extract-a-live-list-into-a-frontlet)
+- [Notify one signed-in user](howtos.md#notify-one-signed-in-user)
+- [Test that a failed save sends no event](howtos.md#test-that-a-failed-save-sends-no-event)
+- [Move business rules into a service](howtos.md#move-business-rules-into-a-service)
+
 ## Add a page
 
 Give a screen its own URL when users should bookmark or reload it. For an editor over the current screen, [open a dialog](howtos.md#open-a-dialog).
@@ -407,3 +439,230 @@ For a preview via MCP (`meak_project`) or REST (`POST /projects`), send `{"name"
 **Watch for** · Keep ordinary page actions on the controller. A second API for the same UI adds unnecessary work.
 
 **Check** · Call the endpoint from a separate client and assert the status and JSON fields. [Endpoint annotations](annotations.md#plain-http-endpoint-annotations)
+
+## Filter a list by status
+
+For a members table with columns `id`, `name` and `status`, keep the existing `@Entity("members")` mapping. Add this method to the existing SQL repository. If the project has a service and mapper, pass the filter through them and map only the selected rows.
+
+```java
+import dev.meak.sql.CrudRepository;
+import dev.meak.sql.Param;
+import dev.meak.sql.Repository;
+import dev.meak.sql.Select;
+import java.util.List;
+
+@Repository
+public interface MemberRepository extends CrudRepository<Member, Long> {
+    @Select("SELECT id, name, status FROM members WHERE status = {status} ORDER BY id")
+    List<Member> findByStatus(@Param("status") String status);
+}
+```
+
+For a page with a constructor-injected `MemberRepository repository`, replace its current list provider. Import `ModelData`, `NullAllowed` and `QueryParameter` from `dev.meak`.
+
+```java
+@ModelData("members")
+public List<Member> members(@QueryParameter("status") @NullAllowed String status) {
+    return status == null || status.isBlank() ? repository.findAll() : repository.findByStatus(status);
+}
+```
+
+Keep the existing `m:repeat="member:members"` list. Add links above it.
+
+```html
+<a href="/members.html?status=ACTIVE">Active</a>
+<a href="/members.html?status=PENDING">Pending</a>
+<a href="/members.html?status=INACTIVE">Inactive</a>
+<a href="/members.html">All</a>
+```
+
+**Watch for** · `@NullAllowed` matters when the URL has no status. Use `@Select` and `@Param` with the unquoted placeholder `{status}`. A method name alone does not create an SQL query. MEAK SQL uses `@Select`. There is no MEAK `@Query` annotation. Keep existing ownership restrictions in both branches.
+
+**Check** · Seed two active members and one pending member. Open both URLs in separate tests. Assert the exact rows and verify Reset after a filtered view. [Test the filter](howtos.md#test-a-filter-against-sql)
+
+## Test a filter against SQL
+
+Use a dedicated H2 database and the real repository for the [status filter](howtos.md#filter-a-list-by-status). With `@MeakTest(packageClasses = Application.class)` and the application's change sets loaded, add this test. The fixture has active IDs 1 and 4, pending ID 2 and inactive ID 3. Each row has `id="row-${member.id}"`.
+
+```java
+@Test
+void filters(IntegrationTestContext context) {
+    var doc = context.openPage("/members.html?status=ACTIVE").getDocument();
+    assertNotNull(doc.getElementById("row-1"));
+    assertNotNull(doc.getElementById("row-4"));
+    assertNull(doc.getElementById("row-2"));
+    assertNull(doc.getElementById("row-3"));
+}
+```
+
+**Watch for** · A mocked service cannot detect an incorrect SQL placeholder. Use test data in an isolated database. For dialect-specific queries use the production dialect in a test instance.
+
+**Check** · Before implementing the filter, verify the test fails on the unrelated rows. In a second test, open `/members.html` and expect all four. [Test database](sql.md#separate-test-database)
+
+## Combine search and sorting
+
+For a search term in a SQL repository, use the same named binding for values as in the [status filter](howtos.md#filter-a-list-by-status). This example searches a name or email and uses a stable order.
+
+```java
+@Select("SELECT id, name, email FROM customers WHERE LOWER(name) LIKE LOWER({byName}) OR LOWER(email) LIKE LOWER({byEmail}) ORDER BY name, id")
+List<Customer> search(@Param("byName") String byName, @Param("byEmail") String byEmail);
+```
+
+Pass the same pattern to both parameters, for example `"%Ada%"`. Choose from fixed repository methods for different sort orders.
+
+**Watch for** · Bound values cannot stand for column names or SQL keywords. Percent and underscore are LIKE wildcards. Define an escaping policy for literal matching.
+
+**Check** · Test matches in either field, duplicate names, apostrophes, wildcards and no matches. [SQL parameters](sql.md#repositories)
+
+## Page through SQL results
+
+For H2 or PostgreSQL add a repository method with a stable order and a unique tie breaker.
+
+```java
+@Select("SELECT id, name, status FROM members ORDER BY name, id LIMIT {size} OFFSET {start}")
+List<Member> page(@Param("size") int size, @Param("start") int start);
+```
+
+Keep the page number in the URL. Bound the page size on the server and reject negative offsets. Reset the offset when the filter changes.
+
+**Watch for** · Confirm the SQL dialect supports bound limit and offset. Inherited `count()` counts the whole table. A filtered total needs the same predicate as the page query.
+
+**Check** · Seed several equal names across the boundary and verify no duplicate or missing IDs on adjacent pages with unchanged data. [Return types](sql.md#select)
+
+## Update a status conditionally
+
+Use `@Update` for a transition with a prerequisite in the database. Put the authorization check on the server and use the persisted state in the predicate.
+
+```java
+@Update("UPDATE members SET status = 'ACTIVE' WHERE id = {id} AND status = 'PENDING'")
+int approve(@Param("id") long id);
+```
+
+To deactivate a member, use a separate `@Update` method with `SET status = 'INACTIVE' WHERE id = {id} AND status = 'ACTIVE'`. These operations change a membership record. If deactivation must also block login, enforce the account policy separately.
+
+**Watch for** · Only one affected row means success. Zero can mean an unknown ID or a stale screen. Preserve tenant or ownership predicates where applicable.
+
+**Check** · Approve twice. The second call should affect zero rows. Reject an unauthorized action before calling the repository. [Update counts](sql.md#insert-and-update)
+
+## Roll back a multi-step save
+
+In MEAK Boot put `dev.meak.sql.Transactional` on a service interface method. Inject that interface into the controller. In its implementation, write the member and audit record together.
+
+**Watch for** · Calling a method directly on a manually constructed implementation bypasses the service proxy. Publish UI updates only after the transactional call returns successfully.
+
+**Check** · Make the second insert fail, let the exception propagate and read both tables outside the transaction. Neither write should remain. [Rollback example](advanced/sql-transactions.md#verify-rollback)
+
+## Filter MongoDB by date range
+
+Add a method to an existing `@MongoRepository` with an `Instant` timestamp stored under `start`.
+
+```java
+@MongoQuery("{ start: { $gte: ?0, $lt: ?1 } }")
+List<Visit> inRange(Instant from, Instant until);
+```
+
+**Watch for** · Use the stored field name and unquoted positional arguments. Convert calendar days in the user's time zone to a half-open interval.
+
+**Check** · Include a record at the start and exclude one exactly at the next start. Use MongoDB for this test. [Date mapping](mongodb.md#dates-and-times)
+
+## Set the first local password
+
+For an existing local account, inject `dev.meak.auth.LocalCredentialService` and call `passwords.setPassword("master", initial)` with a secret supplied at deployment. SQL applications can use `meak-authentication` and `meak-local-credentials-sql`. Provide `UserAccountService` for that same user ID and its roles. [Complete first-start component](security.md#provision-the-first-local-admin)
+
+**Watch for** · The setter also replaces an existing password. For one-time provisioning check `LocalCredentialRepository.findByUserId("master")` first and provision on one instance only. Never put passwords in chats, generated projects or logs.
+
+**Check** · Open a protected page, reject a wrong password, then sign in. Remove the initial secret, restart against the same database and sign in again.
+
+## Change a local password
+
+In an authenticated self-service action, take the account ID from `@UserId`. Validate the current password with `LocalCredentialService.validateCredentials(userId, current)`. Reject failure, apply the application's password policy, check confirmation and only then call `setPassword(userId, replacement)`.
+
+**Watch for** · Do not accept the account ID from the form. Password changes and revoking existing sessions are separate operations. Keep secret values out of model data returned to the browser.
+
+**Check** · A wrong current password must leave the account unchanged. Test a new login with both the old and new credentials. [Local login](security.md#local-authentication)
+
+## Separate public registration from approval
+
+Use a public page for registration. Accept only the applicant's editable fields and assign `PENDING` in the service. Put `@Roles("ADMIN")` on the administration page and protect independently callable frontlets and mutation actions too. Use [a conditional update](howtos.md#update-a-status-conditionally) to approve.
+
+**Watch for** · Keep status, roles and owner ID out of the public form. A membership record is separate from credentials and account roles. A hidden button does not enforce access.
+
+**Check** · Submit a request as a guest. Confirm a guest cannot approve it, a permitted admin can, and a forged public status never takes effect. [Server-side permissions](security.md#page-and-action-roles)
+
+## Test a protected page
+
+For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, "test-password").build()`. Add the page's dependencies to the same context.
+
+**Watch for** · A simulated user tests authorization. Verify real credential storage and the login redirect separately.
+
+**Check** · Use independent contexts for a guest, a signed-in user without the role, and an administrator. Verify the denied cases have no side effects. [Authentication in tests](examples-and-tests.md#authentication-in-tests)
+
+## Translate a form label
+
+Add `@LabelKey("member.name")` to the validated field. Define `member.name=Name` in `src/main/resources/messages.properties` and `member.name=Nom` in `messages_fr.properties`. Use the same key in the template.
+
+```html
+<label for="name">${messages['member.name']}</label>
+<input id="name" m:binding="name" type="text"/>
+<m:message message-for="name"/>
+```
+
+**Watch for** · A label key does not create a translation. Keep MEAK's built-in validation messages unless their wording must change.
+
+**Check** · Switch the browser locale to French, submit an empty required field and inspect the visible label and global error. [Translation files](forms-and-validation.md#translate-validation-messages)
+
+## Validate dependent form fields
+
+For a rule involving multiple fields, check the bound form in the save action before writing data. For example, when a delivery date precedes the order date, throw `new ValidationFailedException("order.invalidDates")` from `dev.meak.validation`. Add the message key to the application's bundles and place `<m:global-messages/>` inside the form.
+
+**Watch for** · Use field validators for independent constraints. For a rule shared by different callers, enforce the invariant in the service as well.
+
+**Check** · Submit invalid dates, verify no write, correct the current form and save once. [Action validation](forms-and-validation.md#action-validation-failures)
+
+## Limit the number of submitted items
+
+Apply `@MaxLength(5)` from `dev.meak.validation` to a bound collection or array for at most five entries. Add `@Mandatory` to require at least one entry.
+
+**Watch for** · Collection length and individual element validity are separate constraints. The annotation also counts map entries.
+
+**Check** · Test the empty collection, the boundary of five and a rejected sixth item. [Length rules](forms-and-validation.md#limit-the-length-of-a-note)
+
+## Move an editor into a modal
+
+Keep the existing list on the page. Put the edit form in an `@Modal` fragment. Open it with `m:modal` and a nested `<m:parameter name="id" value="${member.id}"/>`. Read the ID with `@ModalParameter("id")` and reload the authorized record on the server. Return `ModalResponse.close().reloadParent()` after saving.
+
+**Watch for** · A modal already has frontlet behavior. Do not add `@Frontlet`. Keep validation errors inside the dialog.
+
+**Check** · Cancel without writing, then edit another row. Reject blank input and correct the still-open form. [Modal example](modals.md#read-a-note-over-a-list)
+
+## Extract a live list into a frontlet
+
+Move the list template and its `@ModelData` provider into a separate `@Frontlet`. Keep page-wide state on the page. Mount the fragment with `<div m:frontlet-container="members" m:default-frontlet="MemberList"></div>` for a frontlet named `MemberList`. Put `@RefreshOnUpdateEvents("members-changed")` on the list.
+
+**Watch for** · A static shared layout only needs an include. Use a frontlet when it owns behavior or updates independently. Supply required parameters when opening it.
+
+**Check** · Refresh the list from a second browser and confirm an unrelated form keeps its unsaved text. [Refresh targets](events.md#page-content-or-frontlet)
+
+## Notify one signed-in user
+
+After saving, call `RefreshEventPublisher.publishToUser("inbox-changed", recipientId)` on the injected publisher. On the recipient's list declare `@RefreshOnUpdateEvents("inbox-changed")`.
+
+**Watch for** · Derive the recipient from the authorized operation. The list still needs to enforce access when it reloads.
+
+**Check** · Open two sessions for the recipient and a third for another account. Verify only the recipient's views refresh. [Refresh events](events.md#declare-the-refresh-key)
+
+## Test that a failed save sends no event
+
+In a MEAK test mock `RefreshEventPublisher` with `@Mock`. After a rejected submit, call `verifyNoInteractions(publisher)` from Mockito. Correct the current form, save and call `verify(publisher).publishToAll("members-changed")`.
+
+**Watch for** · Replace the publisher only. An interaction test cannot establish that the browser's SSE connection is working.
+
+**Check** · Run the integration test and a separate two-browser check. [Publisher test](examples-and-tests.md#verify-a-refresh-event)
+
+## Move business rules into a service
+
+Extract a service interface for the operation. Implement it with a MEAK Boot `@Component` or Spring component and inject the interface through the controller constructor. Let the controller bind form data and select the response. Authorize and persist through the service.
+
+**Watch for** · Keep the service independent of HTML element IDs. Pass trusted identity separately from editable values. Preserve the existing repository and mapper when extracting the method.
+
+**Check** · Test the rule against an isolated repository and repeat the original page test. [Mock the service](examples-and-tests.md#mock-a-service-with-mockito)

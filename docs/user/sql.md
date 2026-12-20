@@ -433,6 +433,8 @@ For annotated entity parameters, use dotted property names such as `{customer.fi
 
 ## Select
 
+To change an existing list, start with [filtering by status](howtos.md#filter-a-list-by-status), [searching and sorting](howtos.md#combine-search-and-sorting) or [pagination](howtos.md#page-through-sql-results). The examples use explicit SQL and a test database.
+
 `@Select` maps query results to one of three return shapes:
 
 - a single value or entity

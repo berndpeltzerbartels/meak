@@ -135,7 +135,7 @@ purpose.
 | Annotation | Use |
 | --- | --- |
 | `@PathVariable("name")` | Reads a value from a `@Page` path such as `/orders/{id}.html`. |
-| `@QueryParameter("name")` | Reads a query parameter from the current page URL, such as `/orders.html?status=open`. |
+| `@QueryParameter("name")` | Reads a query parameter from the current page URL, such as `/orders.html?status=open`. Add `@NullAllowed` for an optional string. [Status filter](howtos.md#filter-a-list-by-status) |
 | `@ActionParameter("name")` | Reads a one-shot parameter submitted by the action element that triggered the current action. |
 | `@FrontletParameter("name")` | Reads a stable parameter of the current frontlet instance, supplied by a frontlet target URL, `<m:parameter>` on a frontlet link/container, or `FrontletResponse`. |
 | `@ModalParameter("name")` | Reads a stable parameter of the current modal instance, supplied by a modal target URL, `<m:parameter>` on the opener, or `ModalResponse`. |

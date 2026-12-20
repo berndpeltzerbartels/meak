@@ -171,3 +171,7 @@ Read the block below `Failure reasons`. In JUnit this message may appear under `
 - **Circular Dependency Found** lists a chain of beans that need each other. Follow the arrows back to the first bean. Move the shared operation to a separate collaborator or remove the dependency that closes the cycle. Scanning more packages will not resolve a cycle.
 
 In a focused test, check the classes and packages selected by `@MeakTest` or the explicit context builder. In the application, check component registration and factory methods. Re-run the failing test or start the application again. See [test context examples](examples-and-tests.md).
+
+## Failed to decode URL parameter '{key}' with value 'null'
+
+A missing string query parameter can fail during binding before the model method runs. For an optional filter use `@QueryParameter("status") @NullAllowed String status`. Handle a missing value and a blank value explicitly. For a required value, fix the link that opens the page. Test the URL both with and without the parameter. [Complete filter](howtos.md#filter-a-list-by-status)
