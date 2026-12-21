@@ -642,6 +642,37 @@ class MeakValidateProcessorTest {
     }
 
     @Test
+    void groovyStubsExposeGeneratedPropertiesButNotComputedOrInternalGetters() throws IOException {
+        Path page = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(page.getParent());
+        Files.writeString(page, """
+                <html><body><div m:repeat="item:items">
+                  ${item.id} ${item.code} ${item.description} ${item.metaClass}
+                </div></body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.ModelData;
+                import dev.meak.Page;
+                import java.util.List;
+                @Page("/probe.html")
+                class ProbePage {
+                    @ModelData("items") List<Item> items() { return List.of(); }
+                    abstract static class Item implements groovy.lang.GroovyObject {
+                        public String getCode() { return null; }
+                        public void setCode(String value) {}
+                        @groovy.transform.Generated public Long getId() { return null; }
+                        public String getDescription() { return ""; }
+                        @groovy.transform.Generated @groovy.transform.Internal
+                        public groovy.lang.MetaClass getMetaClass() { return null; }
+                    }
+                }
+                """, "-Ameak.allErrors=true");
+        assertThat(String.join(" ", errorMessages(diagnostics)))
+                .contains("item.description", "item.metaClass").doesNotContain("item.id", "item.code");
+    }
+
+    @Test
     void rejectsComputedPropertiesOnRepeatedModelItems() throws IOException {
         Path page = tempDir.resolve("src/main/java/example/ProbePage.html");
         Files.createDirectories(page.getParent());

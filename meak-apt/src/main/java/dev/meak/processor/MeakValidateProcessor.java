@@ -438,11 +438,16 @@ public class MeakValidateProcessor extends AbstractProcessor {
             if (type.getEnclosedElements().stream().anyMatch(e -> e.getKind() == ElementKind.FIELD
                     && !e.getModifiers().contains(Modifier.STATIC))) {
                 fields.put("name", new TemplateDataModel("name", Map.of(), null));
-                collectEnumGetters(type, fields, depth);
+                collectGetters(type, fields, depth, false);
             }
             return;
         }
         collectMemberFields(type, fields, depth);
+        // Groovy joint compilation exposes property accessors in its Java stubs,
+        // omitting private backing fields. A computed getter alone is insufficient.
+        if (type.getInterfaces().stream().anyMatch(i -> i.toString().equals("groovy.lang.GroovyObject"))) {
+            collectGetters(type, fields, depth, true);
+        }
         TypeElement superType = asTypeElement(type.getSuperclass());
         collectTypeFields(superType, fields, depth);
     }
@@ -458,7 +463,7 @@ public class MeakValidateProcessor extends AbstractProcessor {
         }
     }
 
-    private void collectEnumGetters(TypeElement type, Map<String, TemplateDataModel> fields, int depth) {
+    private void collectGetters(TypeElement type, Map<String, TemplateDataModel> fields, int depth, boolean groovyStub) {
         for (Element member : type.getEnclosedElements()) {
             if (!(member instanceof ExecutableElement method) || !method.getModifiers().contains(Modifier.PUBLIC)
                     || method.getModifiers().contains(Modifier.STATIC) || !method.getParameters().isEmpty()
@@ -466,9 +471,27 @@ public class MeakValidateProcessor extends AbstractProcessor {
             String name = method.getSimpleName().toString();
             int prefix = name.startsWith("get") ? 3 : name.startsWith("is") ? 2 : 0;
             if (prefix == 0 || name.length() <= prefix) continue;
+            if (groovyStub && (hasAnnotation(method, "groovy.transform.Internal")
+                    || hasAnnotation(method, "java.beans.Transient")
+                    || (!hasAnnotation(method, "groovy.transform.Generated")
+                    && !hasGroovyPropertySetter(type, name.substring(prefix), method.getReturnType())))) continue;
             String key = decapitalize(name.substring(prefix));
             fields.putIfAbsent(key, dataModel(key, method.getReturnType(), depth - 1));
         }
+    }
+
+    // Groovy 4 stubs omit @Generated on property accessors. Require the matching
+    // typed setter as well, so a standalone computed getter never defines a DTO field.
+    private boolean hasGroovyPropertySetter(TypeElement type, String suffix, TypeMirror propertyType) {
+        for (Element member : type.getEnclosedElements()) {
+            if (member instanceof ExecutableElement method && method.getSimpleName().contentEquals("set" + suffix)
+                    && method.getModifiers().contains(Modifier.PUBLIC) && !method.getModifiers().contains(Modifier.STATIC)
+                    && method.getReturnType().getKind() == TypeKind.VOID && method.getParameters().size() == 1
+                    && processingEnv.getTypeUtils().isSameType(method.getParameters().get(0).asType(), propertyType)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private TypeElement asTypeElement(TypeMirror type) {
