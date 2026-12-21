@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html xmlns:m="https://meak.dev/xsd">
 <head>
     <title>Page 2</title>
 </head>
-<body>
+<body class="details" data-record="${pathVariable}">
 <div id="pathVariable">${pathVariable}</div>
 <div id="queryParameter">${queryParameter}</div>
+<a id="back-overview" m:page="/page1.html">Overview</a>
 </body>
 </html>

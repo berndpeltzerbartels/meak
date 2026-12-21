@@ -21,6 +21,28 @@ class NavigationPageTest {
     }
 
     @Test
+    void bodyAttributesFollowNavigationAndAreClearedOnAnUnstyledPage() {
+        var document = testContext.openPage("/page1.html").getDocument();
+        assertThat(document.getBody().getAttribute("class")).isEqualTo("overview");
+        assertThat(document.getBody().getAttribute("data-list")).isEqualTo("all");
+
+        document.getElementById("action-link3").click();
+        assertThat(document.getBody().getAttribute("class")).isEqualTo("details");
+        assertThat(document.getBody().getAttribute("data-record")).isEqualTo("xyz");
+        assertThat(document.getBody().hasAttribute("data-list")).isFalse();
+
+        document.getElementById("back-overview").click();
+        assertThat(document.getBody().getAttribute("class")).isEqualTo("overview");
+        assertThat(document.getBody().getAttribute("data-list")).isEqualTo("all");
+        assertThat(document.getBody().hasAttribute("data-record")).isFalse();
+
+        document.getElementById("action-link1").click();
+        assertThat(document.getElementByTagName("title").getInnerText()).isEqualTo("Page 3");
+        assertThat(document.getBody().hasAttribute("class")).isFalse();
+        assertThat(document.getBody().hasAttribute("data-list")).isFalse();
+    }
+
+    @Test
     @DisplayName("Return value of the action is a page class.")
     void simpleNavigationAction() {
         var client = testContext.openPage("/page1.html");
