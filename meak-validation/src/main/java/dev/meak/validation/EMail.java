@@ -14,7 +14,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * {@link dev.meak.validation.Mandatory} when the field must not be empty.</p>
  */
 @Retention(RUNTIME)
-@Target({ElementType.PARAMETER, ElementType.FIELD, ElementType.RECORD_COMPONENT})
+@Target({ElementType.PARAMETER, ElementType.FIELD, ElementType.RECORD_COMPONENT, ElementType.TYPE_USE})
 @Validate(validatorClass = EMailValidator.class, messageKey = "validation.email", globalMessageKey = "validation.email.global")
 public @interface EMail {
 }

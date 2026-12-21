@@ -31,10 +31,37 @@ import static org.mockito.Mockito.when;
 class NettyHttpServerHandlerTest {
 
     @Test
+    void explicit404PreservesJsonAndHeaders() {
+        var service = mock(RestControllerService.class);
+        doAnswer(call -> {
+            NettyHttpResponse response = call.getArgument(1);
+            response.setStatusCode(404);
+            response.setContentType(ContentType.JSON);
+            response.setBody("{\"missing\":true}");
+            response.addHeader("X-Example", "yes");
+            return null;
+        }).when(service).doInvocation(any(), any());
+        var channel = new EmbeddedChannel(new NettyHttpServerHandler(mock(dev.meak.http.HttpFrontendHandler.class),
+                service, mock(NettyResourceHandler.class), mock(LocalUrlHolder.class), uploadConfiguration()));
+        channel.writeInbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/"));
+        FullHttpResponse response = channel.readOutbound();
+        try {
+            assertThat(response.status()).isEqualTo(HttpResponseStatus.NOT_FOUND);
+            assertThat(response.headers().get(HttpHeaderNames.CONTENT_TYPE)).startsWith("application/json");
+            assertThat(response.headers().get("X-Example")).isEqualTo("yes");
+            assertThat(response.content().toString(StandardCharsets.UTF_8)).isEqualTo("{\"missing\":true}");
+        } finally {
+            response.release();
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
     void rootPathFallsBackToFrontendShellWhenNoControllerMatches() {
         var restControllerService = mock(RestControllerService.class);
         doAnswer(invocation -> {
             NettyHttpResponse response = invocation.getArgument(1);
+            response.markUnmatchedRoute();
             response.setStatusCode(404);
             return null;
         }).when(restControllerService).doInvocation(any(), any());
@@ -99,13 +126,12 @@ class NettyHttpServerHandlerTest {
                 uploadConfiguration()
         );
 
-        FullHttpResponse response = invokeCreateInternalServerError(handler,
-                new IllegalStateException("Cannot read field \"next\" because \"this.next\" is null"));
+        FullHttpResponse response = handler.createInternalServerError();
 
         var body = response.content().toString(StandardCharsets.UTF_8);
         assertThat(response.status()).isEqualTo(HttpResponseStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.headers().get(HttpHeaderNames.CONTENT_TYPE)).isEqualTo(ContentType.JSON_UTF8.getValue());
-        assertThat(body).isEqualTo("{\"message\":\"Cannot read field \\\"next\\\" because \\\"this.next\\\" is null\"}");
+        assertThat(body).isEqualTo("{\"message\":\"Internal Server Error\"}");
     }
 
     @Test
@@ -129,13 +155,6 @@ class NettyHttpServerHandlerTest {
 
         FullHttpResponse response = channel.readOutbound();
         assertThat(response.status()).isEqualTo(HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
-    }
-
-    private FullHttpResponse invokeCreateInternalServerError(NettyHttpServerHandler handler, Throwable throwable)
-            throws Exception {
-        Method method = NettyHttpServerHandler.class.getDeclaredMethod("createInternalServerError", Throwable.class);
-        method.setAccessible(true);
-        return (FullHttpResponse) method.invoke(handler, throwable);
     }
 
     private UploadConfiguration uploadConfiguration() {

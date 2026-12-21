@@ -62,7 +62,8 @@ class UpdateMethodHandler implements SQLMethodHandler {
             int updateCount = statement.executeUpdate();
             if (generatedKeyInsert) {
                 try (var keys = statement.getGeneratedKeys()) {
-                    generatedPrimaryKey.applyGeneratedKeys(keys, unsetGeneratedKeys, safeArgs[0]);
+                    safeArgs = safeArgs.clone();
+                    safeArgs[0] = generatedPrimaryKey.applyGeneratedKeys(keys, unsetGeneratedKeys, safeArgs[0]);
                 }
             }
             return returnMapper.map(updateCount, safeArgs);

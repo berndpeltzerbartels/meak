@@ -19,6 +19,17 @@ import static io.netty.handler.codec.http.cookie.ServerCookieEncoder.STRICT;
 public final class NettyHttpResponse implements HttpResponse {
 
     private Integer statusCode;
+    private boolean unmatchedRoute;
+
+    @Override
+    public void markUnmatchedRoute() {
+        unmatchedRoute = true;
+    }
+
+    boolean needsResourceLookup() {
+        return unmatchedRoute && Integer.valueOf(404).equals(statusCode);
+    }
+
     private byte[] body;
     private ContentType contentType;
 

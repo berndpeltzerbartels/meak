@@ -201,6 +201,7 @@
     <xs:attribute name="if" type="xs:string"/>
     <xs:attribute name="include" type="xs:string"/>
     <xs:attribute name="message-for" type="xs:string"/>
+    <xs:attribute name="logout" type="xs:string"/>
     <xs:attribute name="modal" type="xs:string"/>
     <xs:attribute name="page" type="xs:string"/>
     <xs:attribute name="repeat" type="xs:string"/>

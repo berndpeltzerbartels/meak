@@ -82,19 +82,22 @@ class SaveMethodHandler implements SQLMethodHandler {
     @Override
     public Object invoke(Object[] args) {
         ensureInitialized();
-        Object[] safeArgs = args == null ? new Object[0] : args;
+        Object[] safeArgs = args == null ? new Object[0] : args.clone();
         if (sqlSave) {
             return invokeSqlSave(safeArgs);
         }
         Object entity = safeArgs[0];
         try (var connection = dataSource.getConnection()) {
             int updateCount = generatedKeyInsert(entity) || !exists(connection, entity, existsSql)
-                    ? insert(connection, entity)
+                    ? insert(connection, safeArgs)
                     : update(connection, entity);
-            updateCount += saveCollections(connection, entity);
+            updateCount += saveCollections(connection, safeArgs[0]);
             return returnMapper.map(updateCount, safeArgs);
         } catch (SQLException e) {
-            throw new RuntimeException("Could not execute save method " + method.getName(), e);
+            throw new IllegalStateException("Failed to save " + (mapping == null ? "using custom SQL" :
+                    mapping.type().getSimpleName() + " in table " + mapping.tableName()) +
+                    " via " + method.getDeclaringClass().getSimpleName() + "." + method.getName() +
+                    " (SQL state " + e.getSQLState() + ")", e);
         }
     }
 
@@ -123,7 +126,10 @@ class SaveMethodHandler implements SQLMethodHandler {
             bind(statement, args);
             return returnMapper.map(statement.executeUpdate(), args);
         } catch (SQLException e) {
-            throw new RuntimeException("Could not execute save method " + method.getName(), e);
+            throw new IllegalStateException("Failed to save " + (mapping == null ? "using custom SQL" :
+                    mapping.type().getSimpleName() + " in table " + mapping.tableName()) +
+                    " via " + method.getDeclaringClass().getSimpleName() + "." + method.getName() +
+                    " (SQL state " + e.getSQLState() + ")", e);
         }
     }
 
@@ -171,7 +177,8 @@ class SaveMethodHandler implements SQLMethodHandler {
         }
     }
 
-    private int insert(Connection connection, Object entity) throws SQLException {
+    private int insert(Connection connection, Object[] args) throws SQLException {
+        Object entity = args[0];
         List<EntitySQLMapping.Property> unsetGeneratedKeys = generatedPrimaryKey.unsetGeneratedKeys(generatedKeys, entity);
         boolean generatedInsert = !unsetGeneratedKeys.isEmpty();
         List<EntitySQLMapping.Property> insertProperties = generatedInsert
@@ -190,7 +197,7 @@ class SaveMethodHandler implements SQLMethodHandler {
             int updateCount = statement.executeUpdate();
             if (generatedInsert) {
                 try (var keys = statement.getGeneratedKeys()) {
-                    generatedPrimaryKey.applyGeneratedKeys(keys, unsetGeneratedKeys, entity);
+                    args[0] = generatedPrimaryKey.applyGeneratedKeys(keys, unsetGeneratedKeys, entity);
                 }
             }
             return updateCount;

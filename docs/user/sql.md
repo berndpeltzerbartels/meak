@@ -275,9 +275,11 @@ information does not have to be repeated in Java. Generated `CrudRepository` met
 tables with exactly one primary-key column. For composite primary keys, define the needed repository methods explicitly
 with `@Select`, `@Insert`, `@Update`, `@Save`, or `@Delete`.
 
-Records can be annotated with `@Entity` too. This is useful for immutable read models or for inserts and saves where
-all primary-key values are already present. Records cannot receive generated primary-key values after an insert, because
-record components are not writable. Use a normal class when MEAK should write generated keys back to the entity instance.
+In 0.3.0, use a class with a writable ID for a database-generated key. Records work for reads and explicitly supplied IDs.
+
+<!-- since:0.3.1 -->
+For an identity column, capture the result of `var saved = repository.save(note);`. MEAK returns a new record containing the generated ID. The input record stays unchanged. A mutable entity still receives the generated key in place.
+<!-- end-since -->
 
 `@OptionalColumn` marks a property as mapped only when the column exists. It is mainly intended for reusable entities:
 for example a library class may expose roles as a JSON column while one application persists them in the same table and

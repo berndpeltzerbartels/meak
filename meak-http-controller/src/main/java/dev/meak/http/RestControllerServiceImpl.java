@@ -3,6 +3,7 @@ package dev.meak.http;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import lombok.extern.java.Log;
+import dev.meak.validation.RequestBodyValidator;
 import dev.meak.Upload;
 import dev.meak.UploadConfiguration;
 import dev.meak.UploadedFile;
@@ -38,6 +39,14 @@ public class RestControllerServiceImpl implements RestControllerService {
 
     @Inject
     private Gson gson;
+
+    @Inject
+    private List<ReadinessCheck> readinessChecks = List.of();
+
+    @Inject
+    private List<RequestBodyValidator> bodyValidators = List.of();
+
+    private final boolean healthEnabled = Boolean.parseBoolean(ApplicationProperties.getProperty("meak.health.enabled"));
 
     @Inject
     private EventEmitter eventEmitter;
@@ -182,8 +191,11 @@ public class RestControllerServiceImpl implements RestControllerService {
                 return;
             }
 
+            if (healthEnabled && HealthEndpoints.handle(request, response, readinessChecks)) return;
+
             // No controller match: try public resources (if configured) otherwise 404.
             if (publicResourceHandler == null || !publicResourceHandler.handle(request, response)) {
+                response.markUnmatchedRoute();
                 response.setStatusCode(404);
             }
         } finally {
@@ -205,6 +217,12 @@ public class RestControllerServiceImpl implements RestControllerService {
     }
 
     private void register(Method method, HttpMethod httpMethod, String fullPath) {
+        for (Parameter parameter : method.getParameters()) {
+            var body = parameter.getAnnotation(RequestBody.class);
+            if (body != null && body.validate() && bodyValidators.size() != 1) {
+                throw new IllegalStateException(method + " uses @RequestBody(validate = true). Add dev.meak:meak-validation and provide exactly one RequestBodyValidator.");
+            }
+        }
         MethodMatcher matcher = new MethodMatcher(httpMethod, new Path(fullPath));
         methods.put(matcher, method);
     }
@@ -214,7 +232,13 @@ public class RestControllerServiceImpl implements RestControllerService {
         Object controllerInstance = context.controllerInstance();
         MethodMatchResult match = context.matchResult();
 
-        Object[] args = prepareParameters(method, request, response, match);
+        Object[] args;
+        try {
+            args = prepareParameters(method, request, response, match);
+        } catch (com.google.gson.JsonParseException invalidJson) {
+            badRequest(response, Map.of("$", List.of("invalid.json")));
+            return;
+        }
 
         RequestContext.createInstance(request, response);
         eventEmitter.emitEvent(new RequestContextCreatedEvent(RequestContext.getInstance()));
@@ -222,6 +246,17 @@ public class RestControllerServiceImpl implements RestControllerService {
         Object result;
         Throwable failure = null;
         try {
+            Parameter[] parameters = method.getParameters();
+            for (int i = 0; i < parameters.length; i++) {
+                RequestBody body = parameters[i].getAnnotation(RequestBody.class);
+                if (body != null && body.validate()) {
+                    var errors = bodyValidators.get(0).validateBody(args[i]);
+                    if (!errors.isEmpty()) {
+                        badRequest(response, errors);
+                        return;
+                    }
+                }
+            }
             result = MethodUtils.invoke(controllerInstance, method, args);
         } catch (InvocationTargetException e) {
             failure = unwrapInvocationTarget(e);
@@ -240,6 +275,12 @@ public class RestControllerServiceImpl implements RestControllerService {
         responseWriter.write(result, method, request, response);
     }
 
+
+    private void badRequest(HttpResponse response, Map<String, List<String>> errors) {
+        response.setStatusCode(400);
+        response.setContentType(ContentType.JSON);
+        response.setBody(gson.toJson(Map.of("errors", errors)));
+    }
 
     private Object handleControllerException(Throwable failure, Method method, Object[] args, HttpResponse response) {
         if (failure instanceof Exception ex) {
@@ -261,7 +302,7 @@ public class RestControllerServiceImpl implements RestControllerService {
     private ResponseEntity<?> defaultErrorResponse(Throwable exception, HttpResponse response) {
         response.onUnhandledControllerFailure(exception);
         log.log(Level.SEVERE, "Unhandled controller exception: " + exception.getMessage(), exception);
-        ErrorResponse errorResponse = new ErrorResponse(exception.getMessage());
+        ErrorResponse errorResponse = new ErrorResponse("Internal Server Error");
         return ResponseEntity.status(500).body(errorResponse);
     }
 

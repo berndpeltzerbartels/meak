@@ -317,3 +317,17 @@ logs without requiring every application to add a logging backend first. The def
 and writes to the process output, which fits container platforms and local native executables.
 
 Applications that need another logging backend can replace the default through normal Gradle dependency management.
+
+## Standalone HTTP services
+
+The [complete HTTP and PostgreSQL project](https://meak.dev/ai/http-service.md) includes the Gradle build, SQL migration, HTTP routes, runtime credentials, native build and container startup. Packaged applications use a generated runner. Put initialization needed outside the IDE in application components.
+
+<!-- since:0.3.1 -->
+## Runtime configuration and probes
+
+In standalone applications a JVM system property takes precedence over an environment variable, followed by profile and base properties, then defaults. For `@Value` and `ApplicationProperties.getProperty`, uppercase the name and replace dots and hyphens with underscores. For example `meak.sql.url` maps to `MEAK_SQL_URL`. Supply `MEAK_SQL_USER` and `MEAK_SQL_PASSWORD` through the deployment environment. Set `MEAK_SQL_POOL_ENABLED=true` to use HikariCP when present.
+
+The first argument (`9090` or `--port=9090`) overrides `meak.server.port`. Environment lookup tries `MEAK_SERVER_PORT` then `PORT`. The default is 8080.
+
+Set `MEAK_HEALTH_ENABLED=true` to enable two public GET endpoints. A matching controller route takes precedence. Use `/health/live` for liveness (200 even during database outages) and `/health/ready` for readiness (200 when all checks pass, 503 otherwise). SQL checks a connection, MongoDB uses ping. Register a `dev.meak.context.ReadinessCheck` component for additional dependencies. Configure bounded connection timeouts. Never use database readiness as a restart trigger.
+<!-- end-since -->

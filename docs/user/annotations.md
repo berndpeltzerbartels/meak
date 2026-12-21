@@ -470,3 +470,9 @@ Choose `dev.meak.PathVariable` for page navigation and `dev.meak.http.PathVariab
 | `dev.meak.sql` | `Column`, `Delete`, `Entity`, `Function`, `Ignore`, `Insert`, `JsonColumn`, `NoColumn`, `OptionalColumn`, `Param`, `Repository`, `Save`, `Select`, `StoredProcedure`, `Transactional`, `Update` |
 | `dev.meak.test` | `Captor`, `Mock`, `Spy` |
 | `dev.meak.validation` | `AllElementsMandatory`, `EMail`, `LabelKey`, `Mandatory`, `MaxLength`, `MinLength`, `RegExpr`, `Validate` |
+
+<!-- since:0.3.1 -->
+## Validate a JSON request body
+
+Add `dev.meak:meak-validation` and use `@RequestBody(validate = true)` on a DTO parameter of an HTTP controller. The default is off. Apply `@Mandatory` to required fields and `List<@EMail String>` to check individual addresses. Add `@AllElementsMandatory` to reject missing entries. For a rule across fields, put a custom annotation backed by `@Validate` on the DTO type. It runs after field checks pass. Errors return HTTP 400 before the controller runs, for example `{"errors":{"to[0]":["validation.email"]}}`. The key `$` refers to the whole body. This does not recursively validate nested DTOs.
+<!-- end-since -->

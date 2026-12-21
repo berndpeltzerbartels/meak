@@ -230,7 +230,15 @@ class ELFunctions {
         if (date instanceof Date) return date;
         if (typeof date === 'number') return new Date(date);
         if (typeof date === 'string') {
-            // Accept ISO, yyyy-MM-dd, yyyy-MM-ddTHH:mm:ss, etc.
+            // Calendar dates carry no timezone. Parsing yyyy-MM-dd as UTC loses a day west of UTC.
+            const calendar = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+            if (calendar) {
+                const local = new Date(0);
+                local.setHours(0, 0, 0, 0);
+                local.setFullYear(Number(calendar[1]), Number(calendar[2]) - 1, Number(calendar[3]));
+                return local;
+            }
+            // Timestamps retain their original offset semantics.
             let d = new Date(date);
             if (!isNaN(d.getTime())) return d;
         }

@@ -372,7 +372,27 @@ class SaveMethodHandlerTest {
         }
     }
 
+    @Entity("generated_wrapper_people")
+    record ImmutablePerson(String firstName, Long id, @NoColumn String note) {}
+
+    @Test
+    void generatedKeyIsReturnedInNewRecordAndReusedOnUpdate() throws Exception {
+        var original = new ImmutablePerson("Alice", null, "local");
+        ImmutablePerson saved = invoke("saveImmutable", new Class[]{ImmutablePerson.class}, original);
+        assertNull(original.id());
+        assertTrue(saved.id() > 0);
+        assertEquals("local", saved.note());
+        assertGeneratedWrapperName(saved.id(), "Alice");
+        var update = new ImmutablePerson("Alice B", saved.id(), "edited");
+        ImmutablePerson edited = invoke("saveImmutable", new Class[]{ImmutablePerson.class}, update);
+        assertEquals(update, edited);
+        assertGeneratedWrapperName(saved.id(), "Alice B");
+    }
+
     interface PersonSaves {
+        @Save
+        ImmutablePerson saveImmutable(ImmutablePerson person);
+
 
         @Save
         Person save(Person person);

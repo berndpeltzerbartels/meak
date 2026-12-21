@@ -6,7 +6,6 @@ import dev.meak.UploadConfiguration;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.time.Duration;
 
@@ -41,7 +40,7 @@ class NettyServerTest {
     @Test
     void stopClosesStartedServerPromptly() throws Exception {
         NettyServer server = new NettyServer(mock(NettyHttpServerHandler.class), uploadConfiguration());
-        server.setPort(freePort());
+        server.setPort(0);
         Thread serverThread = new Thread(() -> {
             try {
                 server.start();
@@ -51,6 +50,9 @@ class NettyServerTest {
         }, "netty-server-test");
 
         serverThread.start();
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (server.getPort() == 0 && System.nanoTime() < deadline) Thread.sleep(10);
+        assertThat(server.getPort()).isPositive();
         waitForTcpPort(server.getPort());
 
         assertThatCode(server::stop).doesNotThrowAnyException();
@@ -63,12 +65,6 @@ class NettyServerTest {
         UploadConfiguration uploadConfiguration = mock(UploadConfiguration.class);
         when(uploadConfiguration.getMaxRequestSize()).thenReturn(1024L);
         return uploadConfiguration;
-    }
-
-    private int freePort() throws IOException {
-        try (var socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
     }
 
     private void waitForTcpPort(int port) throws Exception {

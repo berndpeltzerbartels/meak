@@ -39,14 +39,34 @@ public class NettyServer {
 
     @Setter
     @Getter
-    private int port = 8080;
+    private volatile int port = 8080;
     private final AtomicReference<io.netty.channel.Channel> serverChannelRef = new AtomicReference<>();
     private volatile NioEventLoopGroup bossGroup;
     private volatile NioEventLoopGroup workerGroup;
     private volatile NettyShutdown shutdown;
     private volatile Thread shutdownHook;
 
+    public void configurePort(String[] args) {
+        String value = args != null && args.length > 0 ? args[0]
+                : dev.meak.context.ApplicationProperties.getProperty("meak.server.port");
+        if (value == null) return;
+        if (value.startsWith("--port=")) value = value.substring(7);
+        try {
+            int number = Integer.parseInt(value);
+            if (number >= 0 && number <= 65535) {
+                setPort(number);
+                return;
+            }
+        } catch (NumberFormatException ignored) {
+            // Include the property name and accepted range below.
+        }
+        throw new IllegalArgumentException("Invalid port number: " + value + ". Use --port=8080 or set meak.server.port to 0..65535.");
+    }
+
     public void start() throws InterruptedException {
+        if (org.slf4j.LoggerFactory.getILoggerFactory() instanceof org.slf4j.helpers.NOPLoggerFactory) {
+            System.err.println("MEAK: SLF4J logging is disabled. Add a runtime provider such as slf4j-simple for server diagnostics.");
+        }
         preloadNettyShutdownClasses();
 
         var bossFactory = new DefaultThreadFactory("netty-boss", false);
@@ -73,6 +93,7 @@ public class NettyServer {
 
             ChannelFuture bindFuture = bootstrap.bind(port).sync();
             serverChannelRef.set(bindFuture.channel());
+            port = ((java.net.InetSocketAddress) bindFuture.channel().localAddress()).getPort();
             System.out.println("Server started on port " + port);
 
             bindFuture.channel().closeFuture().sync();

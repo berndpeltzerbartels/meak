@@ -50,7 +50,7 @@ class ValidationPostProcessor implements DeserializationPostProcessor {
     }
 
     @SuppressWarnings("unchecked")
-    private <T> Validator<T> getValidator(Class<? extends Validator<?>> validatorClass) {
+    <T> Validator<T> getValidator(Class<? extends Validator<?>> validatorClass) {
         return (Validator<T>) validators.stream()
                 .filter(validatorClass::isInstance)
                 .findFirst().orElseGet(() -> ClassUtils.newInstance(validatorClass));

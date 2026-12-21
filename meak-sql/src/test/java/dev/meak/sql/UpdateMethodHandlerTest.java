@@ -52,6 +52,18 @@ class UpdateMethodHandlerTest {
         }
     }
 
+    @Entity("generated_wrapper_people")
+    record NewPerson(long id, String firstName) {}
+
+    @Test
+    void insertReturnsCopyOfRecordWithGeneratedId() throws Exception {
+        NewPerson original = new NewPerson(0, "Kim");
+        NewPerson saved = invoke("insertRecord", new Class[]{NewPerson.class}, original);
+        assertEquals(0, original.id());
+        assertTrue(saved.id() > 0);
+        assertGeneratedWrapperName(saved.id(), "Kim");
+    }
+
     @Test
     void updatesAndReturnsBoolean() throws ReflectiveOperationException, SQLException {
         boolean updated = invoke("rename", new Class[]{long.class, String.class}, 1L, "Grace");
@@ -335,6 +347,9 @@ class UpdateMethodHandlerTest {
 
         @Insert
         GeneratedWrapperPerson insertGeneratedWrapperEntity(GeneratedWrapperPerson person);
+
+        @Insert
+        NewPerson insertRecord(NewPerson person);
 
         @Insert
         int insertGeneratedRole(GeneratedEmployeeRole role);

@@ -12,7 +12,7 @@ class GeneratedPrimaryKey {
 
     boolean isAutoIncrement(Connection connection, EntitySQLMapping mapping,
                             EntitySQLMapping.Property primaryKey) throws SQLException {
-        if (!primaryKey.writable()) {
+        if (!primaryKey.writable() && !mapping.type().isRecord()) {
             return false;
         }
         try (ResultSet columns = connection.getMetaData().getColumns(null, null,
@@ -54,13 +54,40 @@ class GeneratedPrimaryKey {
                 .toArray(String[]::new);
     }
 
-    void applyGeneratedKeys(ResultSet generatedKeys, List<EntitySQLMapping.Property> primaryKeys,
-                            Object entity) throws SQLException {
-        if (generatedKeys.next()) {
-            for (int i = 0; i < primaryKeys.size(); i++) {
-                var primaryKey = primaryKeys.get(i);
-                primaryKey.set(entity, toPropertyValue(generatedKeys.getObject(i + 1), primaryKey.type()));
+    Object applyGeneratedKeys(ResultSet generatedKeys, List<EntitySQLMapping.Property> primaryKeys,
+                              Object entity) throws SQLException {
+        if (!generatedKeys.next()) {
+            throw new SQLException("No generated key returned for " + entity.getClass().getName());
+        }
+        var values = new java.util.HashMap<String, Object>();
+        for (int i = 0; i < primaryKeys.size(); i++) {
+            var key = primaryKeys.get(i);
+            Object value = toPropertyValue(generatedKeys.getObject(i + 1), key.type());
+            if (entity.getClass().isRecord()) {
+                values.put(key.name(), value);
+            } else {
+                key.set(entity, value);
             }
+        }
+        if (values.isEmpty()) return entity;
+        // Recreate the full record, including unmapped components, in declaration order.
+        var components = entity.getClass().getRecordComponents();
+        Class<?>[] types = new Class<?>[components.length];
+        Object[] args = new Object[components.length];
+        try {
+            for (int i = 0; i < components.length; i++) {
+                var component = components[i];
+                types[i] = component.getType();
+                var accessor = component.getAccessor();
+                accessor.setAccessible(true);
+                args[i] = values.containsKey(component.getName())
+                        ? values.get(component.getName()) : accessor.invoke(entity);
+            }
+            var constructor = entity.getClass().getDeclaredConstructor(types);
+            constructor.setAccessible(true);
+            return constructor.newInstance(args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot construct " + entity.getClass().getName() + " with generated keys", e);
         }
     }
 

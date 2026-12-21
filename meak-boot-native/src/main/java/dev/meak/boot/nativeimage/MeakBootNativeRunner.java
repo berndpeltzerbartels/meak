@@ -39,14 +39,7 @@ final class MeakBootNativeRunner {
 
     private static void startServer(AppContext context, String[] args) {
         NettyServer server = context.getSingleton(NettyServer.class);
-        if (args != null && args.length > 0) {
-            try {
-                int port = Integer.parseInt(args[0]);
-                server.setPort(port);
-            } catch (NumberFormatException ignored) {
-                throw new RuntimeException("Invalid port number: " + args[0]);
-            }
-        }
+        server.configurePort(args);
         System.out.println("Starting server on port " + server.getPort());
         try {
             server.start();

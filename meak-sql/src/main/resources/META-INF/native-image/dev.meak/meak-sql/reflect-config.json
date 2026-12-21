@@ -1,0 +1,6 @@
+[
+  {"name":"com.zaxxer.hikari.HikariConfig","allDeclaredFields":true,"allPublicMethods":true,"allPublicConstructors":true},
+  {"name":"com.zaxxer.hikari.HikariDataSource","allPublicConstructors":true},
+  {"condition":{"typeReachable":"com.zaxxer.hikari.HikariConfig"},"name":"[Ljava.sql.Statement;"},
+  {"condition":{"typeReachable":"com.zaxxer.hikari.HikariConfig"},"name":"[Lcom.zaxxer.hikari.pool.PoolEntry;"}
+]

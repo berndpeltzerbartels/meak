@@ -7,6 +7,21 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ApplicationPropertiesTest {
+    @Test
+    void systemPropertiesOverrideFilesAndEnvironmentNamesArePredictable() {
+        assertThat(ApplicationProperties.environmentKey("meak.sql.pool.maximum-pool-size"))
+                .isEqualTo("MEAK_SQL_POOL_MAXIMUM_POOL_SIZE");
+        String key = "test.string";
+        var old = System.setProperty(key, "override");
+        try {
+            assertThat(ApplicationProperties.getProperty(key, "default")).isEqualTo("override");
+            assertThat(ApplicationProperties.getAllProperties()).containsEntry(key, "override");
+        } finally {
+            if (old == null) System.clearProperty(key);
+            else System.setProperty(key, old);
+        }
+    }
+
 
     @Test
     void loadsBaseProperties() {

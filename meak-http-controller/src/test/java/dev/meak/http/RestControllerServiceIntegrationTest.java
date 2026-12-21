@@ -406,7 +406,7 @@ class RestControllerServiceIntegrationTest {
             ResponseEntity<?> responseEntity = (ResponseEntity<?>) capturedValue;
             assertEquals(500, responseEntity.getStatusCode());
             assertTrue(responseEntity.getBody() instanceof ErrorResponse);
-            assertEquals("Controller error", ((ErrorResponse) responseEntity.getBody()).getMessage());
+            assertEquals("Internal Server Error", ((ErrorResponse) responseEntity.getBody()).getMessage());
         }
 
         @Test

@@ -517,6 +517,18 @@ class MembersPageTest {
 
 Run `./gradlew meakValidate test`. Separately exercise the real password and restart flow in a browser. The simulated user checks page permissions only.
 
+<!-- since:0.3.1 -->
+## Sign out of the current browser
+
+With `meak-authentication`, add a dedicated button to an authenticated page.
+
+```html
+<button type="button" m:logout="">Sign out</button>
+```
+
+The client posts to `/meak/auth/logout` with `X-Meak-Logout: 1`. A successful response expires both local authentication cookies and the browser navigates to `/`. This leaves external identity provider sessions and other devices signed in. Already copied tokens remain valid until expiry.
+<!-- end-since -->
+
 ## Logout in 0.3.0
 
 MEAK 0.3.0 provides no built-in logout action or `m:logout` attribute. Returning to the login page does not

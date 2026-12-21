@@ -136,7 +136,9 @@ class HandlerBuilder {
                 }
                 break;
             case 'button':
-                  if (element.getAttribute('m:page') || element.getAttribute('m:frontlet') || element.getAttribute('m:action') || element.getAttribute('m:modal')) {
+                if (element.hasAttribute('m:logout')) {
+                    handler = new LogoutButtonHandler(element);
+                } else if (element.getAttribute('m:page') || element.getAttribute('m:frontlet') || element.getAttribute('m:action') || element.getAttribute('m:modal')) {
                     handler = this.createButtonHandler(element);
                 }
                 break;

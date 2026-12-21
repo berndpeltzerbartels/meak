@@ -54,7 +54,7 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
             }
 
             log.error("Request handling failed: {}", t.getMessage(), t);
-            FullHttpResponse errorResponse = createInternalServerError(t);
+            FullHttpResponse errorResponse = createInternalServerError();
             writeResponse(ctx, nettyRequest, errorResponse);
         }
     }
@@ -117,7 +117,7 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
             return null;
         }
 
-        if (!isNotFound(response)) {
+        if (!response.needsResourceLookup()) {
             return response.toNettyResponse();
         }
 
@@ -131,11 +131,6 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
 
         Optional<FullHttpResponse> resourceResponse = resourceHandler.handle(path);
         return resourceResponse.orElseGet(this::notFound);
-    }
-
-    private boolean isNotFound(NettyHttpResponse response) {
-        Integer status = response.getStatusCode();
-        return status != null && status == HttpResponseStatus.NOT_FOUND.code();
     }
 
     private void writeResponse(ChannelHandlerContext ctx, FullHttpRequest req, FullHttpResponse res) {
@@ -184,7 +179,7 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
     }
 
     private FullHttpResponse createPayloadTooLarge(Throwable e) {
-        String body = safeMessage(e);
+        String body = e.getMessage() == null ? "" : e.getMessage();
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
 
         FullHttpResponse response = new DefaultFullHttpResponse(
@@ -199,8 +194,8 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
         return response;
     }
 
-    private FullHttpResponse createInternalServerError(Throwable e) {
-        String body = "{\"message\":\"" + escapeJson(safeMessage(e)) + "\"}";
+    FullHttpResponse createInternalServerError() {
+        String body = "{\"message\":\"Internal Server Error\"}";
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
 
         FullHttpResponse response = new DefaultFullHttpResponse(
@@ -228,34 +223,5 @@ public class NettyHttpServerHandler extends SimpleChannelInboundHandler<FullHttp
         res.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=utf-8");
         res.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, body.length);
         return res;
-    }
-
-
-    private String safeMessage(Throwable e) {
-        return e.getMessage() == null ? "" : e.getMessage();
-    }
-
-    private String escapeJson(String text) {
-        StringBuilder result = new StringBuilder(text.length() + 16);
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            switch (c) {
-                case '"' -> result.append("\\\"");
-                case '\\' -> result.append("\\\\");
-                case '\b' -> result.append("\\b");
-                case '\f' -> result.append("\\f");
-                case '\n' -> result.append("\\n");
-                case '\r' -> result.append("\\r");
-                case '\t' -> result.append("\\t");
-                default -> {
-                    if (c < 0x20) {
-                        result.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        result.append(c);
-                    }
-                }
-            }
-        }
-        return result.toString();
     }
 }

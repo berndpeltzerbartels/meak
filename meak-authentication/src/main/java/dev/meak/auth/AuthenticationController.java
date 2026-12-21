@@ -30,6 +30,19 @@ class AuthenticationController {
     private final CodeStore codeStore;
 
 
+    /** End the current browser's local MEAK login. External provider sessions are separate. */
+    @Post("/logout")
+    public ResponseEntity<Void> logout(HttpRequest request) {
+        String site = request.getHeader("Sec-Fetch-Site");
+        if (!"1".equals(request.getHeader("X-Meak-Logout")) || (site != null && !"same-origin".equals(site))) {
+            return ResponseEntity.status(403);
+        }
+        return ResponseEntity.<Void>status(204)
+                .addSecureCookie("access_token", "", 0L)
+                .addSecureCookie("refresh_token", "", 0L)
+                .addHeader("Cache-Control", "no-store");
+    }
+
     /**
      * Handles the authentication callback from an IDP.
      * It retrieves the authorization code and state from the request parameters,

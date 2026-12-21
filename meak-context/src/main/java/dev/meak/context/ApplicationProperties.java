@@ -24,15 +24,26 @@ public class ApplicationProperties {
     }
 
     public static String getProperty(String key) {
-        return PROPERTIES.get(key);
+        return getProperty(key, null);
     }
 
     public static String getProperty(String key, String defaultValue) {
-        return PROPERTIES.getOrDefault(key, defaultValue);
+        String override = System.getProperty(key);
+        if (override != null) return override;
+        String env = System.getenv(environmentKey(key));
+        if (env == null && key.equals("meak.server.port")) env = System.getenv("PORT");
+        return env != null ? env : PROPERTIES.getOrDefault(key, defaultValue);
+    }
+
+    static String environmentKey(String key) {
+        return key.toUpperCase(Locale.ROOT).replace('.', '_').replace('-', '_');
     }
 
     public static Map<String, String> getAllProperties() {
-        return PROPERTIES;
+        // Only enumerate keys declared by the application, never the process environment.
+        Map<String, String> values = new HashMap<>();
+        PROPERTIES.keySet().forEach(key -> values.put(key, getProperty(key)));
+        return Collections.unmodifiableMap(values);
     }
 
     private static void loadPropertiesFromResource(String resourceName, Map<String, String> targetMap) {

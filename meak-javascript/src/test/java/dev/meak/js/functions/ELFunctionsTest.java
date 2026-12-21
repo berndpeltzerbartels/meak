@@ -292,6 +292,12 @@ class ELFunctionsTest {
     @Nested
     @DisplayName("formatDate()")
     class FormatDateTest {
+        @Test
+        void dateOnlyKeepsItsCalendarDay() throws ScriptException {
+            assertThat(evaluate("formatDate(date, locale)", "{date:'1995-03-14', locale:'de-DE'}").asString())
+                    .isEqualTo("14.03.1995");
+        }
+
 
         @Test
         @DisplayName("format date with default format")

@@ -10,6 +10,9 @@ public interface HttpResponse {
     default void onUnhandledControllerFailure(Throwable failure) {
     }
 
+    /** No route handled this request. A controller returning 404 is still a match. */
+    default void markUnmatchedRoute() {}
+
     void setStatusCode(int i);
 
     void setBody(byte[] body);

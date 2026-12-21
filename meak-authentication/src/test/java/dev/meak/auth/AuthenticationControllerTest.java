@@ -18,6 +18,23 @@ import static org.mockito.Mockito.*;
 class AuthenticationControllerTest {
 
     @Test
+    void logoutRequiresAnExplicitSameOriginRequestAndExpiresBothLocalCookies() {
+        var controller = new AuthenticationController(null, null, null, null, null);
+        var request = mock(dev.meak.http.HttpRequest.class);
+        assertThat(controller.logout(request).getStatusCode()).isEqualTo(403);
+        when(request.getHeader("X-Meak-Logout")).thenReturn("1");
+        when(request.getHeader("Sec-Fetch-Site")).thenReturn("cross-site", "same-origin");
+        assertThat(controller.logout(request).getStatusCode()).isEqualTo(403);
+        var response = controller.logout(request);
+        assertThat(response.getStatusCode()).isEqualTo(204);
+        assertThat(response.getHeaders("Set-Cookie")).hasSize(2)
+                .allSatisfy(cookie -> assertThat(cookie).contains("Max-Age=0", "Path=/", "HttpOnly"));
+        assertThat(response.getHeaders("Set-Cookie").get(0)).startsWith("access_token=;");
+        assertThat(response.getHeaders("Set-Cookie").get(1)).startsWith("refresh_token=;");
+    }
+
+
+    @Test
     void localLoginCodeCanOnlyBeExchangedOnce() {
         var state = StateParameter.create("/protected.html", "local");
         var tokenService = mock(TokenService.class);

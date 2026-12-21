@@ -19,4 +19,7 @@ public @interface RequestBody {
      * How the request body should be decoded before it is injected.
      */
     BodyType value() default BodyType.JSON;
+
+    /** Require a body and apply MEAK constraints before invocation. Requires meak-validation. */
+    boolean validate() default false;
 }
