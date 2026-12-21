@@ -54,6 +54,136 @@ the key.
 Event keys must be declared. Publishing an unknown key is treated as a programming error, because otherwise a typo would
 look like a refresh that simply never arrives.
 
+## Refresh after a background task
+
+A shared dashboard shows the progress of a long calculation. The action returns immediately so the user can see
+“Calculating…” and cancel. When the result is ready, the worker stores it and sends a refresh event over
+Server-Sent Events (SSE). The browser reads the new model automatically, without polling.
+
+Start with a Java 17 MEAK Boot SPA. Add these three files beside the application class under
+`src/main/java/example/`. Replace `example` with your application package. No database or extra dependency is needed.
+
+`CalculationPage.java`
+
+```java
+package example;
+
+import dev.meak.Action;
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.RefreshOnUpdateEvents;
+
+@Page("/calculation.html")
+@RefreshOnUpdateEvents(Calculation.CHANGED)
+public class CalculationPage {
+    private final Calculation job;
+
+    public CalculationPage(Calculation job) {
+        this.job = job;
+    }
+
+    @ModelData("status")
+    public String status() { return job.status(); }
+
+    @Action
+    public void start() { job.start(); }
+
+    @Action
+    public void cancel() { job.cancel(); }
+}
+```
+
+`CalculationPage.html`
+
+```html
+<!DOCTYPE html>
+<html lang="en" xmlns:m="https://meak.dev/xsd">
+<head><title>Shared calculation</title></head>
+<body>
+    <p id="status">${status}</p>
+    <button id="start" m:action="start">Start</button>
+    <button id="cancel" m:action="cancel">Cancel</button>
+</body>
+</html>
+```
+
+`Calculation.java`
+
+```java
+package example;
+
+import dev.meak.RefreshEventPublisher;
+import dev.meak.context.Component;
+
+@Component
+public class Calculation {
+    public static final String CHANGED = "calculation-changed";
+    private final RefreshEventPublisher events;
+    private String status = "Ready";
+    private Thread worker;
+
+    public Calculation(RefreshEventPublisher events) {
+        this.events = events;
+    }
+
+    public synchronized String status() { return status; }
+
+    public void start() {
+        synchronized (this) {
+            if (worker != null) return;
+            status = "Calculating…";
+            worker = new Thread(this::calculate, "calculation");
+            worker.setDaemon(true);
+            worker.start();
+        }
+        events.publishToAll(CHANGED);
+    }
+
+    public void cancel() {
+        synchronized (this) {
+            if (worker == null) return;
+            worker.interrupt();
+            worker = null;
+            status = "Cancelled";
+        }
+        events.publishToAll(CHANGED);
+    }
+
+    private void calculate() {
+        String result;
+        try {
+            Thread.sleep(3000); // Stand-in for a slow operation
+            result = "Result: " + (6 * 7);
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (RuntimeException failed) {
+            result = "Calculation failed";
+        }
+        synchronized (this) {
+            if (worker != Thread.currentThread()) return;
+            status = result;
+            worker = null;
+        }
+        events.publishToAll(CHANGED);
+    }
+}
+```
+
+**Try it.** Open `/calculation.html` in two browsers. Start in one and leave the other untouched. Both should show
+“Calculating…” and then “Result: 42” after three seconds. Start again, cancel and wait past the original deadline.
+Both should still show “Cancelled”. A test using `simulatePushEvent` checks the refresh handler. Use real browsers
+to check delivery from the worker over SSE.
+
+**Why it works.** The singleton component holds one shared job. Its injected publisher works outside a request.
+The slow operation runs outside the lock so model reads and cancellation stay responsive. Checking worker identity
+prevents an old result from overwriting a later run. Publish after updating state and releasing the lock.
+The initiating browser also refreshes on action return, so keep model reads free of side effects.
+
+**Scope.** This public demo lets every visitor start or cancel the same job. For private jobs, authorize access,
+isolate state per owner and capture the target ID during the action. Pass it to the worker for
+`publishToClient` or `publishToUser`. For many jobs use a bounded executor and cancel the underlying work as well.
+
 ## Page Content Or Frontlet
 
 A value such as a cart counter can live directly in the page template:
