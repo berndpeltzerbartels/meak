@@ -207,7 +207,7 @@ class PageController {
      */
     handleUpdateEventNow() {
         const source = this.resolvedURL;
-        return this.client.loadPageData(source).then(response => {
+        return this.client.loadPageData(source, { refresh: true }).then(response => {
             if (source !== this.resolvedURL) return;
             updateStores(response);
             if (response.nextURL) {

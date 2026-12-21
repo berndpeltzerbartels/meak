@@ -26,7 +26,10 @@ class PlayerClientsTest {
         assertThat(view(bob)).isEqualTo("bob/null/0");
         assertThat(alice.getDocument().getElementsByClass("meak-toast")).hasSize(1);
         assertThat(bob.getDocument().getElementsByClass("meak-toast")).isEmpty();
-        alice.getDocument().getElementsByClass("meak-toast").get(0).remove();
+        var toast = alice.getDocument().getElementsByClass("meak-toast").get(0);
+        events.publishToUser("turn", "alice");
+        assertThat(alice.getDocument().getElementsByClass("meak-toast")).containsExactly(toast);
+        toast.remove();
         events.publishToUser("turn", "alice");
         assertThat(alice.getDocument().getElementsByClass("meak-toast")).isEmpty();
         events.publishToClient("turn", bob.getLocalStorage().getItem("meak.clientId"));

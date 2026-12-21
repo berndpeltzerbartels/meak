@@ -105,8 +105,8 @@ class HttpClient extends Client {
     }
 
 
-    async loadPageData(resolvedURL) {
-        app.messageHandler.clearMessages();
+    async loadPageData(resolvedURL, { refresh = false } = {}) {
+        if (!refresh) app.messageHandler.clearMessages();
         this.resolvedURL = resolvedURL;
         const request = this.createPageRequest(resolvedURL, null, null);
         try {
@@ -123,7 +123,7 @@ class HttpClient extends Client {
      * @returns {Promise<ServerResponse>}
      */
     async loadFrontletData(frontletInstance, frontletState) {
-        app.messageHandler.clearMessages();
+        // Refreshing one component must not dismiss a toast from another response.
         const request = this.createFrontletRequest(frontletInstance, frontletState, null, null, null);
         try {
             const response = await this.httpConnector.post(this.resolveFrontletUri('/meak/frontlet/model', frontletInstance.frontlet.id), request, {});
