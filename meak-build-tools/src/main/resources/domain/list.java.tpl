@@ -5,20 +5,20 @@ import dev.meak.ModelData;
 import java.util.List;
 
 @Frontlet
-public class @name@ListFrontlet {
+class @name@ListFrontlet {
     private final @name@Service service;
 
-    public @name@ListFrontlet(@name@Service service) {
+    @name@ListFrontlet(@name@Service service) {
         this.service = service;
     }
 
     @ModelData("items")
-    public List<@name@> items() {
+    List<@name@> items() {
         return service.all();
     }
 
     @Action("delete")
-    public void delete(@ActionParameter("id") @id@ id) {
+    void delete(@ActionParameter("id") @id@ id) {
         service.delete(id);
     }
 }

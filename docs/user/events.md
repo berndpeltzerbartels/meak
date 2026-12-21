@@ -19,7 +19,7 @@ general UI refresh mechanism.
 
 ## Declare The Refresh Key
 
-Put `@RefreshOnUpdateEvents` on every page or frontlet that should react to an event key.
+Put `@RefreshOnUpdateEvents` on every page or frontlet that should react to an event key. If the publisher and controller share a Java package, a `static final String` constant with package visibility is enough. For publishers in other packages, expose the key through a public API so callers do not depend on a UI controller.
 
 ```java
 import dev.meak.ModelData;
@@ -81,21 +81,21 @@ import dev.meak.RefreshOnUpdateEvents;
 
 @Page("/calculation.html")
 @RefreshOnUpdateEvents(Calculation.CHANGED)
-public class CalculationPage {
+class CalculationPage {
     private final Calculation job;
 
-    public CalculationPage(Calculation job) {
+    CalculationPage(Calculation job) {
         this.job = job;
     }
 
     @ModelData("status")
-    public String status() { return job.status(); }
+    String status() { return job.status(); }
 
     @Action
-    public void start() { job.start(); }
+    void start() { job.start(); }
 
     @Action
-    public void cancel() { job.cancel(); }
+    void cancel() { job.cancel(); }
 }
 ```
 
@@ -122,19 +122,19 @@ import dev.meak.RefreshEventPublisher;
 import dev.meak.context.Component;
 
 @Component
-public class Calculation {
-    public static final String CHANGED = "calculation-changed";
+class Calculation {
+    static final String CHANGED = "calculation-changed";
     private final RefreshEventPublisher events;
     private String status = "Ready";
     private Thread worker;
 
-    public Calculation(RefreshEventPublisher events) {
+    Calculation(RefreshEventPublisher events) {
         this.events = events;
     }
 
-    public synchronized String status() { return status; }
+    synchronized String status() { return status; }
 
-    public void start() {
+    void start() {
         synchronized (this) {
             if (worker != null) return;
             status = "Calculating…";
@@ -145,7 +145,7 @@ public class Calculation {
         events.publishToAll(CHANGED);
     }
 
-    public void cancel() {
+    void cancel() {
         synchronized (this) {
             if (worker == null) return;
             worker.interrupt();

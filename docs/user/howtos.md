@@ -88,7 +88,7 @@ In an existing Java app, create `ProductsPage.java` in the application package. 
 import dev.meak.Page;
 
 @Page("/products.html")
-public class ProductsPage {}
+class ProductsPage {}
 ```
 
 Create `ProductsPage.html` beside it with `<html xmlns:m="https://meak.dev/xsd"><body><h1>Products</h1></body></html>`. Link from the home template with `<a m:page="/products.html">Products</a>`.
@@ -236,7 +236,7 @@ import dev.meak.FormData;
 import dev.meak.ModalParameter;
 
 @FormData("customer")
-public Customer form(@ModalParameter("id") Long id) {
+Customer form(@ModalParameter("id") Long id) {
     return service.form(id);
 }
 ```
@@ -274,7 +274,7 @@ import dev.meak.ModalParameter;
 import dev.meak.ModalResponse;
 
 @Action("save")
-public ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
+ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
     service.save(id, form);
     return ModalResponse.close().reloadParent();
 }
@@ -338,7 +338,7 @@ import dev.meak.Roles;
 
 @Action("approve")
 @Roles("ADMIN")
-public void approve(@ActionParameter("id") Long id) {
+void approve(@ActionParameter("id") Long id) {
     service.approve(id);
 }
 ```
@@ -536,7 +536,7 @@ import dev.meak.QueryParameter;
 import java.util.List;
 
 @ModelData("members")
-public List<Member> members(@QueryParameter("status") @NullAllowed String status) {
+List<Member> members(@QueryParameter("status") @NullAllowed String status) {
     return status == null || status.isBlank() ? repository.findAll() : repository.findByStatus(status);
 }
 ```

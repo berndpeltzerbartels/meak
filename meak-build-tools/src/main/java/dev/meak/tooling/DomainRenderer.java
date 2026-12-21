@@ -70,7 +70,7 @@ final class DomainRenderer {
         source("Mapper", template("mapper"));
         source("ServiceImpl", template("service"));
         source("sPage", "import dev.meak.Page" + end + "\n\n@Page(\"/@table@.html\")\n"
-                + (kotlin ? "class @name@sPage" : "public class @name@sPage {}"));
+                + (kotlin ? "class @name@sPage" : "class @name@sPage {}"));
         source("ListFrontlet", template("list"));
         source("FormFrontlet", template("form"));
         html("sPage", "page");

@@ -23,26 +23,26 @@ import dev.meak.ModalParameter;
 import dev.meak.ModalResponse;
 
 @Modal
-public class EditCustomerModal {
+class EditCustomerModal {
     private final CustomerService service;
 
-    public EditCustomerModal(CustomerService service) {
+    EditCustomerModal(CustomerService service) {
         this.service = service;
     }
 
     @FormData("customer")
-    public Customer form(@ModalParameter("id") Long id) {
+    Customer form(@ModalParameter("id") Long id) {
         return service.form(id);
     }
 
     @Action("save")
-    public ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
+    ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
         service.save(id, form);
         return ModalResponse.close().reloadParent();
     }
 
     @Action("cancel")
-    public ModalResponse cancel() {
+    ModalResponse cancel() {
         return ModalResponse.close();
     }
 }
@@ -102,20 +102,20 @@ import dev.meak.ModalParameter;
 import dev.meak.ModalResponse;
 
 @Modal
-public class ObservationNoteModal {
+class ObservationNoteModal {
     private final ObservationService service;
 
-    public ObservationNoteModal(ObservationService service) {
+    ObservationNoteModal(ObservationService service) {
         this.service = service;
     }
 
     @ModelData("entry")
-    public Observation entry(@ModalParameter("id") Long id) {
+    Observation entry(@ModalParameter("id") Long id) {
         return service.all().stream().filter(item -> id.equals(item.id())).findFirst().orElseThrow();
     }
 
     @Action("close")
-    public ModalResponse close() {
+    ModalResponse close() {
         return ModalResponse.close();
     }
 }

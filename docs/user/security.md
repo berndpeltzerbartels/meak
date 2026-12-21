@@ -398,7 +398,7 @@ import dev.meak.Roles;
 
 @Page("/members.html")
 @Roles("ADMIN")
-public class MembersPage {
+class MembersPage {
     // Keep the existing constructor, model providers and actions here.
 }
 ```
@@ -423,12 +423,12 @@ import java.util.Optional;
 import java.util.Set;
 
 @Component
-public class LocalAdmin implements UserAccountService<UserAccountImpl> {
+class LocalAdmin implements UserAccountService<UserAccountImpl> {
     private static final String ID = "master";
     private final LocalCredentialRepository records;
     private final LocalCredentialService passwords;
 
-    public LocalAdmin(LocalCredentialRepository records, LocalCredentialService passwords) {
+    LocalAdmin(LocalCredentialRepository records, LocalCredentialService passwords) {
         this.records = records;
         this.passwords = passwords;
     }
@@ -555,16 +555,16 @@ import java.util.Optional;
 import java.util.Set;
 
 @Component
-public class Accounts implements UserAccountService<UserAccountImpl> {
+class Accounts implements UserAccountService<UserAccountImpl> {
     private final LocalCredentialRepository records;
     private final LocalCredentialService passwords;
 
-    public Accounts(LocalCredentialRepository records, LocalCredentialService passwords) {
+    Accounts(LocalCredentialRepository records, LocalCredentialService passwords) {
         this.records = records;
         this.passwords = passwords;
     }
 
-    public synchronized boolean register(String id, String password) {
+    synchronized boolean register(String id, String password) {
         if (records.findByUserId(id).isPresent()) return false;
         passwords.setPassword(id, password);
         return true;
@@ -605,18 +605,18 @@ import dev.meak.PageResponse;
 import dev.meak.QueryParameter;
 
 @Page("/register.html")
-public class RegisterPage {
+class RegisterPage {
     private final Accounts accounts;
 
-    public RegisterPage(Accounts accounts) { this.accounts = accounts; }
+    RegisterPage(Accounts accounts) { this.accounts = accounts; }
 
     public record Registration(String username, String password) {}
 
     @FormData("account")
-    public Registration form() { return new Registration("", ""); }
+    Registration form() { return new Registration("", ""); }
 
     @Action
-    public PageResponse register(@FormData("account") Registration form) {
+    PageResponse register(@FormData("account") Registration form) {
         String id = form.username() == null ? "" : form.username().strip();
         String password = form.password();
         String result;
@@ -627,7 +627,7 @@ public class RegisterPage {
     }
 
     @ModelData("notice")
-    public String notice(@QueryParameter("result") @NullAllowed String result) {
+    String notice(@QueryParameter("result") @NullAllowed String result) {
         return switch (result == null ? "" : result) {
             case "name" -> "Use 3–30 letters, digits or underscores.";
             case "password" -> "Choose a password of at least 15 characters.";

@@ -2,11 +2,11 @@ import @component@;
 import java.util.List;
 
 @Component
-public class @name@ServiceImpl implements @name@Service {
+class @name@ServiceImpl implements @name@Service {
     private final @name@Repository repository;
     private final @name@Mapper mapper;
 
-    public @name@ServiceImpl(@name@Repository repository, @name@Mapper mapper) {
+    @name@ServiceImpl(@name@Repository repository, @name@Mapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
     }

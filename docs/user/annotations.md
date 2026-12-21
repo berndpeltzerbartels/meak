@@ -10,6 +10,8 @@ Most applications start with `@Page`, `@ModelData`, `@Action`, `@FormData`, `@Pa
 Use [Core model](core-model.md), [Navigation and responses](navigation.md), [Routers](routers.md), [Forms and validation](forms-and-validation.md),
 and [Security](security.md) for complete examples.
 
+Java pages, frontlets and modals can use package-private classes, constructors and annotated methods. Use `public` when another package needs access. Java visibility does not protect a route or action. Use `@Roles` or `@Authenticated` to restrict browser access.
+
 ## Required annotation arguments
 
 | Annotation | Value | How to check it |

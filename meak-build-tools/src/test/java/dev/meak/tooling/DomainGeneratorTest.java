@@ -109,6 +109,13 @@ class DomainGeneratorTest {
                         assertTrue(all.contains("row.published = requireNotNull(form.published)"));
                     }
                     String prefix = "src/main/" + language.dir() + "/example/book/Book";
+                    if (language == DomainModel.Language.JAVA) {
+                        for (String type : java.util.List.of("sPage", "ListFrontlet", "FormFrontlet")) {
+                            String controller = files.get(prefix + type + ".java");
+                            assertTrue(controller.contains("class Book" + type));
+                            assertFalse(controller.contains("public "), controller);
+                        }
+                    }
                     var mapper = files.get(prefix + "Mapper." + language.extension);
                     var service = files.get(prefix + "ServiceImpl." + language.extension);
                     assertTrue(mapper.contains(spring ? "org.springframework.stereotype.Component" : "dev.meak.context.Component"));

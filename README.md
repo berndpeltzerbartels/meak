@@ -40,15 +40,15 @@ import dev.meak.WelcomePage;
 
 @WelcomePage
 @Page("/workshop.html")
-public class WorkshopPage {
+class WorkshopPage {
     @ModelData("price")
-    public String prompt() {
+    String prompt() {
         return "Choose your seats";
     }
 
     @Action("quote")
     @ModelData("price")
-    public String quote(@ActionParameter("seats") int seats) {
+    String quote(@ActionParameter("seats") int seats) {
         int rate = seats >= 4 ? 20 : 25;
         return "Total €" + seats * rate;
     }
