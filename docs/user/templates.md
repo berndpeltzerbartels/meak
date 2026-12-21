@@ -120,6 +120,27 @@ Keep complex business rules in Java `@ModelData` methods. Use template expressio
 
 ## Template shortcuts
 
+Expressions read the JSON sent to the browser. For ordinary DTOs use instance fields or Java record components.
+Private and inherited fields work. Static and transient fields are excluded. A getter alone does not publish a
+property. For example, `getPieceClass()` without a field leaves `${sq.pieceClass}` empty even if 0.3.0 accepts it.
+Compute the value when you construct the view model. Exclude secrets from the model. MEAK has a separate enum
+adapter that exposes public getters on enums with additional fields.
+
+Inside `m:repeat="row:rows"`, a nested `m:repeat="sq:row.squares"` can read a list of records.
+Each repeated square can be a drop target. A conditional child can be the drag source. Here `sq` has the
+components `id`, `glyph`, `white` and `pieceClass`.
+
+```html
+<div m:repeat="sq:row.squares" id="sq-${sq.id}" m:drop="move(from, target='${sq.id}')">
+  <span m:if="sq.white" class="${sq.pieceClass}" id="piece-${sq.id}" m:drag="from:${sq.id}">${sq.glyph}</span>
+</div>
+```
+
+The action takes `@ActionParameter("from") String from` and `@ActionParameter("target") String target`.
+Validate the move on the server. In a MEAK test import `dev.meak.test.dom.DragAndDrop` and call
+`new DragAndDrop(doc.getElementById("piece-e2"), doc.getElementById("sq-e4")).doDragAndDrop()`.
+Read the elements again after the action.
+
 | Task | Expression |
 | --- | --- |
 | Count an already loaded list | `size(pending)`, `count(pending)` or `length(pending)` |

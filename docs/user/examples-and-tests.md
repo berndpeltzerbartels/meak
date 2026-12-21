@@ -444,6 +444,54 @@ A mock records calls without delivering them. For [delivery to another browser](
 
 ## Test API at a glance
 
+Choose one context setup per test. Both examples open the customer list from the Java customer project.
+
+**JUnit Jupiter with annotations.** Use this for generated tests and when the same setup works for the whole class.
+The extension supplies the context as a test method parameter. Alternatively declare an unannotated field
+`private IntegrationTestContext context;` in the test class. Never add `@Inject` to that field. Use `@Inject`
+for application beans, such as a service registered in the test context.
+
+```java
+package example.customer;
+
+import dev.meak.boot.test.MeakTest;
+import dev.meak.context.IntegrationTestContext;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@MeakTest(packageClasses = CustomersPage.class)
+class AnnotatedListTest {
+    @Test
+    void opensList(IntegrationTestContext context) {
+        var doc = context.openPage("/customers.html").getDocument();
+        assertNotNull(doc.getElementById("add"));
+    }
+}
+```
+
+**Explicit builder.** Use this for handwritten tests with different dependencies, login identities or data setup per test.
+Call `build()` inside the test without `@MeakTest`. This example scans the same package. To skip scanning,
+register just the required classes and instances with `withSingleton` as shown below.
+
+```java
+package example.customer;
+
+import dev.meak.context.IntegrationTestContext;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+class BuilderListTest {
+    @Test
+    void opensList() {
+        var context = IntegrationTestContext.builder()
+                .withBasePackageClass(CustomersPage.class)
+                .build();
+        var doc = context.openPage("/customers.html").getDocument();
+        assertNotNull(doc.getElementById("add"));
+    }
+}
+```
+
 | Type | Calls for a typical UI test |
 | --- | --- |
 | `dev.meak.context.IntegrationTestContext` | `builder()`, `context.getSingleton(OrderService.class)`, `getOptionalSingleton(type)`, `openPage("/orders.html")`, `simulatePushEvent(key)` |

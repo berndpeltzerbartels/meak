@@ -11,7 +11,6 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
-import javax.lang.model.element.RecordComponentElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.ArrayType;
@@ -424,7 +423,7 @@ public class MeakValidateProcessor extends AbstractProcessor {
         }
         Map<String, TemplateDataModel> fields = new LinkedHashMap<>();
         collectTypeFields(typeElement, fields, depth);
-        if (fields.isEmpty()) {
+        if (fields.isEmpty() && typeElement.getQualifiedName().toString().startsWith("java.")) {
             fields.put("value", new TemplateDataModel("value", Map.of(), null));
         }
         return fields;
@@ -434,64 +433,42 @@ public class MeakValidateProcessor extends AbstractProcessor {
         if (type == null || "java.lang.Object".contentEquals(type.getQualifiedName())) {
             return;
         }
-        collectRecordFields(type, fields, depth);
+        // Ordinary DTOs and records are serialized from fields. MEAK has a separate enum adapter.
+        if (type.getKind() == ElementKind.ENUM) {
+            if (type.getEnclosedElements().stream().anyMatch(e -> e.getKind() == ElementKind.FIELD
+                    && !e.getModifiers().contains(Modifier.STATIC))) {
+                fields.put("name", new TemplateDataModel("name", Map.of(), null));
+                collectEnumGetters(type, fields, depth);
+            }
+            return;
+        }
         collectMemberFields(type, fields, depth);
-        collectBeanProperties(type, fields, depth);
         TypeElement superType = asTypeElement(type.getSuperclass());
         collectTypeFields(superType, fields, depth);
     }
 
-    private void collectRecordFields(TypeElement type, Map<String, TemplateDataModel> fields, int depth) {
-        for (RecordComponentElement component : type.getRecordComponents()) {
-            String name = component.getSimpleName().toString();
-            fields.putIfAbsent(name, dataModel(name, component.asType(), depth - 1));
-        }
-    }
-
     private void collectMemberFields(TypeElement type, Map<String, TemplateDataModel> fields, int depth) {
         for (Element enclosedElement : type.getEnclosedElements()) {
-            if (enclosedElement.getKind() == ElementKind.FIELD && !enclosedElement.getModifiers().contains(Modifier.STATIC)) {
-                String name = enclosedElement.getSimpleName().toString();
+            if (enclosedElement.getKind() == ElementKind.FIELD && !enclosedElement.getModifiers().contains(Modifier.STATIC)
+                    && !enclosedElement.getModifiers().contains(Modifier.TRANSIENT)) {
+                String name = annotationStringValue(enclosedElement, "com.google.gson.annotations.SerializedName", "value")
+                        .orElseGet(() -> enclosedElement.getSimpleName().toString());
                 fields.putIfAbsent(name, dataModel(name, enclosedElement.asType(), depth - 1));
             }
         }
     }
 
-    private void collectBeanProperties(TypeElement type, Map<String, TemplateDataModel> fields, int depth) {
-        for (Element enclosedElement : type.getEnclosedElements()) {
-            if (enclosedElement.getKind() == ElementKind.METHOD) {
-                ExecutableElement method = (ExecutableElement) enclosedElement;
-                propertyName(method).ifPresent(name -> fields.putIfAbsent(name, dataModel(name, propertyType(method), depth - 1)));
-            }
+    private void collectEnumGetters(TypeElement type, Map<String, TemplateDataModel> fields, int depth) {
+        for (Element member : type.getEnclosedElements()) {
+            if (!(member instanceof ExecutableElement method) || !method.getModifiers().contains(Modifier.PUBLIC)
+                    || method.getModifiers().contains(Modifier.STATIC) || !method.getParameters().isEmpty()
+                    || method.getReturnType().getKind() == TypeKind.VOID) continue;
+            String name = method.getSimpleName().toString();
+            int prefix = name.startsWith("get") ? 3 : name.startsWith("is") ? 2 : 0;
+            if (prefix == 0 || name.length() <= prefix) continue;
+            String key = decapitalize(name.substring(prefix));
+            fields.putIfAbsent(key, dataModel(key, method.getReturnType(), depth - 1));
         }
-    }
-
-    private TypeMirror propertyType(ExecutableElement method) {
-        if (method.getParameters().size() == 1) {
-            VariableElement parameter = method.getParameters().get(0);
-            return parameter.asType();
-        }
-        return method.getReturnType();
-    }
-
-    private Optional<String> propertyName(ExecutableElement method) {
-        if (method.getModifiers().contains(Modifier.STATIC)) {
-            return Optional.empty();
-        }
-        if (method.getReturnType().getKind() == TypeKind.VOID && method.getParameters().isEmpty()) {
-            return Optional.empty();
-        }
-        String methodName = method.getSimpleName().toString();
-        if (method.getParameters().isEmpty() && methodName.startsWith("get") && methodName.length() > 3) {
-            return Optional.of(decapitalize(methodName.substring(3)));
-        }
-        if (method.getParameters().isEmpty() && methodName.startsWith("is") && methodName.length() > 2) {
-            return Optional.of(decapitalize(methodName.substring(2)));
-        }
-        if (method.getParameters().size() == 1 && methodName.startsWith("set") && methodName.length() > 3) {
-            return Optional.of(decapitalize(methodName.substring(3)));
-        }
-        return Optional.empty();
     }
 
     private TypeElement asTypeElement(TypeMirror type) {

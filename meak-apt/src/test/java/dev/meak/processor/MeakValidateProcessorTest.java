@@ -596,7 +596,7 @@ class MeakValidateProcessorTest {
     }
 
     @Test
-    void acceptsBeanPropertiesAsFormFields() throws IOException {
+    void acceptsPrivateFieldsWithAccessorsAsFormFields() throws IOException {
         Path templateFile = tempDir.resolve("src/main/java/example/ProbePage.html");
         Files.createDirectories(templateFile.getParent());
         Files.writeString(templateFile, """
@@ -625,6 +625,8 @@ class MeakValidateProcessorTest {
                     }
 
                     static class CustomerForm {
+                        private String firstName;
+                        private boolean active;
                         String getFirstName() {
                             return "";
                         }
@@ -637,6 +639,57 @@ class MeakValidateProcessorTest {
                 """);
 
         assertThat(errorMessages(diagnostics)).isEmpty();
+    }
+
+    @Test
+    void rejectsComputedPropertiesOnRepeatedModelItems() throws IOException {
+        Path page = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(page.getParent());
+        Files.writeString(page, """
+                <html><body><div m:repeat="sq:squares">
+                  <span m:if="sq.hasPiece" class="${sq.pieceClass}">${sq.glyph}</span>
+                </div></body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.ModelData;
+                import dev.meak.Page;
+                import java.util.List;
+                @Page("/probe.html")
+                class ProbePage {
+                    @ModelData("squares") List<Square> squares() { return List.of(); }
+                    static class Square {
+                        private String glyph;
+                        public String getPieceClass() { return "white"; }
+                        public boolean isHasPiece() { return true; }
+                    }
+                }
+                """, "-Ameak.allErrors=true");
+        assertThat(String.join(" ", errorMessages(diagnostics)))
+                .contains("sq.pieceClass", "sq.hasPiece", "computed getter").doesNotContain("sq.glyph");
+    }
+
+    @Test
+    void rejectsGetterAndSetterWithoutFormField() throws IOException {
+        Path page = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(page.getParent());
+        Files.writeString(page, """
+                <html><body><m:form binding="customer"><m:input binding="value"/></m:form></body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.FormData;
+                import dev.meak.Page;
+                @Page("/probe.html")
+                class ProbePage {
+                    @FormData("customer") CustomerForm customer() { return new CustomerForm(); }
+                    static class CustomerForm {
+                        public String getValue() { return ""; }
+                        public void setValue(String value) {}
+                    }
+                }
+                """);
+        assertThat(String.join(" ", errorMessages(diagnostics))).contains("value", "getter");
     }
 
     @Test

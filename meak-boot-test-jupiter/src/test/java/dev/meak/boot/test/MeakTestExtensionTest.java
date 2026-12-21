@@ -22,6 +22,21 @@ class MeakTestExtensionTest {
 
     private IntegrationTestContext context;
 
+    @MeakTest
+    static class IncorrectContextField {
+        @Inject IntegrationTestContext context;
+    }
+
+    @Test
+    void explainsHowToReceiveTheContext() {
+        var factory = org.mockito.Mockito.mock(org.junit.jupiter.api.extension.TestInstanceFactoryContext.class);
+        org.mockito.Mockito.doReturn(IncorrectContextField.class).when(factory).getTestClass();
+        var error = org.junit.jupiter.api.Assertions.assertThrows(
+                org.junit.jupiter.api.extension.TestInstantiationException.class,
+                () -> new MeakTestExtension().createTestInstance(factory, null));
+        org.junit.jupiter.api.Assertions.assertTrue(error.getMessage().contains("Remove @Inject"));
+    }
+
     private boolean initCalled;
 
     @Mock

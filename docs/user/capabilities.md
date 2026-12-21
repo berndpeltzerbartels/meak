@@ -2,6 +2,10 @@
 
 Build a single-page web application in Java, Kotlin or Groovy with annotated server-side controllers and HTML templates. MEAK supplies the browser runtime. You can build interactive screens without writing JavaScript, running npm or maintaining a separate frontend build.
 
+Standalone means MEAK Boot. A normal MEAK Boot `@Component` is shared across visitors.
+Keep per-user state separate. A regular void page action reloads the page model in the calling browser.
+Use refresh events to update other browsers.
+
 ## When to choose MEAK
 
 Consider an order desk. A user filters orders, opens a row in a dialog, corrects a date and saves. The server validates the input, checks access and writes to the database. Only the list needs to refresh. This is a good fit when a JVM team wants to own that whole interaction in one application.
@@ -9,6 +13,7 @@ Consider an order desk. A user filters orders, opens a row in a dialog, corrects
 - **Screens and navigation** — link to bookmarkable pages, reuse independent parts of a screen, render lists and conditions, or open [dialogs](modals.md) over the current view.
 - **Input** — bind fields to typed objects, format values, upload files, validate input, display errors and handle [multiple submit buttons](forms-and-validation.md#multiple-submit-actions).
 - **Internationalization (i18n)** — built-in validation messages are available in English, German, French, Spanish and Polish. [Translate your labels and UI text](forms-and-validation.md#translate-validation-messages) and override only the defaults you want to change.
+- **Drag and drop** — move a card or game piece with `m:drag` and `m:drop` inside `m:repeat`. The [drop action](drag-and-drop.md) runs on the server.
 - **Live updates without polling** — when a dispatcher assigns an order, other operators can see their lists update without reloading the page. [Push a refresh event](howtos.md#refresh-other-browsers) to all browsers, one client or all connected devices of one signed-in user. MEAK handles the Server-Sent Events (SSE) connection and refreshes the affected page or component. No custom JavaScript is required.
 - **Data and access** — use [SQL](sql.md) with migrations, [MongoDB](mongodb.md), or existing services. Protect operations with [authentication and role checks](security.md). Your service decides which records a user may access.
 - **Larger applications** — group controllers, templates and tests by business capability. Split independently deployed UI areas with [microfrontends](advanced/microfrontend-architecture.md) when needed. A lightweight runtime does not limit the number of features.

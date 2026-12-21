@@ -12,6 +12,10 @@ payload values, file drops, or custom pointer behavior, use custom JavaScript.
 Drag and drop actions are testable with normal MEAK integration tests. You do not need a real browser just to verify that
 a drop calls the expected `@Action` method with the expected values; use `DragAndDrop` from `meak-test` for that.
 
+Inside a repeated board, put `m:drop` on each square and `m:drag` on the child showing the piece. Use `m:if` to
+limit which pieces can be dragged. See the [nested repeat example](templates.md#template-shortcuts).
+A void page action refreshes the model for the current browser. Check move legality in Java.
+
 ## Basic Pattern
 
 The drag element defines one value and gives that value a name:

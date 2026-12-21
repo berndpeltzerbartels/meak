@@ -2,6 +2,10 @@
 
 Start with the behavior you want. For a working change, pick a [how-to](howtos.md).
 
+## Standalone
+
+Choose `meak-boot` for the standalone JVM runtime with built-in dependency injection, or `meak-boot-native` for GraalVM Native Image. Both accept third-party libraries. Choose `spring-boot` for Spring integration. See [runtime choice](runtime-and-dependencies.md#runtime-choice).
+
 ## Page
 
 A navigable screen with a URL. Its [page controller](navigation.md#page-urls-and-path-variables) uses `@Page` and supplies data and actions for an HTML template. Choose a page when users should bookmark the destination.

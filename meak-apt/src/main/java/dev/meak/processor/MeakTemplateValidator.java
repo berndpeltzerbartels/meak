@@ -684,7 +684,7 @@ class MeakTemplateValidator {
             }
             for (var fieldEntry : formEntry.getValue().entrySet()) {
                 if (!formData.hasField(fieldEntry.getKey())) {
-                    errors.add(fieldEntry.getValue(), "Template binds field \"" + fieldEntry.getKey() + "\" on @FormData \"" + formData.name() + "\", but that field does not exist on the form object.");
+                    errors.add(fieldEntry.getValue(), "Template binds field \"" + fieldEntry.getKey() + "\" on @FormData \"" + formData.name() + "\", but that field does not exist on the form object. Bind a serialized field or record component, not a getter alone.");
                     if (errors.shouldStop()) {
                         return;
                     }
@@ -703,7 +703,7 @@ class MeakTemplateValidator {
             }
             String invalidProperty = firstInvalidProperty(model, propertyPath.properties());
             if (invalidProperty != null) {
-                errors.add(propertyPath.line(), "Template uses property \"" + invalidProperty + "\" in \"" + propertyPath.path() + "\", but that property does not exist on the bound object.");
+                errors.add(propertyPath.line(), "Template uses property \"" + invalidProperty + "\" in \"" + propertyPath.path() + "\", but that property does not exist on the bound object. Use a serialized field or record component. A computed getter alone does not send a value to the browser.");
                 if (errors.shouldStop()) {
                     return;
                 }

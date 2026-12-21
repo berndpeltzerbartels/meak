@@ -84,6 +84,10 @@ public class MeakTestExtension implements TestInstanceFactory, ParameterResolver
 
     private void registerTestFields(Class<?> testClass, Map<Field, Object> fields, IntegrationTestContext.Builder builder) {
         for (Field field : fields(testClass)) {
+            if (field.getType() == IntegrationTestContext.class && field.isAnnotationPresent(Inject.class)) {
+                throw new TestInstantiationException("Remove @Inject from " + field.getName()
+                        + ". @MeakTest supplies IntegrationTestContext as an unannotated field or a test method parameter.");
+            }
             var mock = isMockField(field);
             var spy = isSpyField(field);
             var captor = isCaptorField(field);
