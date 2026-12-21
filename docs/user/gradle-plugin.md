@@ -23,7 +23,7 @@ Use the plugin when you want the usual MEAK layout:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 ```
 
@@ -280,7 +280,7 @@ The current checks cover the places where mistakes are easy to miss in a browser
 | Attribute placement        | navigation attributes belong on links or buttons; form bindings belong on form controls or labels.                                                                                                                                                                                         |
 | Selection styling          | `m:selection-class` needs a surrounding `m:selection-group`.                                                                                                                                                                                                                           |
 | Template data              | expressions such as `${customer.firstName}` must have matching `@ModelData`; exposed model/form data must be used by the template.                                                                                                                                                         |
-| Template properties        | Use serialized instance fields (including inherited fields) and record components for paths like `${customer.address.city}`. In 0.3.0 validation can also accept getter-only properties that are missing in the browser. Repeat variables are checked against the element type of the repeated model data.                                        |
+| Template properties        | Use serialized instance fields (including inherited fields) and record components for paths like `${customer.address.city}`. Getter-only DTO properties are unavailable to templates. Repeat variables are checked against the element type of the repeated model data.                                        |
 | Form fields                | bindings inside `<form m:binding="...">` or `<m:form binding="...">` are checked against the matching `@FormData` object.                                                                                                                                                              |
 
 The validation is intentionally a preflight check, not a replacement for tests. It catches most common mistakes around
@@ -366,7 +366,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.3.0"
+    testImplementation "dev.meak:meak-boot-starter-test:0.4.0"
 }
 ```
 

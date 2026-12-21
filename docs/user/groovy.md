@@ -33,7 +33,7 @@ pluginManagement {
 plugins {
     id "java"
     id "groovy"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -131,6 +131,8 @@ the action is not called, the submitted values stay visible, and validation mess
 controllers.
 
 ## Template Location And Scaffolding
+
+Declare model properties with backing fields, for example `Long id`. During joint compilation Groovy 5 marks generated property accessors. Groovy 4 stubs can omit that marker, so the template validator also recognizes matching getter and setter pairs. A manually written pair without a stored field can therefore pass validation even though JSON omits the property. Check the rendered value in a page test.
 
 For Groovy controllers, you can place templates next to the controller under `src/main/groovy` or under
 `src/main/resources` using the controller package path. MEAK copies `*.html` files from `src/main/groovy` to the runtime

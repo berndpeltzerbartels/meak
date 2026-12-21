@@ -30,7 +30,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -97,7 +97,7 @@ MEAK can create a HikariCP-backed pool when HikariCP is on the application class
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -275,9 +275,7 @@ information does not have to be repeated in Java. Generated `CrudRepository` met
 tables with exactly one primary-key column. For composite primary keys, define the needed repository methods explicitly
 with `@Select`, `@Insert`, `@Update`, `@Save`, or `@Delete`.
 
-In 0.3.0, use a class with a writable ID for a database-generated key. Records work for reads and explicitly supplied IDs.
-
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 For an identity column, capture the result of `var saved = repository.save(note);`. MEAK returns a new record containing the generated ID. The input record stays unchanged. A mutable entity still receives the generated key in place.
 <!-- end-since -->
 

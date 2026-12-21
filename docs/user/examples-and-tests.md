@@ -492,12 +492,12 @@ class BuilderListTest {
 }
 ```
 
-For role checks use `withLoggedInUser(user, null)`. A password also seeds the account and credentials.
-In 0.3.0 open a page before publishing a refresh event in a test. The browser connection itself requires a browser test.
+For role checks use `withLoggedInUser(user)`. A password also seeds the account and credentials.
+The browser connection itself requires a browser test.
 
 | Type | Calls for a typical UI test |
 | --- | --- |
-| `dev.meak.context.IntegrationTestContext` | `builder()`, `context.getSingleton(OrderService.class)`, `getOptionalSingleton(type)`, `openPage("/orders.html")`, `simulatePushEvent(key)` |
+| `dev.meak.context.IntegrationTestContext` | `builder()`, `context.getSingleton(OrderService.class)`, `getOptionalSingleton(type)`, `openPage("/orders.html")`, `createClient(account)`, `simulatePushEvent(key)` |
 | `IntegrationTestContext.Builder` | `withSingleton(type)` or `withSingleton(instance)`, `withMock(type, mock)`, `withBasePackageClass(type)`, `withPackage(name)`, `withLoggedInUser(account, password)`, `build()` |
 | `dev.meak.context.TestClient` | `getDocument()`, `getWindow().location.href`, `openPage(uri)` |
 | `dev.meak.test.dom.Document` | `getElementById(id)`, `getInputElementById(id)`, `querySelector(selector)`, `querySelectorAll(selector)` |
@@ -505,12 +505,10 @@ In 0.3.0 open a page before publishing a refresh event in a test. The browser co
 
 Use `getSingleton`, not Spring's `getBean`. Each `context.openPage(uri)` returns a client. Use `client.openPage(uri)` to navigate the same client. Look up elements again after an action replaces their container.
 
-In 0.3.0 open a page before calling a service that publishes refresh events. If setup fails with
-`TestEventConnector failed for update-event key=`, check this order first. The development version ignores events
-before the first page opens. To test refresh delivery, always open the observing page before the change.
+The test publisher ignores events before the first page opens. To test refresh delivery, always open the observing page before the change.
 
 For other signatures use `meak_api` or `POST /api` with `{"symbol":"IntegrationTestContext"}`.
-Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.3.0`.
+Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.4.0`.
 
 ## Build The Test Context
 
@@ -569,23 +567,23 @@ void setUp() {
 
     context = IntegrationTestContext.builder()
             .withSingleton(AccountPage.class)
-            .withLoggedInUser(user, null)
+            .withLoggedInUser(user)
             .build();
 }
 ```
 
-Use this for pages that inject `@UserId` or require `@Roles`. With a null password MEAK supplies the identity
+Use this for pages that inject `@UserId` or require `@Roles`. Without a password MEAK supplies the identity
 without writing to the account service. With a non-null password the builder also calls
 `UserAccountService.saveUserAccount` and `LocalCredentialService.setPassword` when building the context.
 Read-only local account services can reject that write. The default `TestLocalCredentialService` keeps passwords
 in memory. A SQL credential repository cannot see those test entries. Verify real credential storage separately.
 Avoid adding production caches to make a simulated login visible in SQL.
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 For identity-only tests use `withLoggedInUser(user)`. It has the same behavior as passing a null password.
 <!-- end-since -->
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 ## Test several players
 
 Use one context for shared repositories and services. Each client owns a separate document, browser storage
@@ -624,7 +622,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.3.0"
+    testImplementation "dev.meak:meak-boot-starter-test:0.4.0"
 }
 ```
 

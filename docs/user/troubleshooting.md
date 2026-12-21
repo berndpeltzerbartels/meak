@@ -178,28 +178,27 @@ A missing string query parameter can fail during binding before the model method
 
 ## TestEventConnector failed for update-event key
 
-In MEAK 0.3.0, open the receiving page with `context.openPage(...)` before triggering a service that publishes
-refresh events. Check the original exception if a page is already open. Verify the event key and the refreshed
+Open the receiving page before triggering an update you want to observe. Verify the event key and the refreshed
 model providers. See [events](events.md) and [authentication in tests](examples-and-tests.md#authentication-in-tests).
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 The test client ignores pushes while no page is open. It starts receiving them when a page opens.
 <!-- end-since -->
 
 ## Unexpected token c in JSON at position 1
 
 If the stack mentions `HttpClient.loadPageBodyAttributes`, inspect the templates loaded at startup.
-MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The first letter in the error
+Upgrade both server and browser resources to 0.4.0. MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The first letter in the error
 depends on the attribute name. Move `<body class="auth-body">` to `<body><div class="auth-body">`
 and close the div before the body ends. A valid template can pass `meakValidate` and still hit this error.
 
 ## Field message missing after an action
 
-For `ValidationFailedException` in 0.3.0 check the full path, e.g. `/registration/passwordRepeat`.
+For `ValidationFailedException` check the full path, e.g. `/registration/passwordRepeat`.
 Verify the form binding, message key and matching `<m:message>` inside the same form.
 [Field and summary example](forms-and-validation.md#show-an-error-next-to-a-field)
 
 ## GET /meak/distributed/hosts returns 404
 
-In a standalone 0.3.0 application the browser can probe this optional endpoint at startup and again
+Standalone 0.4.0 skips discovery without a distributed controller. In a standalone 0.3.0 application the browser can probe this optional endpoint at startup and again
 after a login redirect. A missing endpoint here means no remote hosts. Investigate other 404s separately.

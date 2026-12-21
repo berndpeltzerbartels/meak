@@ -31,7 +31,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {

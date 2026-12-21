@@ -715,7 +715,7 @@ Use a public page for registration. Accept only the applicant's editable fields 
 
 ## Test a protected page
 
-For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, null).build()`. Add the page's dependencies to the same context.
+For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user).build()`. Add the page's dependencies to the same context.
 
 Use `context.openPage("/account.html")` and inspect `client.getWindow().location.href` to verify a redirect to login. Keep tests in `src/test/java`. [Full test for a guest, a regular user and an admin](security.md#provision-the-first-local-admin)
 
@@ -749,7 +749,7 @@ For a rule involving multiple fields, check the bound form in the save action be
 
 **Watch for** · Use field validators for independent constraints. For a rule shared by different callers, enforce the invariant in the service as well.
 
-For a specific field in 0.3.0, use `new ValidationFailedException("/order/deliveryDate", "order.invalidDates")`.
+For a specific field, use `new ValidationFailedException("/order/deliveryDate", "order.invalidDates")`.
 Match `<m:form binding="order">` and `<m:message message-for="deliveryDate"/>`. A bare field name does not bind.
 Chain `.addGlobalMessage("order.check")` for a summary and define both keys in the message bundle.
 

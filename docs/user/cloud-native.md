@@ -28,7 +28,7 @@ Use `meak-boot-native` instead of `meak-boot`:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -322,7 +322,7 @@ Applications that need another logging backend can replace the default through n
 
 The [complete HTTP and PostgreSQL project](https://meak.dev/ai/http-service.md) includes the Gradle build, SQL migration, HTTP routes, runtime credentials, native build and container startup. Packaged applications use a generated runner. Put initialization needed outside the IDE in application components.
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 ## Runtime configuration and probes
 
 In standalone applications a JVM system property takes precedence over an environment variable, followed by profile and base properties, then defaults. For `@Value` and `ApplicationProperties.getProperty`, uppercase the name and replace dots and hyphens with underscores. For example `meak.sql.url` maps to `MEAK_SQL_URL`. Supply `MEAK_SQL_USER` and `MEAK_SQL_PASSWORD` through the deployment environment. Set `MEAK_SQL_POOL_ENABLED=true` to use HikariCP when present.

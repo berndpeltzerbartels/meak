@@ -583,9 +583,7 @@ A system error can remain visible until the next request clears it, even if CSS 
 `.meak-toast` elements and disappear after five seconds. Without a system message container, the browser
 can also report a connection error as a toast.
 
-In MEAK 0.3.0 the browser also copies global validation messages into `#system-messages`. This can display
-the same summary twice. Keep the form summary in place. Hiding the system area would also hide connection failures.
-The development version keeps validation out of that area. If the submitted form has no global message tag,
+Validation stays with the submitted form. Keep the system area visible for technical errors. If the submitted form has no global message tag,
 it shows the summary in one temporary toast instead.
 
 ## Translate validation messages
@@ -850,8 +848,7 @@ throw new ValidationFailedException("project.delete.pipelineNotEmpty")
 
 ### Show an error next to a field
 
-In 0.3.0 the first argument of the two-argument constructor is the **full binding path**. A bare field
-name silently misses the input. The first segment is the form binding, independent of the Java variable
+Use a **full binding path** when several forms are present. The first segment is the form binding, independent of the Java variable
 name or HTML ID. A nested example is `/registration/address/city`. Use the same convention in pages,
 frontlets and modals. The return type of the action, including `PageResponse`, does not change this.
 
@@ -893,7 +890,7 @@ registration.check=Please check the highlighted fields.
 Omit `.addGlobalMessage(...)` to display only the field error. A summary is independent of field errors.
 Test both locations, correct the same open form and verify that the service saves exactly once.
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 With one form, you can also pass `passwordRepeat` or `address/city`. Use absolute paths when several forms
 participate. An invalid path now identifies the controller, action, field and available form names.
 <!-- end-since -->

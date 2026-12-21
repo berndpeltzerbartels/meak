@@ -122,7 +122,7 @@ Keep complex business rules in Java `@ModelData` methods. Use template expressio
 
 Expressions read the JSON sent to the browser. For ordinary DTOs use instance fields or Java record components.
 Private and inherited fields work. Static and transient fields are excluded. A getter alone does not publish a
-property. For example, `getPieceClass()` without a field leaves `${sq.pieceClass}` empty even if 0.3.0 accepts it.
+property. For example, `getPieceClass()` without a field leaves `${sq.pieceClass}` empty.
 Compute the value when you construct the view model. Exclude secrets from the model. MEAK has a separate enum
 adapter that exposes public getters on enums with additional fields.
 
@@ -156,7 +156,7 @@ Use one badge for both states. Counting an existing list avoids an extra reposit
 <span id="pending-count" class="count ${isEmpty(pending) ? 'muted' : 'highlight'}">${size(pending)}</span>
 ```
 
-`formatDate` uses browser date handling. A bare ISO date can shift a day west of UTC in 0.3.0.
+`formatDate` uses browser date handling. A bare ISO calendar date keeps its day across time zones.
 For calendar dates such as birthdays, keep `LocalDate` in the model and format a display value with
 Java `DateTimeFormatter` in the view mapper. Use Java `NumberFormat` for locale-specific separators or currency.
 Rounding alone does not localize a number.

@@ -22,7 +22,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -42,7 +42,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.3.0"
+    id "dev.meak.plugin" version "0.4.0"
 }
 
 repositories {
@@ -470,7 +470,7 @@ This example targets MEAK Boot's `AppContextInitializedEvent`. For Spring, call 
 
 For the [members list](howtos.md#filter-a-list-by-status), assume `@Roles("ADMIN")` on `MembersPage` and a `MemberSchema` change set that creates the members table and seeds ID 1. Put the test below in **src/test/java**. Use a separate H2 database in `src/test/resources/application.properties` with `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` and the test database credentials.
 
-Use a focused builder so the startup component does not run in this test. `IntegrationTestContext` uses `openPage` and its builder supplies `withLoggedInUser`. There are no `context.get(url)` or `context.login(...)` methods. Passing `null` for the password simulates the principal without calling `saveUserAccount` or setting a password. Passing a password seeds both services and fails if the local-only service rejects writes.
+Use a focused builder so the startup component does not run in this test. `IntegrationTestContext` uses `openPage` and its builder supplies `withLoggedInUser`. There are no `context.get(url)` or `context.login(...)` methods. Omitting the password simulates the principal without calling `saveUserAccount` or setting a password. Passing a password seeds both services and fails if the local-only service rejects writes.
 
 `src/test/java/example/club/MembersPageTest.java`
 
@@ -504,7 +504,7 @@ class MembersPageTest {
         var user = new UserAccountImpl();
         user.setUserId("reader");
         user.setRoles(Set.of("USER"));
-        var client = app().withLoggedInUser(user, null).build().openPage("/members.html");
+        var client = app().withLoggedInUser(user).build().openPage("/members.html");
         assertTrue(client.getWindow().location.href.contains("/login.html"));
     }
 
@@ -513,7 +513,7 @@ class MembersPageTest {
         var user = new UserAccountImpl();
         user.setUserId("master");
         user.setRoles(Set.of("ADMIN"));
-        var context = app().withLoggedInUser(user, null).build();
+        var context = app().withLoggedInUser(user).build();
         var doc = context.openPage("/members.html").getDocument();
         assertNotNull(doc.getElementById("row-1"));
     }
@@ -687,10 +687,10 @@ Keep the hidden state binding. Link to the public registration page with a regul
 
 Open the protected page as a guest. Follow the registration link, create a user, try the same ID with a
 different password and confirm that only the original password works. Check a second browser for leaked messages.
-For an authorization test use `withLoggedInUser(user, null)` in 0.3.0. Exercise real signup and password storage
+For an authorization test use `withLoggedInUser(user)`. Exercise real signup and password storage
 against a running application. The default test credential service stores passwords in memory independently of SQL.
 
-<!-- since:0.3.1 -->
+<!-- since:0.4.0 -->
 ## Sign out of the current browser
 
 With `meak-authentication`, add a dedicated button to an authenticated page.
@@ -702,15 +702,7 @@ With `meak-authentication`, add a dedicated button to an authenticated page.
 The client posts to `/meak/auth/logout` with `X-Meak-Logout: 1`. A successful response expires both local authentication cookies and the browser navigates to `/`. This leaves external identity provider sessions and other devices signed in. Already copied tokens remain valid until expiry.
 <!-- end-since -->
 
-## Logout in 0.3.0
-
-A custom HTTP controller in a MEAK Boot application requires `implementation "dev.meak:meak-http-controller"`
-on the compile classpath for `dev.meak.http.Controller`. A runtime dependency alone does not make the annotation
-available to the compiler. Ordinary SPA actions require no extra HTTP controller.
-
-
-MEAK 0.3.0 provides no built-in logout action or `m:logout` attribute. Returning to the login page does not
-end a session. Changing a local password does not revoke existing tokens. Treat logout as a separate requirement.
+Changing a local password does not revoke existing tokens.
 
 ## Custom Login Template
 
@@ -1140,8 +1132,8 @@ Add one repository implementation to validate user passwords and client secrets.
 For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:0.3.0"
-implementation "dev.meak:meak-idp-credentials-sql:0.3.0"
+implementation "dev.meak:meak-idp-server:0.4.0"
+implementation "dev.meak:meak-idp-credentials-sql:0.4.0"
 ```
 
 In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.
