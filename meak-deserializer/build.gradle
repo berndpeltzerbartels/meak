@@ -30,7 +30,7 @@ java {
 var lombokVersion = rootProject.ext.libraryVersions.lombok
 var junitVersion = rootProject.ext.libraryVersions.junit
 var assertjVersion = rootProject.ext.libraryVersions.assertj
-var jacksonVersion = "2.14.1"
+var jacksonVersion = rootProject.ext.libraryVersions.jackson
 var gsonVersion = rootProject.ext.libraryVersions.gson
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var groovyVersion = rootProject.ext.libraryVersions.groovy
