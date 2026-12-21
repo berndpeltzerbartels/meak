@@ -75,6 +75,8 @@ public class MeakTestProcessor extends AbstractProcessor {
     private void generateTestIfMissing(TypeElement type, Path outRoot) {
         Path target = targetPath(outRoot, type);
         if (Files.exists(target)) return; // never overwrite
+        if (outRoot.endsWith("java") && Files.exists(outRoot.resolveSibling("kotlin")
+                .resolve(outRoot.relativize(target)).resolveSibling(type.getSimpleName() + "Test.kt"))) return;
 
         String testContent = isGroovyTestLanguage() ? generateGroovyTestContent(type) : generateJavaTestContent(type);
         writeFile(target, testContent);

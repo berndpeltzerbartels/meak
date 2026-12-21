@@ -376,21 +376,29 @@ plugin, use the same MEAK version for all MEAK modules.
 
 See [Examples and tests](examples-and-tests.md) for the testing API and examples.
 
-## Maven for Java applications
+## Maven plugin
 
 **Development preview for 0.5.0-SNAPSHOT.** The Maven plugin is not in the 0.4.0 release. Build the framework locally with `./gradlew publishToMavenLocal` and use `mvn -Dmaven.repo.local="$HOME/.m2/meak-active" verify` in the consumer project. Use a full JDK matching your target and Maven 3.9.9 or later.
 
-In Initializr select **Java → MEAK Boot or Spring Boot → Maven**. For REST and MCP set `"buildTool":"maven"`. The default is Gradle. Maven also supports standalone HTTP services. Use Gradle for native images, Kotlin or Groovy.
+Select **Maven** in Initializr or send `"buildTool":"maven"` over REST or MCP. Gradle remains the default. Both tools support Java, Kotlin and Groovy on the JVM, including Spring Boot for SPAs and standalone HTTP services. For native builds choose standalone Java or Kotlin on GraalVM 21 and a supported driver. Spring Boot, Groovy and custom SQL drivers require the JVM.
 
 | Goal | Purpose |
 | --- | --- |
 | `mvn verify` | Validate controllers and templates, compile, run tests and package. |
 | `mvn meak:validate -Dmeak.allErrors=true` | Report all validation failures without packaging. |
-| `mvn meak:templates` | Create missing HTML files beside Java controllers. |
+| `mvn meak:templates` | Create missing HTML files without overwriting existing templates. |
 | `mvn meak:tests` | Generate missing test sources. Complete assertions and run `mvn test`. |
 | `mvn meak:domain -Dname=Customer -Dpreview=true` | Preview a CRUD package. Use `-Dcode=true` for source. Omit both flags to write new files. Requires an application class and SQL or MongoDB. |
 | `mvn meak:run -Dmeak.port=9090` | Compile and start a standalone app on port 9090. |
 | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=9090` | Use Spring Boot's plugin for Spring applications. |
+| `mvn meak:native-compile` | Build the executable under `target/native/`. |
+| `mvn meak:native-compile-for-host` | Tune the executable for the build CPU with `-march=native`. |
+| `mvn meak:native-run -Dmeak.port=9090` | Build and start the native executable. |
+| `mvn meak:native-smoke-test` | Build, start, check HTTP on port 8098 and stop. The default probe is `/` for SPAs or `/hello` for HTTP services. |
+
+Run `mvn verify` for JVM tests before building a native executable. Select GraalVM with `-Dmeak.graalVmHome=/path/to/graalvm` or `GRAALVM_HOME`. Pass extra options as one argument, for example `"-Dmeak.nativeImageArgs=-J-Xmx4g --parallelism=4"`.
+
+Use the Initializr POM for the selected language. Kotlin runs `kotlin:kapt` and Groovy runs `gmavenplus:generateStubs` in `generate-sources`. MEAK reads these Java stubs during `process-sources`, so it can also validate an HTML-only change. Keep the default stub locations. For MapStruct in Kotlin include its processor on the kapt path. The test goal creates Java tests for Java and Kotlin and Groovy tests for Groovy. Existing Kotlin tests are preserved.
 
 For an existing application, import the BOM to align MEAK versions. Declare the runtime and the test starter explicitly. Bind `meak:prepare` to generate component registries, validate even HTML-only edits and include templates under `src/main/java`. Keep your other compiler processors alongside `meak-apt`. This minimal POM uses Java 17 and SQL with H2. Configure `meak.sql.url` before using SQL. Initializr adds executable packaging and database settings.
 

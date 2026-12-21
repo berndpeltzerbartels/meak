@@ -3,6 +3,11 @@ package dev.meak.resource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -45,6 +50,30 @@ class ResourcesTest {
         write("src/main/java/example/Page.html", "content");
 
         assertTrue(resources().exists("example/Page.html"));
+    }
+
+    @Test
+    void fallsBackToTemplateFromDependencyJarWhenSourcesAreRemoved() throws Exception {
+        Path jar = tempDir.resolve("templates.jar");
+        String path = "shared/start.html";
+        try (var out = new JarOutputStream(Files.newOutputStream(jar))) {
+            out.putNextEntry(new JarEntry(path));
+            out.write("from jar".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        var thread = Thread.currentThread();
+        var original = thread.getContextClassLoader();
+        try (var loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, original)) {
+            thread.setContextClassLoader(loader);
+            var resources = resources();
+            Path source = write("src/main/resources/" + path, "local");
+            assertEquals("local", resources.getByPath("/" + path).getContent().trim());
+            Files.delete(source);
+            assertTrue(resources.exists(path));
+            assertEquals("from jar", resources.getByPath("/" + path).getContent().trim());
+        } finally {
+            thread.setContextClassLoader(original);
+        }
     }
 
     private Resources resources() {

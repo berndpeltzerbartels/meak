@@ -9,8 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-public final class RunMojo extends MeakMojo {
-    private String port;
+public class RunMojo extends MeakMojo {
+    protected String port;
 
     @Override
     void build() throws IOException, DependencyResolutionRequiredException, MojoFailureException {
@@ -21,6 +21,10 @@ public final class RunMojo extends MeakMojo {
                         + "@MeakBootApplication or @MeakHttpApplication. For Spring use mvn spring-boot:run."));
         var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         var command = new ProcessBuilder(java, "-cp", String.join(File.pathSeparator, project.getRuntimeClasspathElements()), runner);
+        launch(command);
+    }
+
+    protected void launch(ProcessBuilder command) throws IOException, MojoFailureException {
         if (port != null && !port.isBlank()) command.command().add(port);
         var app = command.directory(project.getBasedir()).inheritIO().start();
         var shutdown = new Thread(app::destroy);

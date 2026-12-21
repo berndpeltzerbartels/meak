@@ -38,8 +38,9 @@ src/main/resources/
 Use the side-by-side `src/main/java` style when you want the controller and template to be easy to find together. Use
 `src/main/resources` when your project convention keeps all resource files there.
 
-If the same resource path exists in both source roots, `src/main/java` wins. This keeps the controller-near template as
-the active development file.
+During direct development lookup, `src/main/java` wins over `src/main/resources`. Keep **one copy per classpath path**. A Gradle build with default duplicate handling rejects two copies, as does the [Maven plugin](gradle-plugin.md#maven-plugin). Move the template instead of copying it. Rebuild with `./gradlew processResources` or `mvn compile` after moving, editing or deleting a template. No clean is required. Repackage and restart a deployed JAR or native executable to pick up changes.
+
+When no source file exists, runtime lookup uses the classpath, including dependency JARs. A template supplied only by a JAR cannot be edited live. The source validator checks local templates. Test the packaged application as well when using shared templates.
 
 ## Generate Missing Templates And Tests
 

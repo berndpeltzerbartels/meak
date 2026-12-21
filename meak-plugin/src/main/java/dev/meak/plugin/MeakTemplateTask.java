@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Runs javac with -proc:only to execute the MEAK annotation processor.
- * Output: build/resources/main
+ * Output: Java source directory, preserving existing resource templates.
  */
 public class MeakTemplateTask extends JavaCompile {
 
@@ -28,6 +28,9 @@ public class MeakTemplateTask extends JavaCompile {
         // We do not produce class files; put javac "classes" into a tmp folder
         getDestinationDirectory().set(getProject().getLayout().getBuildDirectory().dir("tmp/meak-templates-classes"));
 
+        var root = getProject().getProjectDir().toPath().resolve("src/main");
+        String templateDirs = String.join(File.pathSeparator, root.resolve("resources").toString(),
+                root.resolve("kotlin").toString(), root.resolve("groovy").toString());
         // Provide compiler args lazily & correctly
         getOptions().getCompilerArgumentProviders().add(new CommandLineArgumentProvider() {
             @Override
@@ -42,6 +45,7 @@ public class MeakTemplateTask extends JavaCompile {
                 args.add("-processor");
                 args.add(getProcessorFqcn().get());
                 args.add("-Ameak.outputDir=" + out.getAbsolutePath());
+                args.add("-Ameak.templateSourceDirs=" + templateDirs);
                 return args;
             }
         });

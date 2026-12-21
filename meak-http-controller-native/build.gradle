@@ -31,6 +31,9 @@ dependencies {
     api project(":meak-http-controller")
     // The native registry must include GsonFactory at build time.
     api project(":meak-gson")
+    // NativeApp directly references these generated component registries.
+    api project(":meak-deserializer")
+    api project(":meak-security-common")
     api project(":meak-context")
     api project(":meak-controller-api")
     api project(":meak-resources")

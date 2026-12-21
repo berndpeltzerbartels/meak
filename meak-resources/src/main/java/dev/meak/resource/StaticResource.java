@@ -18,7 +18,9 @@ class StaticResource implements Resource {
     StaticResource(String resourcePath) {
         log.info("loading {}", resourcePath);
         this.resource = resourcePath;
-        content = IOUtils.getContent(getClass().getClassLoader().getResourceAsStream(resourcePath), "UTF-8"); // TODO : encoding ?
+        var stream = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourcePath);
+        if (stream == null) throw new NoSuchResourceException(resourcePath);
+        content = IOUtils.getContent(stream, "UTF-8");
         lastModified = System.currentTimeMillis();
     }
 

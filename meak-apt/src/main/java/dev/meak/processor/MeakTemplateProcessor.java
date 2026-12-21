@@ -112,8 +112,16 @@ public class MeakTemplateProcessor extends AbstractProcessor {
 
     private boolean templateExistsInSourceDirs(Path relativePath) {
         String sourceDirs = processingEnv.getOptions().get(OPT_TEMPLATE_SOURCES);
-        return sourceDirs != null && Arrays.stream(sourceDirs.split(Pattern.quote(File.pathSeparator)))
-                .anyMatch(dir -> Files.exists(Path.of(dir).resolve(relativePath)));
+        if (sourceDirs != null && Arrays.stream(sourceDirs.split(Pattern.quote(File.pathSeparator)))
+                .anyMatch(dir -> Files.exists(Path.of(dir).resolve(relativePath)))) return true;
+        try {
+            var resource = processingEnv.getFiler().getResource(javax.tools.StandardLocation.CLASS_PATH, "",
+                    relativePath.toString().replace(File.separatorChar, '/'));
+            // A stale local target/classes file must not prevent regeneration.
+            return "jar".equals(resource.toUri().getScheme());
+        } catch (IOException | IllegalArgumentException missing) {
+            return false;
+        }
     }
 
     private String applyControllerData(String template, TemplateKind kind, ControllerTemplateDescriptor descriptor) {

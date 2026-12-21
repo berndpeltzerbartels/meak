@@ -14,9 +14,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 abstract class ProcessorMojo extends MeakMojo {
+    private void addStubs(List<File> units, String language, String extension, String relative)
+            throws IOException, MojoFailureException {
+        if (languageSources(language, extension).isEmpty()) return;
+        var directory = Path.of(project.getBuild().getDirectory(), relative);
+        var stubs = collect(directory, ".java");
+        if (stubs.isEmpty()) throw new MojoFailureException("No " + language + " stubs in " + directory
+                + ". Bind " + (language.equals("kotlin") ? "kotlin:kapt" : "gmavenplus:generateStubs")
+                + " to generate-sources before running MEAK.");
+        units.addAll(stubs);
+    }
+
     void process(Processor processor, String... options)
             throws IOException, DependencyResolutionRequiredException, MojoFailureException {
-        var units = sources();
+        var units = new ArrayList<>(sources());
+        addStubs(units, "kotlin", ".kt", "kaptStubs/compile");
+        addStubs(units, "groovy", ".groovy", "generated-sources/groovy-stubs/main");
         if (units.isEmpty()) return;
         var compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) throw new MojoFailureException("Run Maven with a JDK, including javac.");

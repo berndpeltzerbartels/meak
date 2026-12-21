@@ -50,3 +50,44 @@ test -s target/classes/example/HomePage.html
 test -s target/classes/dev/meak/boot/Runner.class
 test -s target/classes/META-INF/meak/framework-components/demo.txt
 test -s target/surefire-reports/TEST-example.HomePageTest.xml
+
+# No clean from here on. Check actual output rather than the development lookup.
+template=example/HomePage.html
+check_template() {
+    run package -DskipTests
+    cmp "$1" "target/classes/$2"
+    unzip -p target/demo-1.0.jar "$2" | cmp "$1" -
+}
+mkdir -p src/main/resources/example
+echo '<html><body>${greeting} Edited</body></html>' >"src/main/java/$template"
+touch -t 200101010101 "src/main/java/$template"
+check_template "src/main/java/$template" "$template"
+cp "src/main/java/$template" "src/main/resources/$template"
+if run package >duplicate.log 2>&1; then echo 'Duplicate template accepted'; exit 1; fi
+grep -F 'Duplicate template example/HomePage.html' duplicate.log
+rm "src/main/java/$template"
+echo '<html><body>${greeting} Resources</body></html>' >"src/main/resources/$template"
+run meak:templates
+test ! -f "src/main/java/$template"
+check_template "src/main/resources/$template" "$template"
+mkdir -p src/main/resources/shared
+mv "src/main/resources/$template" src/main/resources/shared/start.html
+awk '/^@Page/ {print "@dev.meak.HtmlFile(\"/shared/start.html\")"} {print}' src/main/java/example/HomePage.java > edited.java
+mv edited.java src/main/java/example/HomePage.java
+check_template src/main/resources/shared/start.html shared/start.html
+test ! -f "target/classes/$template"
+if jar tf target/demo-1.0.jar | grep -Fx "$template"; then echo 'Stale template packaged'; exit 1; fi
+
+# Move the annotated template to a fixture JAR. The generator must not shadow it.
+jar cf templates.jar -C src/main/resources shared/start.html
+rm src/main/resources/shared/start.html
+awk '/^  <dependencies>$/ {
+    print
+    print "    <dependency><groupId>example</groupId><artifactId>templates</artifactId><version>1</version>"
+    print "      <scope>system</scope><systemPath>${project.basedir}/templates.jar</systemPath></dependency>"
+    next
+} {print}' pom.xml > fixture.xml
+mv fixture.xml pom.xml
+run compile meak:templates test
+test ! -e target/classes/shared/start.html
+test ! -e src/main/java/shared/start.html

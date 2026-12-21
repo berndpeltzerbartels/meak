@@ -1,4 +1,4 @@
-description = 'Maven goals for MEAK Java applications.'
+description = 'Maven goals for MEAK applications.'
 apply from: rootProject.file('gradle/build-tool-publication.gradle')
 publishing.publications.mavenJava.pom.packaging = 'maven-plugin'
 
@@ -20,7 +20,7 @@ def descriptor = tasks.register('generatePluginDescriptor') {
             def xml = new groovy.xml.MarkupBuilder(writer)
             xml.plugin {
                 name('MEAK Maven Plugin')
-                xml.description('Build and validate MEAK Java applications')
+                xml.description('Build and validate MEAK applications')
                 groupId(project.group.toString())
                 artifactId(project.name)
                 xml.version(project.version.toString())
@@ -33,7 +33,11 @@ def descriptor = tasks.register('generatePluginDescriptor') {
                         templates: 'Create missing HTML templates',
                         tests: 'Create missing integration tests',
                         domain: 'Generate a persistent CRUD feature',
-                        run: 'Launch a MEAK Boot application'
+                        run: 'Launch a MEAK Boot application',
+                        'native-compile': 'Build a portable native executable',
+                        'native-compile-for-host': 'Build a native executable tuned for the current host',
+                        'native-run': 'Build and launch the native application',
+                        'native-smoke-test': 'Build and verify a native application over HTTP'
                     ]
                     goals.each { key, summary ->
                         def params = [project:['org.apache.maven.project.MavenProject','${project}']]
@@ -43,15 +47,21 @@ def descriptor = tasks.register('generatePluginDescriptor') {
                             params.preview = ['boolean','${preview}']
                             params.code = ['boolean','${code}']
                         }
-                        if (key == 'run') params.port = ['java.lang.String','${meak.port}']
+                        def nativeGoal = key.startsWith('native-')
+                        if (nativeGoal) {
+                            params.nativeImageArgs = ['java.lang.String','${meak.nativeImageArgs}']
+                            params.graalVmHome = ['java.lang.String','${meak.graalVmHome}']
+                        }
+                        if (key in ['run','native-run','native-smoke-test']) params.port = ['java.lang.String','${meak.port}']
                         mojo {
                             goal(key)
                             xml.description(summary)
-                            requiresDependencyResolution(key == 'run' ? 'runtime' : 'compile')
+                            requiresDependencyResolution(nativeGoal || key in ['run','prepare'] ? 'compile+runtime' : 'compile')
                             requiresProject(true)
-                            if (key == 'prepare') phase('generate-sources')
-                            if (key in ['run','domain']) executePhase('compile')
-                            implementation('dev.meak.maven.' + key.capitalize() + 'Mojo')
+                            if (key == 'prepare') phase('process-sources')
+                            if (key in ['templates','tests','validate']) executePhase('generate-sources')
+                            if (nativeGoal || key in ['run','domain']) executePhase('compile')
+                            implementation('dev.meak.maven.' + key.tokenize('-').collect { it.capitalize() }.join() + 'Mojo')
                             language('java')
                             instantiationStrategy('per-lookup')
                             parameters {

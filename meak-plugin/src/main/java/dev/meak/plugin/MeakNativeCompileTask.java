@@ -12,6 +12,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.options.Option;
+import dev.meak.tooling.NativeImage;
 import org.gradle.api.DefaultTask;
 
 import org.gradle.process.ExecOperations;
@@ -25,8 +26,7 @@ import java.util.Locale;
 
 public abstract class MeakNativeCompileTask extends DefaultTask {
 
-    // GraalVM 21 also matches a candidate path with a trailing slash.
-    static final String NATIVE_RESOURCE_INCLUDE_PATTERN = "(?i)^(?!.*\\.class/?$).*$";
+    static final String NATIVE_RESOURCE_INCLUDE_PATTERN = NativeImage.NATIVE_RESOURCE_INCLUDE_PATTERN;
     static final List<String> DEFAULT_NATIVE_IMAGE_ARGS = List.of();
     static final List<String> HOST_NATIVE_IMAGE_ARGS = List.of("-march=native");
 
@@ -87,31 +87,9 @@ public abstract class MeakNativeCompileTask extends DefaultTask {
         var outputFile = getExecutableFile().get().getAsFile();
         outputFile.getParentFile().mkdirs();
 
-        var classpathFiles = new LinkedHashSet<File>();
-        classpathFiles.addAll(nativeClasspath.getFiles());
-        var classpath = classpathFiles.stream()
-                .filter(file -> file != null
-                        && file.exists()
-                        && !file.getName().startsWith("graal-sdk-")
-                        && !file.getName().startsWith("svm-")
-                        && !file.getName().contains("tinylog"))
-                .map(File::getAbsolutePath)
-                .reduce((left, right) -> left + File.pathSeparator + right)
-                .orElseThrow(() -> new GradleException("Native classpath is empty."));
-
-        var nativeImageCommand = new ArrayList<String>();
-        nativeImageCommand.add("--no-fallback");
-        nativeImageCommand.add("--initialize-at-build-time=org.slf4j");
-        nativeImageCommand.add("--initialize-at-run-time=dev.meak.context.ApplicationProperties");
-        nativeImageCommand.add("--initialize-at-run-time=org.mariadb.jdbc");
-        nativeImageCommand.add("-H:IncludeResources=" + NATIVE_RESOURCE_INCLUDE_PATTERN);
-        nativeImageCommand.add("-H:ReflectionConfigurationFiles=" + getReflectionConfig().get().getAsFile().getAbsolutePath());
-        nativeImageCommand.add("-H:DynamicProxyConfigurationFiles=" + getProxyConfig().get().getAsFile().getAbsolutePath());
-        nativeImageCommand.addAll(getNativeImageArgs().get());
-        nativeImageCommand.add("-cp");
-        nativeImageCommand.add(classpath);
-        nativeImageCommand.add(getMainClass().get());
-        nativeImageCommand.add(outputFile.getAbsolutePath());
+        var nativeImageCommand = NativeImage.arguments(nativeClasspath.getFiles(),
+                getReflectionConfig().get().getAsFile(), getProxyConfig().get().getAsFile(),
+                getNativeImageArgs().get(), getMainClass().get(), outputFile);
 
         getExecOperations().exec(exec -> {
             exec.executable(nativeImage.getAbsolutePath());
