@@ -503,7 +503,7 @@ Choose an HTTP service for external clients or webhooks. A MEAK SPA already hand
 2. Run `./gradlew test` and then `./gradlew meakRun`. In another terminal run `curl -i http://localhost:8080/hello`. Expect HTTP 200 and a JSON object with a message.
 3. Extend the generated controller with [HTTP endpoint annotations](annotations.md#plain-http-endpoint-annotations). Add a test for each new route.
 
-For a preview via MCP (`meak_project`) or REST (`POST /projects`), send `{"name":"demo","package":"demo.app","language":"java","projectType":"http","runtime":"meak-boot","database":"none"}`. Use `"projectType":"spa"` for a web application.
+For a preview via MCP (`meak_preview_project`) or REST (`POST /projects/preview`), send `{"name":"demo","package":"demo.app","language":"java","projectType":"http","runtime":"meak-boot","database":"none"}`. Use `"projectType":"spa"` for a web application.
 
 **Watch for** · Keep ordinary page actions on the controller. A second API for the same UI adds unnecessary work.
 
