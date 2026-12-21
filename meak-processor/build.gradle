@@ -28,11 +28,9 @@ repositories {
 }
 
 dependencies {
-    annotationProcessor group: 'com.google.auto.service', name: 'auto-service', version: '1.0-rc7'
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
     implementation project(':meak-util')
-    implementation group: 'com.google.auto.service', name: 'auto-service', version: '1.0-rc7'
     compileOnly "org.projectlombok:lombok:$lombokVersion"
 
     implementation group: 'com.squareup', name: 'javapoet', version: '1.12.1'

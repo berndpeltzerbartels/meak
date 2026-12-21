@@ -35,8 +35,6 @@ dependencies {
     compileOnly project(":meak-authentication-api")
     implementation project(':meak-http-client')
 
-    implementation 'com.nimbusds:nimbus-jose-jwt:9.39.1'
-
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
 }
