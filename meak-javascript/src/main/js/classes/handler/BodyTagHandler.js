@@ -132,7 +132,15 @@ class BodyTagHandler extends TagHandler {
     bindAttributes(attributes) {
         // Bind attributes to the body tag, creating AttributeHandlers for dynamic values
         for (var name of Object.keys(attributes)) {
-            var attribute = attributes[name];
+            let attribute = attributes[name];
+            // Body attributes arrive as template source over JSON. Unlike innerHTML,
+            // setAttribute does not decode character references. Parse in attribute
+            // context so quoted text stays data and is decoded exactly once.
+            if (attribute.includes('&') && typeof DOMParser !== 'undefined') {
+                const quoted = attribute.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                const doc = new DOMParser().parseFromString('<body data-value="' + quoted + '">', 'text/html');
+                attribute = doc.body.getAttribute('data-value');
+            }
             this.tag.setAttribute(name, attribute);
             if (attribute.indexOf('${') != -1) {
                 this.attributeHandlers.push(new AttributeHandler(this.tag, name));
