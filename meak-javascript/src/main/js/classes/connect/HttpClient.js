@@ -151,22 +151,28 @@ class HttpClient extends Client {
     }
 
     async frontletLinkAction(frontletInstance, frontletState, action, actionParameters) {
+        const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
         const request = this.createFrontletRequest(frontletInstance, frontletState, action, {}, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolveFrontletUri('/meak/frontlet/action', frontletInstance.frontlet.id), request, {});
-            return this.handleResponse(response);
+            const result = await this.handleResponse(response);
+            result.sourceURL = sourceURL;
+            return result;
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/frontlet/action', error);
         }
     }
 
     async pageLinkAction(resolvedURL, action, actionParameters) {
+        const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
         const request = this.createPageRequest(resolvedURL, {}, action, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolvePageUri('/meak/page/action', resolvedURL.normalizedPath), request, {});
-            return this.handleResponse(response);
+            const result = await this.handleResponse(response);
+            result.sourceURL = sourceURL;
+            return result;
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/page/action', error);
         }
@@ -174,11 +180,14 @@ class HttpClient extends Client {
     }
 
     async formAction(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, actionParameters, uploads) {
+        const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
         const request = this.createFormRequest(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, undefined, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolveFormUri('/meak/form/action', resolvedURL, frontletId), request, {}, uploads);
-            return this.handleResponse(response, { formSubmission: true });
+            const result = await this.handleResponse(response, { formSubmission: true });
+            result.sourceURL = sourceURL;
+            return result;
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/form/action', error);
         }

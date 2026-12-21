@@ -190,6 +190,10 @@ class FormHandler extends TagHandler {
             updateStores(response);
             return this.client.forward(response.redirectUrl);
         }
+        return PageController.enqueueAction(response, () => this.handleFormResponseNow(response, targetContainerHandler));
+    }
+
+    handleFormResponseNow(response, targetContainerHandler) {
         this.refreshValidatorMessages(response.validatorMessages);
         if (!response.validatorMessages.isEmpty()) {
             return Promise.resolve();
@@ -198,14 +202,14 @@ class FormHandler extends TagHandler {
             case 'NONE':
                 return Promise.resolve();
             case 'PAGE':
-                return app.pageController.handleActionResponse(response);
+                return app.pageController.handleActionResponseNow(response);
             case 'FRONTLET':
                 if (targetContainerHandler) {
-                    return targetContainerHandler.handleActionResponse(response);
+                    return targetContainerHandler.handleActionResponseNow(response);
                 }
                 return Promise.resolve();
             case 'MODAL':
-                return app.modals.handleActionResponse(response, targetContainerHandler);
+                return app.modals.handleActionResponseNow(response, targetContainerHandler);
             default:
                 throw new Error('Unknown action processing type: ' + response.actionProcessing);
         }

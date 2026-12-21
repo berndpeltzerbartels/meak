@@ -99,49 +99,57 @@ class PageController {
     }
 
     /**
-     * Handels server-response after submitting an action.
+     * Handles the server response after submitting an action.
      * 
      * @public
      * @param {ServerResponse} response
      * @returns {Promise<void>}
      */
     handleActionResponse(response) {
-        const noContent = this.handleActionResponseNoContent(response);
-        if (response.status == 204) {
-            return Promise.resolve(noContent);
-        }
-        return PageController.enqueue(() => {
-            updateStores(response);
-            var data = response.data;
-            data.load = noContent ? 'INITIAL' : 'AFTER_ACTION';
-            data.actionFormData = response.formData;
-            data.actionFormDataKeys = response.returnedFormDataKeys;
-            const pathname = this.resolvedURL.url.split('?')[0];
-            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-            data.setValue(['url'], this.resolvedURL.url);
-            data.setValue(['pathname'], pathname);
-            data.setValue(['queryParams'], this.resolvedURL.urlParameters);
-            this.page.data = data;
-            app.frontletLoadGeneration = (app.frontletLoadGeneration || 0) + 1;
-            const frontletLoadGeneration = app.frontletLoadGeneration;
+        return PageController.enqueueAction(response, () => this.handleActionResponseNow(response));
+    }
 
-            return this.htmlTagHandler.refresh(this.page.data)
-                .then(() => { if (isSet(response.annotatedTitle)) this.setTitle(response.annotatedTitle); })
-                .then(() => { if (isSet(response.annotatedAddress)) this.setAddress(response.annotatedAddress); })
-                .then(() => this.handleUpdateEventsNow(response.updateEventKeys))
-                .then(pageUpdated => pageUpdated ? Promise.resolve() : app.frontletContainers.handleUpdateEventsNow(response.updateEventKeys, frontletLoadGeneration));
+    static enqueueAction(response, task) {
+        return PageController.enqueue(() => {
+            // Different path variables can select a different object on the same controller.
+            if (response.sourceURL && response.sourceURL !== app.pageController.resolvedURL) return;
+            return task();
         });
     }
 
+    handleActionResponseNow(response) {
+        const replaced = this.applyNavigation(response);
+        if (response.status === 204) return replaced;
+        updateStores(response);
+        var data = response.data;
+        data.load = replaced ? 'INITIAL' : 'AFTER_ACTION';
+        data.actionFormData = response.formData;
+        data.actionFormDataKeys = response.returnedFormDataKeys;
+        const pathname = this.resolvedURL.url.split('?')[0];
+        data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+        data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
+        data.setValue(['url'], this.resolvedURL.url);
+        data.setValue(['pathname'], pathname);
+        data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+        this.page.data = data;
+        app.frontletLoadGeneration = (app.frontletLoadGeneration || 0) + 1;
+        const frontletLoadGeneration = app.frontletLoadGeneration;
+
+        return this.htmlTagHandler.refresh(this.page.data)
+            .then(() => { if (isSet(response.annotatedTitle)) this.setTitle(response.annotatedTitle); })
+            .then(() => { if (isSet(response.annotatedAddress)) this.setAddress(response.annotatedAddress); })
+            .then(() => this.handleUpdateEventsNow(response.updateEventKeys))
+            .then(pageUpdated => pageUpdated ? Promise.resolve() : app.frontletContainers.handleUpdateEventsNow(response.updateEventKeys, frontletLoadGeneration));
+    }
+
     /** 
-     * Handels server-response after submitting an action.
+     * Handles the server response after submitting an action.
      * 
      * @public
      * @param {ServerResponse} response
      * @returns {boolean} true, if page was replaced
      */
-    handleActionResponseNoContent(response) {
+    applyNavigation(response) {
         var rv = false;
         if (response.nextURL) {
             var resolvedURL = this.urlResolver.resolve(response.nextURL);
@@ -169,15 +177,13 @@ class PageController {
      * @returns {Promise<boolean>}
      */
     handleUpdateEvents(eventIds) {
-        if (!this.resolvedURL) {
-            return Promise.resolve(false);
-        }
-        for (const eventId of eventIds) {
-            if (this.resolvedURL.page.updateEventKeys.includes(eventId)) {
-                return this.handleUpdateEvent().then(() => true);
-            }
-        }
-        return Promise.resolve(false);
+        // Resolve subscriptions only once the previous action has finished navigating.
+        return PageController.enqueue(async () => {
+            if (!this.resolvedURL) return false;
+            if (await this.handleUpdateEventsNow(eventIds)) return true;
+            await app.frontletContainers.handleUpdateEventsNow(eventIds);
+            return false;
+        });
     }
 
     handleUpdateEventsNow(eventIds) {
@@ -195,23 +201,19 @@ class PageController {
     /**
      * Refreshes the current page after a server-push update event.
      * Does NOT unbind/rebind the page – only fetches new data and re-renders in place.
-     * If the server signals a page change via nextURL, falls back to a full displayPageForResolvedURL.
+     * Perform any redirect inside this task. Waiting for another enqueued task here would deadlock.
      * @private
      * @returns {Promise<void>}
      */
-    handleUpdateEvent() {
-        return PageController.enqueue(() =>
-            this.handleUpdateEventNow()
-        );
-    }
-
     handleUpdateEventNow() {
-        return this.client.loadPageData(this.resolvedURL).then(response => {
+        const source = this.resolvedURL;
+        return this.client.loadPageData(source).then(response => {
+            if (source !== this.resolvedURL) return;
             updateStores(response);
             if (response.nextURL) {
                 const nextResolved = this.urlResolver.resolve(response.nextURL);
                 if (nextResolved && nextResolved.normalizedPath !== this.resolvedURL.normalizedPath) {
-                    return this.displayPageForResolvedURL(nextResolved, /* skipHistoryUpdate */ true);
+                    return this.displayPageNow(nextResolved, /* skipHistoryUpdate */ true);
                 }
             }
 
@@ -266,49 +268,51 @@ class PageController {
      * @returns {Promise<void>}
      */
     displayPageForResolvedURL(resolved, skipHistoryUpdate = false) {
-        if (this.page === resolved.page) {
-            return PageController.enqueue(() => this.refreshResolvedPage(resolved, skipHistoryUpdate));
-        }
+        return PageController.enqueue(() => this.displayPageNow(resolved, skipHistoryUpdate));
+    }
+
+    // Redirects already run inside the queue. Enqueuing them again would wait on the current task.
+    displayPageNow(resolved, skipHistoryUpdate) {
+        if (this.page === resolved.page) return this.refreshResolvedPage(resolved, skipHistoryUpdate);
         app.frontletContainers.deactivateAll();
-        return PageController.enqueue(() =>
-            this.client.loadPageData(resolved).then(response => {
-                updateStores(response);
-                if (response.nextURL) {
-                    const nextResolved = this.urlResolver.resolve(response.nextURL);
-                    if (resolved.normalizedPath !== nextResolved.normalizedPath) {
-                        return this.displayPageForUrl(response.nextURL, true);
-                    }
+        return this.client.loadPageData(resolved).then(response => {
+            updateStores(response);
+            if (response.nextURL) {
+                const nextResolved = this.urlResolver.resolve(response.nextURL);
+                if (!nextResolved) throw new Error('Cannot resolve redirected URL: ' + response.nextURL);
+                if (resolved.normalizedPath !== nextResolved.normalizedPath) {
+                    return this.displayPageNow(nextResolved, true);
                 }
-                this.resolvedURL = resolved;
-                this.page = resolved.page;
+            }
+            this.resolvedURL = resolved;
+            this.page = resolved.page;
 
-                const data = response.data;
-                const pathname = resolved.url.split('?')[0];
-                data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-                data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-                data.setValue(['url'], this.resolvedURL.url);
-                data.setValue(['pathname'], pathname);
-                data.setValue(['queryParams'], this.resolvedURL.urlParameters);
-                this.page.data = data;
+            const data = response.data;
+            const pathname = resolved.url.split('?')[0];
+            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
+            data.setValue(['url'], this.resolvedURL.url);
+            data.setValue(['pathname'], pathname);
+            data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+            this.page.data = data;
 
-                // Bind into the fragment before any controls can accept input.
-                return this.initBuffer()
-                    .then(() => {
-                        this.htmlTagHandler.unbindPage();
-                        this.htmlTagHandler.bindPage(this.page);
-                        return this.htmlTagHandler.refresh(data);
-                    })
-                    .then(() => { if (response.annotatedTitle) this.setTitle(response.annotatedTitle); })
-                    .then(() => this.commitBuffer())
-                    .then(() => app.eventPublisher.publish(EventType.BUFFER_COMMITTED))
-                    .then(() => {
-                        if (!skipHistoryUpdate && response.status < 300) {
-                            this.updateHistory(this.resolvedURL, response.annotatedTitle);
-                        }
-                        app.eventPublisher.publish(EventType.PAGE_LOADED, { page: this.page, url: this.resolvedURL });
-                    });
-            })
-        );
+            // Bind into the fragment before any controls can accept input.
+            return this.initBuffer()
+                .then(() => {
+                    this.htmlTagHandler.unbindPage();
+                    this.htmlTagHandler.bindPage(this.page);
+                    return this.htmlTagHandler.refresh(data);
+                })
+                .then(() => { if (response.annotatedTitle) this.setTitle(response.annotatedTitle); })
+                .then(() => this.commitBuffer())
+                .then(() => app.eventPublisher.publish(EventType.BUFFER_COMMITTED))
+                .then(() => {
+                    if (!skipHistoryUpdate && response.status < 300) {
+                        this.updateHistory(this.resolvedURL, response.annotatedTitle);
+                    }
+                    app.eventPublisher.publish(EventType.PAGE_LOADED, { page: this.page, url: this.resolvedURL });
+                });
+        });
     }
 
     refreshResolvedPage(resolved, skipHistoryUpdate = false) {
@@ -317,7 +321,7 @@ class PageController {
             if (response.nextURL) {
                 const nextResolved = this.urlResolver.resolve(response.nextURL);
                 if (nextResolved && nextResolved.normalizedPath !== resolved.normalizedPath) {
-                    return this.displayPageForResolvedURL(nextResolved, true);
+                    return this.displayPageNow(nextResolved, true);
                 }
             }
 
@@ -374,23 +378,7 @@ class PageController {
      * @returns {Promise<void>}
      */
     refreshCurrentPage() {
-        return this.client.loadPageData(this.resolvedURL).then(response => {
-            const nextUrl = response.nextURL;
-            if (nextUrl) {
-                const nextResolved = this.urlResolver.resolve(nextUrl);
-                if (!nextResolved) {
-                    throw new Error("Cannot resolve redirected URL: " + nextUrl);
-                }
-                if (nextResolved.normalizedPath !== this.resolvedURL.normalizedPath) {
-                    return this.displayPageForResolvedURL(nextResolved, /* skipHistoryUpdate */ true);
-                }
-            }
-            const data = response.data;
-            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-            this.page.data = data;
-            this.htmlTagHandler.refresh(data);
-        }).catch(error => handleError(error));
+        return PageController.enqueue(() => this.resolvedURL && this.handleUpdateEventNow());
     }
 
 

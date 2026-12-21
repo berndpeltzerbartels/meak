@@ -44,18 +44,6 @@ class FrontletContainers {
         return Promise.resolve(config);
     }
 
-    handleUpdateEvents(eventIds) {
-        const promises = [];
-        eventIds.forEach(eventId => {
-            const frontletIds = this.frontletIdForUpdateEvent(eventId);
-            frontletIds.forEach(frontletId => {
-                const handlers = this.findActiveContainerHandlersByFrontletId(frontletId);
-                handlers.forEach(handler => promises.push(handler.handleUpdateEvent()));
-            });
-        });
-        return Promise.all(promises);
-    }
-
     handleUpdateEventsNow(eventIds, skipGeneration) {
         const promises = [];
         eventIds.forEach(eventId => {

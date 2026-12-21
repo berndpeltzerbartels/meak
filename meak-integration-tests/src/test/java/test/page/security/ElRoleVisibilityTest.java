@@ -20,7 +20,7 @@ class ElRoleVisibilityTest {
 
         var testContext = IntegrationTestContext.builder()
                 .withSingleton(ElRoleVisibilityPage.class)
-                .withLoggedInUser(userAccount, "passwd")
+                .withLoggedInUser(userAccount)
                 .build();
 
         var document = testContext.openPage("/el-role-visibility.html").getDocument();

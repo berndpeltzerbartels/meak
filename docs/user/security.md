@@ -360,7 +360,7 @@ class AppUsers implements UserAccountService<UserAccountImpl> {
 }
 ```
 
-In a local-only application MEAK does not call `saveUserAccount`; throwing `UnsupportedOperationException` makes an
+During normal local password login MEAK does not call `saveUserAccount`; throwing `UnsupportedOperationException` makes an
 accidental call visible. For external OpenID Connect logins this is different: `saveUserAccount` is part of the
 successful
 login flow and must not throw.
@@ -465,7 +465,7 @@ This example targets MEAK Boot's `AppContextInitializedEvent`. For Spring, call 
 
 For the [members list](howtos.md#filter-a-list-by-status), assume `@Roles("ADMIN")` on `MembersPage` and a `MemberSchema` change set that creates the members table and seeds ID 1. Put the test below in **src/test/java**. Use a separate H2 database in `src/test/resources/application.properties` with `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` and the test database credentials.
 
-Use a focused builder so the startup component does not run in this test. `IntegrationTestContext` uses `openPage` and its builder supplies `withLoggedInUser`. There are no `context.get(url)` or `context.login(...)` methods. Test-only credentials below have no connection to the deployed account.
+Use a focused builder so the startup component does not run in this test. `IntegrationTestContext` uses `openPage` and its builder supplies `withLoggedInUser`. There are no `context.get(url)` or `context.login(...)` methods. Passing `null` for the password simulates the principal without calling `saveUserAccount` or setting a password. Passing a password seeds both services and fails if the local-only service rejects writes.
 
 `src/test/java/example/club/MembersPageTest.java`
 
@@ -499,7 +499,7 @@ class MembersPageTest {
         var user = new UserAccountImpl();
         user.setUserId("reader");
         user.setRoles(Set.of("USER"));
-        var client = app().withLoggedInUser(user, "test-only").build().openPage("/members.html");
+        var client = app().withLoggedInUser(user, null).build().openPage("/members.html");
         assertTrue(client.getWindow().location.href.contains("/login.html"));
     }
 
@@ -508,7 +508,7 @@ class MembersPageTest {
         var user = new UserAccountImpl();
         user.setUserId("master");
         user.setRoles(Set.of("ADMIN"));
-        var context = app().withLoggedInUser(user, "test-only").build();
+        var context = app().withLoggedInUser(user, null).build();
         var doc = context.openPage("/members.html").getDocument();
         assertNotNull(doc.getElementById("row-1"));
     }
@@ -516,6 +516,174 @@ class MembersPageTest {
 ```
 
 Run `./gradlew meakValidate test`. Separately exercise the real password and restart flow in a browser. The simulated user checks page permissions only.
+
+## Register a local account
+
+Use this example for **self-registration with username and password** on one MEAK Boot server.
+It gives every new account the same basic access. Keep administrative roles under server control.
+Use one `UserAccountService` for the application. If you already provision an administrator, merge the
+lookup rules into that service and reserve the admin ID before accepting registrations.
+
+Start with a Java MEAK Boot SPA using SQL and H2. Add these entries inside `dependencies` in `build.gradle`.
+
+```groovy
+implementation 'dev.meak:meak-authentication'
+implementation 'dev.meak:meak-local-credentials-sql'
+```
+
+Keep the H2 driver. For a local demo set `meak.sql.url=jdbc:h2:file:./data/accounts` in
+`src/main/resources/application.properties` to retain accounts across restarts. Keep the database private.
+Use your own root package in place of `example`. Protect the destination page with `@Authenticated`
+(`dev.meak.Authenticated`). Here the destination is `/index.html`. Leave the registration page public.
+
+`src/main/java/example/Accounts.java`
+
+```java
+package example;
+
+import dev.meak.auth.LocalCredentialRepository;
+import dev.meak.auth.LocalCredentialService;
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.auth.UserAccountService;
+import dev.meak.context.Component;
+import java.util.Optional;
+import java.util.Set;
+
+@Component
+public class Accounts implements UserAccountService<UserAccountImpl> {
+    private final LocalCredentialRepository records;
+    private final LocalCredentialService passwords;
+
+    public Accounts(LocalCredentialRepository records, LocalCredentialService passwords) {
+        this.records = records;
+        this.passwords = passwords;
+    }
+
+    public synchronized boolean register(String id, String password) {
+        if (records.findByUserId(id).isPresent()) return false;
+        passwords.setPassword(id, password);
+        return true;
+    }
+
+    @Override
+    public Optional<UserAccountImpl> getUserAccount(String id) {
+        if (id == null || records.findByUserId(id).isEmpty()) return Optional.empty();
+        var user = new UserAccountImpl();
+        user.setUserId(id);
+        user.setPreferredUsername(id);
+        user.setRoles(Set.of("USER"));
+        return Optional.of(user);
+    }
+
+    @Override
+    public void saveUserAccount(UserAccountImpl user) {
+        throw new UnsupportedOperationException("Local login only");
+    }
+}
+```
+
+`setPassword` can replace an existing password. The synchronized check protects registrations through
+this one singleton in one JVM. For multiple servers, reserve the unique username atomically in a shared
+account table before setting credentials. Never accept a role or an existing account ID as authorization.
+
+`src/main/java/example/RegisterPage.java`
+
+```java
+package example;
+
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.ModelData;
+import dev.meak.NullAllowed;
+import dev.meak.Page;
+import dev.meak.PageResponse;
+import dev.meak.QueryParameter;
+
+@Page("/register.html")
+public class RegisterPage {
+    private final Accounts accounts;
+
+    public RegisterPage(Accounts accounts) { this.accounts = accounts; }
+
+    public record Registration(String username, String password) {}
+
+    @FormData("account")
+    public Registration form() { return new Registration("", ""); }
+
+    @Action
+    public PageResponse register(@FormData("account") Registration form) {
+        String id = form.username() == null ? "" : form.username().strip();
+        String password = form.password();
+        String result;
+        if (!id.matches("[A-Za-z0-9_]{3,30}")) result = "name";
+        else if (password == null || password.isBlank() || password.length() < 15) result = "password";
+        else result = accounts.register(id, password) ? "created" : "taken";
+        return new PageResponse(RegisterPage.class).queryParameter("result", result);
+    }
+
+    @ModelData("notice")
+    public String notice(@QueryParameter("result") @NullAllowed String result) {
+        return switch (result == null ? "" : result) {
+            case "name" -> "Use 3–30 letters, digits or underscores.";
+            case "password" -> "Choose a password of at least 15 characters.";
+            case "taken" -> "Choose another username.";
+            case "created" -> "Account created. Sign in to continue.";
+            default -> "";
+        };
+    }
+}
+```
+
+`src/main/java/example/RegisterPage.html`
+
+```html
+<!DOCTYPE html>
+<html lang="en" xmlns:m="https://meak.dev/xsd">
+<head><title>Create an account</title></head>
+<body>
+    <p id="notice" role="status">${notice}</p>
+    <m:form binding="account">
+        <label for="username">Username</label>
+        <input id="username" type="text" m:binding="username" autocomplete="username"/>
+        <label for="password">Password</label>
+        <input id="password" type="password" m:binding="password" autocomplete="new-password"/>
+        <button id="register" m:action="register">Create account</button>
+    </m:form>
+    <a href="/index.html">Sign in</a>
+</body>
+</html>
+```
+
+Only a fixed display code goes into the URL. Anyone can edit it, so it must never grant access.
+Keep per-visitor messages out of controller fields. Controllers can serve several users.
+For field-specific messages use [form validation](forms-and-validation.md).
+
+`src/main/resources/login.html` replaces the built-in template. This version is for local password login only.
+Keep the hidden state binding. Link to the public registration page with a regular anchor.
+
+```html
+<!DOCTYPE html>
+<html lang="en" xmlns:m="https://meak.dev/xsd">
+<head><title>Sign in</title></head>
+<body>
+    <form m:binding="login">
+        <m:global-messages/>
+        <label for="username">Username</label>
+        <input id="username" type="text" m:binding="username" autocomplete="username"/>
+        <label for="password">Password</label>
+        <input id="password" type="password" m:binding="password" autocomplete="current-password"/>
+        <input type="hidden" m:binding="state"/>
+        <button id="login" type="submit" m:action="login">Sign in</button>
+    </form>
+    <a href="/register.html">Create an account</a>
+</body>
+</html>
+```
+
+Open the protected page as a guest. Follow the registration link, create a user, try the same ID with a
+different password and confirm that only the original password works. Check a second browser for leaked messages.
+For an authorization test use `withLoggedInUser(user, null)` in 0.3.0. Exercise real signup and password storage
+against a running application. The default test credential service stores passwords in memory independently of SQL.
 
 <!-- since:0.3.1 -->
 ## Sign out of the current browser

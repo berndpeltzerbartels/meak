@@ -1,5 +1,8 @@
 package dev.meak.context;
 
+import dev.meak.auth.LocalCredentialService;
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.auth.UserAccountService;
 import dev.meak.context.springlike.SpringLikeBean;
 import dev.meak.context.springlike.SpringLikeConfiguration;
 import dev.meak.context.springlike.SpringLikeProductCatalog;
@@ -9,6 +12,25 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class IntegrationTestContextBuilderTest {
+
+    @Test
+    void principalOnlyDoesNotSeedAccountsOrCredentials() {
+        var user = new UserAccountImpl();
+        user.setUserId("alice");
+        var context = IntegrationTestContext.builder().withLoggedInUser(user, "unused")
+                .withLoggedInUser(user).build();
+        assertThat(context.getSingleton(UserAccountService.class).getUserAccount("alice")).isEmpty();
+        assertThat(context.getSingleton(LocalCredentialService.class).validateCredentials("alice", "unused")).isFalse();
+    }
+
+    @Test
+    void explicitPasswordSeedsTestAccountAndTestCredentials() {
+        var user = new UserAccountImpl();
+        user.setUserId("alice");
+        var context = IntegrationTestContext.builder().withLoggedInUser(user, "fixture").build();
+        assertThat(context.getSingleton(UserAccountService.class).getUserAccount("alice")).isPresent();
+        assertThat(context.getSingleton(LocalCredentialService.class).validateCredentials("alice", "fixture")).isTrue();
+    }
 
     @Test
     void acceptsCustomComponentAndBeanMethodAnnotations() {

@@ -54,6 +54,18 @@ the key.
 Event keys must be declared. Publishing an unknown key is treated as a programming error, because otherwise a typo would
 look like a refresh that simply never arrives.
 
+## Navigate after publishing an event
+
+In 0.3.0 a refresh of the current page can overlap an action navigating to a different page.
+If the new page displays literal template expressions until reload, check whether the action notified its own
+browser before returning a `PageResponse`. When creating a game, for example, notify the opponent with
+`publishToUser` and let navigation load the board for the creator. This workaround also skips the creator's
+other tabs. Keep notifying both players after ordinary moves.
+
+<!-- since:0.3.1 -->
+MEAK now serializes the page switch and model update with pending refreshes. The initiating browser may receive the event too.
+<!-- end-since -->
+
 ## Refresh after a background task
 
 A shared dashboard shows the progress of a long calculation. The action returns immediately so the user can see

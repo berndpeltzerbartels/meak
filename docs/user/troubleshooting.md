@@ -175,3 +175,13 @@ In a focused test, check the classes and packages selected by `@MeakTest` or the
 ## Failed to decode URL parameter '{key}' with value 'null'
 
 A missing string query parameter can fail during binding before the model method runs. For an optional filter use `@QueryParameter("status") @NullAllowed String status`. Handle a missing value and a blank value explicitly. For a required value, fix the link that opens the page. Test the URL both with and without the parameter. [Complete filter](howtos.md#filter-a-list-by-status)
+
+## TestEventConnector failed for update-event key
+
+In MEAK 0.3.0, open the receiving page with `context.openPage(...)` before triggering a service that publishes
+refresh events. Check the original exception if a page is already open. Verify the event key and the refreshed
+model providers. See [events](events.md) and [authentication in tests](examples-and-tests.md#authentication-in-tests).
+
+<!-- since:0.3.1 -->
+The test client ignores pushes while no page is open. It starts receiving them when a page opens.
+<!-- end-since -->

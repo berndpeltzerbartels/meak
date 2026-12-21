@@ -70,10 +70,14 @@ class FrontletContainerHandler extends TagHandler {
     * @returns {Promise<void>}
     */
     handleActionResponse(response) {
+        return PageController.enqueueAction(response, () => this.handleActionResponseNow(response));
+    }
+
+    handleActionResponseNow(response) {
         if (this.shouldDelegateToTargetContainer(response)) {
             var targetContainer = app.frontletContainers.get(response.frontletContainerId);
             if (targetContainer) {
-                return targetContainer.handleActionResponse(response);
+                return targetContainer.handleActionResponseNow(response);
             }
             console.warn('Target container not found:', response.frontletContainerId);
         }
@@ -97,25 +101,23 @@ class FrontletContainerHandler extends TagHandler {
         data.setValue(['frontletParameters'], this.frontletParameters);
         data.setValue(['modalParameters'], this.modalParameters);
 
-        return PageController.enqueue(() => {
-            if (frontletChanges) {
-                // Frontlet-Wechsel: Buffer verwenden damit Container nicht kurz leer erscheint
-                const parentData = this.parentData() || data;
-                return this.initBuffer()
-                    .then(() => this.bindNextFrontletIfNeeded(nextFrontletId))
-                    .then(() => this.reloadDataAndRefresh(parentData))
-                    .then(() => this.updatePageMetadata(response))
-                    .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
-                    .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys))
-                    .then(() => this.commitBuffer());
-            } else {
-                // Kein Frontlet-Wechsel: in-place refresh, kein DOM-Flackern
-                return this.refreshDescendantHandlers(data)
-                    .then(() => this.updatePageMetadata(response))
-                    .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
-                    .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys));
-            }
-        });
+        if (frontletChanges) {
+            // Frontlet-Wechsel: Buffer verwenden damit Container nicht kurz leer erscheint
+            const parentData = this.parentData() || data;
+            return this.initBuffer()
+                .then(() => this.bindNextFrontletIfNeeded(nextFrontletId))
+                .then(() => this.reloadDataAndRefresh(parentData))
+                .then(() => this.updatePageMetadata(response))
+                .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
+                .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys))
+                .then(() => this.commitBuffer());
+        } else {
+            // Kein Frontlet-Wechsel: in-place refresh, kein DOM-Flackern
+            return this.refreshDescendantHandlers(data)
+                .then(() => this.updatePageMetadata(response))
+                .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
+                .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys));
+        }
     }
 
     /**
@@ -266,10 +268,6 @@ class FrontletContainerHandler extends TagHandler {
             .finally(() => this.collectingDefaultParameters = false);
     }
 
-    handleUpdateEvent() {
-        return PageController.enqueue(() => this.refreshForUpdateEvent());
-    }
-
     refreshForUpdateEvent() {
         return this.reloadDataAndRefresh(this.parentData() || this.data);
     }
@@ -288,7 +286,7 @@ class FrontletContainerHandler extends TagHandler {
         this.defaultFrontletActive = false;
         this.ensureFrontletBound(frontletId, true);
         this.frontletState = frontletState;
-        return PageController.enqueue(() => this.reloadDataAndRefresh(this.parentData()));
+        return this.reloadDataAndRefresh(this.parentData());
     }
 
     changesFrontlet(frontletId) {

@@ -244,11 +244,6 @@ class SseConnector {
         }
         console.debug('[SSE] update-event: key=' + eventKey);
         app.pageController.handleUpdateEvents([eventKey])
-            .then(pageUpdated => {
-                if (!pageUpdated) {
-                    app.frontletContainers.handleUpdateEvents([eventKey]);
-                }
-            })
             .catch(e => reportError('[SSE] error handling update-event key=' + eventKey, e));
     }
 }

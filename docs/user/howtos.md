@@ -58,6 +58,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 **Accounts and authorization**
 
+- [Create a local user](howtos.md#create-a-local-user)
 - [Set the first local password](howtos.md#set-the-first-local-password)
 - [Change a local password](howtos.md#change-a-local-password)
 - [Separate public registration from approval](howtos.md#separate-public-registration-from-approval)
@@ -665,6 +666,21 @@ List<Visit> inRange(Instant from, Instant until);
 
 **Check** · Include a record at the start and exclude one exactly at the next start. Use MongoDB for this test. [Date mapping](mongodb.md#dates-and-times)
 
+## Create a local user
+
+For self-registration, add a public registration page and link it from `src/main/resources/login.html`.
+The [complete account, page and template example](security.md#register-a-local-account) shows how to reject
+duplicates, assign a fixed role and display feedback without sharing state across visitors.
+
+**Java imports** · `dev.meak.auth.LocalCredentialRepository`, `dev.meak.auth.LocalCredentialService`, `dev.meak.PageResponse`
+
+**Watch for** · `setPassword` can overwrite an existing password. Reserve the username before setting credentials.
+Return a fixed message code with `new PageResponse(RegisterPage.class).queryParameter("result", "taken")`.
+Keep passwords and personal data out of URLs.
+
+**Check** · Register twice with different passwords. Only the original password should work.
+Open a fresh browser session and verify it sees no previous message.
+
 ## Set the first local password
 
 For an existing local account, inject `dev.meak.auth.LocalCredentialService` and call `passwords.setPassword("master", initial)` with a secret supplied at deployment. SQL applications can use `meak-authentication` and `meak-local-credentials-sql`. Provide `UserAccountService` for that same user ID and its roles. [Complete first-start component](security.md#provision-the-first-local-admin)
@@ -699,13 +715,13 @@ Use a public page for registration. Accept only the applicant's editable fields 
 
 ## Test a protected page
 
-For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, "test-password").build()`. Add the page's dependencies to the same context.
+For a test of a permitted role, create a `UserAccountImpl`, set the ID and roles, and supply it with `IntegrationTestContext.builder().withSingleton(AccountPage.class).withLoggedInUser(user, null).build()`. Add the page's dependencies to the same context.
 
 Use `context.openPage("/account.html")` and inspect `client.getWindow().location.href` to verify a redirect to login. Keep tests in `src/test/java`. [Full test for a guest, a regular user and an admin](security.md#provision-the-first-local-admin)
 
 **Java imports** · `dev.meak.auth.UserAccountImpl`, `dev.meak.context.IntegrationTestContext`
 
-**Watch for** · A simulated user tests authorization. Verify real credential storage and the login redirect separately.
+**Watch for** · A null password skips account setup. A non-null password calls `saveUserAccount` and sets a password in the test credential service. Verify real credential storage and the login redirect separately.
 
 **Check** · Use independent contexts for a guest, a signed-in user without the role, and an administrator. Verify the denied cases have no side effects. [Authentication in tests](examples-and-tests.md#authentication-in-tests)
 

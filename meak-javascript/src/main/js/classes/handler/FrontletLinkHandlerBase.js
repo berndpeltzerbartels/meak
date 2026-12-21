@@ -63,7 +63,7 @@ class FrontletLinkHandlerBase extends TagHandler {
      * @returns {Promise<void>} 
      */
     onClick(e) {
-        return new Promise((resolve, _) => {
+        return PageController.enqueue(() => {
             var container = this.getTargetContainer();
             var handler = app.tagHandlers.getHandler(container);
             if (!handler) {
@@ -78,14 +78,11 @@ class FrontletLinkHandlerBase extends TagHandler {
             var frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, modalParameters);
             var frontletId = app.client.config.getFrontletId(this.targetFrontletUrl);
             if (!handler.changesFrontlet(frontletId)) {
-                handler.showFrontlet(frontletId, frontletState)
-                    .then(() => resolve());
-                return;
+                return handler.showFrontlet(frontletId, frontletState);
             }
-            handler.initBuffer()
+            return handler.initBuffer()
                 .then(() => handler.showFrontlet(frontletId, frontletState))
-                .then(() => handler.commitBuffer())
-                .then(() => resolve());
+                .then(() => handler.commitBuffer());
         });
     }
 

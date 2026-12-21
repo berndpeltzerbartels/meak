@@ -342,6 +342,15 @@ public class IntegrationTestContext {
             return this;
         }
 
+        /** Simulate the authenticated principal without writing an account or credentials. */
+        public Builder withLoggedInUser(UserAccount userAccount) {
+            return withLoggedInUser(userAccount, null);
+        }
+
+        /**
+         * A non-null password also seeds the configured UserAccountService and LocalCredentialService.
+         * Use the one-argument overload for authorization tests, especially with read-only accounts.
+         */
         public Builder withLoggedInUser(UserAccount userAccount, String userPassword) {
             this.userAccount = userAccount;
             this.userPassword = userPassword;

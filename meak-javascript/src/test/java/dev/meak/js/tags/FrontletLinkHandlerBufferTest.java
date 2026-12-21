@@ -114,6 +114,7 @@ class FrontletLinkHandlerBufferTest {
                     }
                 };
                 var app = {
+                    renderQueue: Promise.resolve(),
                     tagHandlers: {
                         getHandler: function(container) {
                             return handler;

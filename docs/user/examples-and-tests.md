@@ -492,6 +492,9 @@ class BuilderListTest {
 }
 ```
 
+For role checks use `withLoggedInUser(user, null)`. A password also seeds the account and credentials.
+In 0.3.0 open a page before publishing a refresh event in a test. The browser connection itself requires a browser test.
+
 | Type | Calls for a typical UI test |
 | --- | --- |
 | `dev.meak.context.IntegrationTestContext` | `builder()`, `context.getSingleton(OrderService.class)`, `getOptionalSingleton(type)`, `openPage("/orders.html")`, `simulatePushEvent(key)` |
@@ -566,12 +569,21 @@ void setUp() {
 
     context = IntegrationTestContext.builder()
             .withSingleton(AccountPage.class)
-            .withLoggedInUser(user, "test-password")
+            .withLoggedInUser(user, null)
             .build();
 }
 ```
 
-Use this for pages that inject `@UserId` or require `@Roles`.
+Use this for pages that inject `@UserId` or require `@Roles`. With a null password MEAK supplies the identity
+without writing to the account service. With a non-null password the builder also calls
+`UserAccountService.saveUserAccount` and `LocalCredentialService.setPassword` when building the context.
+Read-only local account services can reject that write. The default `TestLocalCredentialService` keeps passwords
+in memory. A SQL credential repository cannot see those test entries. Verify real credential storage separately.
+Avoid adding production caches to make a simulated login visible in SQL.
+
+<!-- since:0.3.1 -->
+For identity-only tests use `withLoggedInUser(user)`. It has the same behavior as passing a null password.
+<!-- end-since -->
 
 ## Test Dependencies Without The Plugin
 

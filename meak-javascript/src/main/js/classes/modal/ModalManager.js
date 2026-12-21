@@ -9,6 +9,10 @@ class ModalManager {
     }
 
     open(modal, parameters, parentContainerHandler) {
+        return PageController.enqueue(() => this.openNow(modal, parameters, parentContainerHandler));
+    }
+
+    openNow(modal, parameters, parentContainerHandler) {
         const modalId = app.client.config.getFrontletId(modal);
         const modalParameters = mergeObjects(urlParameters(modal), parameters || {});
         if (!this.current) {
@@ -29,9 +33,13 @@ class ModalManager {
     }
 
     handleActionResponse(response, parentContainerHandler) {
+        return PageController.enqueueAction(response, () => this.handleActionResponseNow(response, parentContainerHandler));
+    }
+
+    handleActionResponseNow(response, parentContainerHandler) {
         if (response.actionProcessing === 'PAGE') {
             this.close();
-            return app.pageController.handleActionResponse(response);
+            return app.pageController.handleActionResponseNow(response);
         }
         if (response.nextModalId) {
             const parent = this.current ? this.current.parentContainerHandler : parentContainerHandler;
@@ -69,7 +77,7 @@ class ModalManager {
         }
         this.current.containerHandler.modalParameters = response.modalParameters || {};
         response.nextFrontletId = response.nextModalId;
-        return Promise.resolve(this.current.containerHandler.handleActionResponse(response)).then(() => {
+        return Promise.resolve(this.current.containerHandler.handleActionResponseNow(response)).then(() => {
             if (this.current) {
                 this.current.overlay.classList.add('meak-modal-open');
                 this.current.overlay.removeAttribute('hidden');
@@ -107,7 +115,9 @@ class ModalManager {
         closeButton.innerHTML = '&times;';
         closeButton.addEventListener('click', event => {
             event.preventDefault();
-            this.close();
+            PageController.enqueue(() => {
+                if (this.current && this.current.overlay === overlay) this.close();
+            });
         });
 
         const container = document.createElement('m:frontlet-container');
