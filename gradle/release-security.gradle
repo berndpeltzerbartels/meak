@@ -1,0 +1,42 @@
+import dev.meak.gradle.OsvCheck
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.publish.maven.MavenPublication
+
+tasks.register('checkReleaseDependencies') {
+    group = 'verification'
+    description = 'Checks published modules’ external runtime dependencies against OSV.'
+    def report = layout.buildDirectory.file('reports/security/release-dependencies.txt')
+    outputs.file(report)
+    outputs.upToDateWhen { false } // Advisories can change without changes to the build.
+    doLast {
+        def file = report.get().asFile
+        file.parentFile.mkdirs()
+        file.text = 'OSV scan incomplete.\n'
+        if (gradle.startParameter.offline) throw new GradleException('Release security checks require online access to OSV.')
+        def owners = new TreeMap<String, Set<String>>()
+        subprojects.each { module ->
+            if (!module.plugins.hasPlugin('maven-publish') ||
+                    module.publishing.publications.withType(MavenPublication).empty) return
+            def external = module.configurations.runtimeClasspath.incoming.artifactView {
+                componentFilter { it instanceof ModuleComponentIdentifier }
+            }
+            external.artifacts.artifacts.each { artifact ->
+                def id = artifact.id.componentIdentifier
+                def coordinate = "${id.group}:${id.module}:${id.version}".toString()
+                owners.computeIfAbsent(coordinate) { new TreeSet<String>() }.add(module.name)
+            }
+        }
+        def findings = new OsvCheck().scan(owners.keySet().toList())
+        def summary = "OSV: ${owners.size()} external runtime versions, ${findings.values().flatten().unique().size()} distinct advisories."
+        file.withWriter('UTF-8') { writer ->
+            writer.println(summary)
+            owners.each { coordinate, modules ->
+                writer.println("${coordinate} [${modules.join(', ')}]")
+                findings[coordinate]?.each { id -> writer.println("  https://osv.dev/vulnerability/${id}") }
+            }
+        }
+        logger.lifecycle(summary)
+        findings.each { coordinate, ids -> logger.error("${coordinate}: ${ids.join(', ')}") }
+        if (findings) throw new GradleException("Release blocked by OSV advisories. See ${file}")
+    }
+}
