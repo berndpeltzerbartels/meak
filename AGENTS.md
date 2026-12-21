@@ -135,6 +135,12 @@ compact, but it must go beyond Hello World.
 
 ## Testing Rules
 
+For every bug fix, look for a reasonably small automated regression test. Reproduce the failure before
+fixing it whenever feasible. Keep the test with the fix. Prefer a real browser test for failures that
+depend on the DOM, cookies, navigation timing, multiple tabs or SSE delivery. Use observable state or
+controlled events instead of arbitrary sleeps. If a durable test is disproportionate, record the
+reproduction steps and what was checked manually.
+
 When docs contain examples that users are likely to copy, prefer backing them with integration or E2E tests. Avoid
 testing every internal detail twice, but cover public behavior and both supported template syntaxes where regressions are
 plausible.
