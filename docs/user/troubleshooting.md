@@ -188,7 +188,7 @@ The test client ignores pushes while no page is open. It starts receiving them w
 ## Unexpected token c in JSON at position 1
 
 If the stack mentions `HttpClient.loadPageBodyAttributes`, inspect the templates loaded at startup.
-Upgrade both server and browser resources to 0.4.0. MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The first letter in the error
+Upgrade both server and browser resources to 0.4.1. MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The first letter in the error
 depends on the attribute name. Move `<body class="auth-body">` to `<body><div class="auth-body">`
 and close the div before the body ends. A valid template can pass `meakValidate` and still hit this error.
 

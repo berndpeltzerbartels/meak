@@ -32,7 +32,7 @@ pluginManagement {
 plugins {
     id "java"
     id "org.jetbrains.kotlin.jvm" version "2.0.21"
-    id "dev.meak.plugin" version "0.4.0"
+    id "dev.meak.plugin" version "0.4.1"
 }
 
 repositories {

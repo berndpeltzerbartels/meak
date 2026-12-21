@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+### Security
+
+- Update Netty from 4.2.13.Final to 4.2.22.Final and Jackson from 2.18.8 to 2.18.13 to address published security advisories.
+- Align `meak-deserializer` with the framework's Jackson version. Its published dependency previously requested 2.14.1.
+
+Applications that manage dependency versions separately should check the resolved Netty and Jackson versions at runtime.
+
 ## 0.4.0
 
 ### Migration
