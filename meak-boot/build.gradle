@@ -54,10 +54,6 @@ dependencies {
     // Compile-only dependencies
     compileOnly project(":meak-deserializer")
 
-    implementation "com.fasterxml.jackson.core:jackson-databind:$jacksonVersion"
-    implementation "com.fasterxml.jackson.core:jackson-core:$jacksonVersion"
-    implementation "com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion"
-
 
     // MEAK Boot is an application runtime, so it ships a small default SLF4J provider.
     // Applications can still exclude or replace it with their own logging backend.

@@ -1,6 +1,7 @@
 package test.page.modelcalls;
 
 import dev.meak.context.IntegrationTestContext;
+import dev.meak.gson.GsonProvider;
 import dev.meak.server.ClientRequest;
 import dev.meak.server.FrontendService;
 import dev.meak.server.RequestType;
@@ -13,6 +14,34 @@ import java.util.Collections;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FrontletActionStorageInvocationTest {
+
+    @Test
+    void bindsNestedJsonToTheAnnotatedParameterOnlyAfterActionSelection() {
+        var context = IntegrationTestContext.builder()
+                .withBasePackageClass(ActionStorageInvocationCounter.class)
+                .build();
+        var gson = context.getSingleton(GsonProvider.class).getGson();
+        var request = gson.fromJson("""
+                {
+                  "actionParameters": {
+                    "payload": {"id": 9007199254740993, "quantities": [2, 5]},
+                    "unused": {"other": true}
+                  },
+                  "clientId": "order-client", "type": "frontlet", "zoneId": "UTC",
+                  "pageId": "/action-storage-invocation.html", "pageUrl": "/action-storage-invocation.html",
+                  "frontletId": "ActionStorageInvocationFrontlet", "action": "submitOrder"
+                }
+                """, ClientRequest.class);
+
+        assertThat(request.getAction()).isEqualTo("submitOrder");
+        assertThat(request.getActionParameters().get("payload")).contains("9007199254740993", "quantities");
+        var counter = context.getSingleton(ActionStorageInvocationCounter.class);
+        assertThat(counter.getInvocations()).isEmpty();
+
+        context.getSingleton(FrontendService.class).processActionRequest(request);
+
+        assertThat(counter.getInvocations()).containsOnlyOnce("order:9007199254740993:[2, 5]");
+    }
 
     @Test
     void voidFrontletActionInvokesOwnModelAndStorageMethodsOnce() {

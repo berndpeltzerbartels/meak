@@ -39,15 +39,23 @@ class NumberDeserializer implements JsonDeserializer<Number> {
                                         UserContext userContext,
                                         MainDeserializer mainDeserializer,
                                         PostProcessingResults results) throws IOException {
-        Object value = null;
+        String value = null;
         try {
             if (reader.peek().equals(JsonToken.NUMBER)) {
-                value = reader.nextDouble();
-                return Optional.of(parseNumber((Number) value, target));
+                // Keep the JSON number intact until the controller's target type is known.
+                value = reader.nextString();
+                if (value.indexOf('.') >= 0 || value.indexOf('e') >= 0 || value.indexOf('E') >= 0) {
+                    var type = getType(target);
+                    if (type == int.class || type == Integer.class || type == long.class || type == Long.class
+                            || type == byte.class || type == Byte.class || type == short.class || type == Short.class) {
+                        return Optional.of(convertDecimal(new BigDecimal(value), target));
+                    }
+                }
+                return Optional.of(parseCanonicalNumber(value, target));
             }
             if (reader.peek().equals(JsonToken.STRING)) {
                 value = reader.nextString();
-                return Optional.of(parseNumber((String) value, target, userContext.getLocale()));
+                return Optional.of(parseNumber(value, target, userContext.getLocale()));
             }
             if (reader.peek().equals(JsonToken.NULL)) {
                 reader.nextNull();
@@ -59,7 +67,7 @@ class NumberDeserializer implements JsonDeserializer<Number> {
             if ("".equals(value)) {
                 return Optional.empty();
             }
-            throw new DeserializationException(e, value != null ? value.toString() : "");
+            throw new DeserializationException(e, value != null ? value : "");
         }
     }
 
@@ -67,36 +75,6 @@ class NumberDeserializer implements JsonDeserializer<Number> {
     public DeserializerPriority getPriority() {
         return DeserializerPriority.FRAMEWORK_LOW;
     }
-
-    private Number parseNumber(Number value, AnnotatedElement target) {
-        var targetType = getType(target);
-        if (targetType.equals(Integer.class) || targetType.equals(int.class)) {
-            return value.intValue();
-        }
-        if (targetType.equals(Double.class) || targetType.equals(double.class)) {
-            return value.doubleValue();
-        }
-        if (targetType.equals(Long.class) || targetType.equals(long.class)) {
-            return value.longValue();
-        }
-        if (targetType.equals(Float.class) || targetType.equals(float.class)) {
-            return value.floatValue();
-        }
-        if (targetType.equals(Short.class) || targetType.equals(short.class)) {
-            return value.shortValue();
-        }
-        if (targetType.equals(Byte.class) || targetType.equals(byte.class)) {
-            return value.byteValue();
-        }
-        if (targetType.equals(BigInteger.class)) {
-            return BigInteger.valueOf(value.longValue());
-        }
-        if (targetType.equals(BigDecimal.class)) {
-            return BigDecimal.valueOf(value.doubleValue());
-        }
-        throw new IllegalArgumentException("Unsupported number type: " + targetType);
-    }
-
 
     private Number parseNumber(String value, AnnotatedElement target, Locale locale) {
         try {
@@ -136,7 +114,10 @@ class NumberDeserializer implements JsonDeserializer<Number> {
     }
 
     private Number parseLocalizedNumber(String value, AnnotatedElement target, Locale locale) {
-        var parsed = localizedBigDecimal(value, locale);
+        return convertDecimal(localizedBigDecimal(value, locale), target);
+    }
+
+    private Number convertDecimal(BigDecimal parsed, AnnotatedElement target) {
         var type = getType(target);
         if (type.equals(Integer.class) || type.equals(int.class)) {
             return integerValue(parsed).intValueExact();

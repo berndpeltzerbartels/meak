@@ -79,6 +79,17 @@ class DeserializationTest {
     }
 
     @Test
+    void preservesJsonNumberPrecisionAndIntegralExponentNotation() throws NoSuchMethodException {
+        var parameter = getClass().getDeclaredMethod("testMethodBeanParameter", TestBean.class).getParameters()[0];
+        var json = """
+                {"bigDecimalField":1234.567890123456789, "intField":12e2}
+                """;
+        var bean = (TestBean) mainDeserializer.deserialize(json, parameter, userContext, new PostProcessingResults());
+        assertThat(bean.getBigDecimalField()).isEqualByComparingTo("1234.567890123456789");
+        assertThat(bean.getIntField()).isEqualTo(1200);
+    }
+
+    @Test
     void deserializeCanonicalDecimalStringWithGermanLocale() throws NoSuchMethodException {
         var parameter = getClass().getDeclaredMethod("testMethodBeanParameter", TestBean.class).getParameters()[0];
         var json = "{\"doubleField\":\"1234.56\", \"bigDecimalField\":\"1234.56\"}";

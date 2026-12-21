@@ -31,7 +31,6 @@ var reflectionsVersion = rootProject.ext.libraryVersions.reflections
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var graalVmVersion = "25.0.2"
 var slf4jVersion = rootProject.ext.libraryVersions.slf4j
-var jacksonVersion = rootProject.ext.libraryVersions.jackson
 var junitVersion = rootProject.ext.libraryVersions.junit
 var assertjVersion = rootProject.ext.libraryVersions.assertj
 
@@ -67,8 +66,6 @@ dependencies {
     api "org.graalvm.truffle:truffle-api:$graalVmVersion"
     implementation "org.slf4j:slf4j-api:$slf4jVersion"
     implementation 'org.jsoup:jsoup:1.17.2'
-    implementation "com.fasterxml.jackson.core:jackson-databind:$jacksonVersion"
-
 
     // Test dependencies
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"

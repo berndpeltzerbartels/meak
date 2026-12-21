@@ -2,6 +2,7 @@ package test.page.modelcalls.actionstorageinvocation;
 
 import lombok.RequiredArgsConstructor;
 import dev.meak.Action;
+import dev.meak.ActionParameter;
 import dev.meak.ClientState;
 import dev.meak.Frontlet;
 import dev.meak.FrontletResponse;
@@ -36,6 +37,13 @@ class ActionStorageInvocationFrontlet {
     String modelAndState(@SharedValue("actionStorageToken") String token) {
         counter.add("source.modelAndState:" + token);
         return "model-and-state";
+    }
+
+    record Order(long id, int[] quantities) {}
+
+    @Action("submitOrder")
+    void submitOrder(@ActionParameter("payload") Order order) {
+        counter.add("order:" + order.id() + ":" + java.util.Arrays.toString(order.quantities()));
     }
 
     @Action("voidAction")

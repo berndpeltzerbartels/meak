@@ -30,7 +30,6 @@ java {
 var lombokVersion = rootProject.ext.libraryVersions.lombok
 var junitVersion = rootProject.ext.libraryVersions.junit
 var assertjVersion = rootProject.ext.libraryVersions.assertj
-var jacksonVersion = rootProject.ext.libraryVersions.jackson
 var gsonVersion = rootProject.ext.libraryVersions.gson
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var groovyVersion = rootProject.ext.libraryVersions.groovy
@@ -54,9 +53,6 @@ dependencies {
 
     // Gson dependency
     implementation "com.google.code.gson:gson:$gsonVersion"
-
-    // Jackson dependencies
-    implementation "com.fasterxml.jackson.core:jackson-databind:$jacksonVersion"
 
     // JUnit dependencies
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"
