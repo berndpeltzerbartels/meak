@@ -1,0 +1,18 @@
+description = 'Version alignment for MEAK application dependencies.'
+apply from: rootProject.file('gradle/build-tool-publication.gradle')
+
+publishing.publications.mavenJava.pom {
+    packaging = 'pom'
+    withXml {
+        def deps = asNode().appendNode('dependencyManagement').appendNode('dependencies')
+        rootProject.subprojects.findAll {
+            it.name.startsWith('meak-') && !(it.name in ['meak-plugin', 'meak-maven-plugin', 'meak-build-tools', 'meak-bom']) &&
+                    it.plugins.hasPlugin('maven-publish') && !it.publishing.publications.empty
+        }.collect { it.name }.sort().each { module ->
+            def dep = deps.appendNode('dependency')
+            dep.appendNode('groupId', project.group)
+            dep.appendNode('artifactId', module)
+            dep.appendNode('version', project.version)
+        }
+    }
+}

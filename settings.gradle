@@ -86,3 +86,5 @@ include 'meak-distributed'
 include 'meak-sql'
 include 'meak-mongodb'
 include 'meak-system-tests'
+
+include 'meak-build-tools', 'meak-maven-plugin', 'meak-bom'

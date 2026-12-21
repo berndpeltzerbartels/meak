@@ -35,6 +35,7 @@ java {
 
 dependencies {
     implementation gradleApi()
+    implementation project(":meak-build-tools")
     implementation localGroovy()
 
     testImplementation gradleTestKit()

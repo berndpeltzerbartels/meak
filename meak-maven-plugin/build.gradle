@@ -1,0 +1,86 @@
+description = 'Maven goals for MEAK Java applications.'
+apply from: rootProject.file('gradle/build-tool-publication.gradle')
+publishing.publications.mavenJava.pom.packaging = 'maven-plugin'
+
+dependencies {
+    compileOnly 'org.apache.maven:maven-core:3.9.9'
+    implementation project(':meak-build-tools')
+    implementation project(':meak-apt')
+}
+
+// Produce Maven's plugin descriptor as part of the ordinary Gradle release.
+def descriptorDir = layout.buildDirectory.dir('generated/resources/maven')
+def descriptor = tasks.register('generatePluginDescriptor') {
+    inputs.property('version', project.version)
+    outputs.dir(descriptorDir)
+    doLast {
+        def file = descriptorDir.get().file('META-INF/maven/plugin.xml').asFile
+        file.parentFile.mkdirs()
+        file.withWriter('UTF-8') { writer ->
+            def xml = new groovy.xml.MarkupBuilder(writer)
+            xml.plugin {
+                name('MEAK Maven Plugin')
+                xml.description('Build and validate MEAK Java applications')
+                groupId(project.group.toString())
+                artifactId(project.name)
+                xml.version(project.version.toString())
+                goalPrefix('meak')
+                requiredJavaVersion('17')
+                mojos {
+                    def goals = [
+                        prepare: 'Generate component catalogs, include HTML and validate templates',
+                        validate: 'Check controllers, bindings and templates',
+                        templates: 'Create missing HTML templates',
+                        tests: 'Create missing integration tests',
+                        domain: 'Generate a persistent CRUD feature',
+                        run: 'Launch a MEAK Boot application'
+                    ]
+                    goals.each { key, summary ->
+                        def params = [project:['org.apache.maven.project.MavenProject','${project}']]
+                        if (key in ['prepare','validate']) params.allErrors = ['boolean','${meak.allErrors}']
+                        if (key == 'domain') {
+                            params.domainName = ['java.lang.String','${name}']
+                            params.preview = ['boolean','${preview}']
+                            params.code = ['boolean','${code}']
+                        }
+                        if (key == 'run') params.port = ['java.lang.String','${meak.port}']
+                        mojo {
+                            goal(key)
+                            xml.description(summary)
+                            requiresDependencyResolution(key == 'run' ? 'runtime' : 'compile')
+                            requiresProject(true)
+                            if (key == 'prepare') phase('generate-sources')
+                            if (key in ['run','domain']) executePhase('compile')
+                            implementation('dev.meak.maven.' + key.capitalize() + 'Mojo')
+                            language('java')
+                            instantiationStrategy('per-lookup')
+                            parameters {
+                                params.each { k, v ->
+                                    parameter {
+                                        name(k)
+                                        type(v[0])
+                                        required(k == 'project')
+                                        editable(k != 'project')
+                                        xml.description(k)
+                                    }
+                                }
+                            }
+                            configuration {
+                                params.each { k, v -> "${k}"(implementation:v[0], v[1]) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(descriptor)
+
+tasks.register('mavenConsumerSmokeTest', Exec) {
+    group = 'verification'
+    description = 'Build a real Maven consumer with the local publications. Requires Maven and Bash.'
+    dependsOn rootProject.tasks.named('validateReleaseArtifacts')
+    environment 'MEAK_REPOSITORY', System.getProperty('maven.repo.local')
+    commandLine 'bash', file('smoke.sh')
+}

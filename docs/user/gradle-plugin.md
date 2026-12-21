@@ -376,6 +376,73 @@ plugin, use the same MEAK version for all MEAK modules.
 
 See [Examples and tests](examples-and-tests.md) for the testing API and examples.
 
+## Maven for Java applications
+
+**Development preview for 0.5.0-SNAPSHOT.** The Maven plugin is not in the 0.4.0 release. Build the framework locally with `./gradlew publishToMavenLocal` and use `mvn -Dmaven.repo.local="$HOME/.m2/meak-active" verify` in the consumer project. Use a full JDK matching your target and Maven 3.9.9 or later.
+
+In Initializr select **Java → MEAK Boot or Spring Boot → Maven**. For REST and MCP set `"buildTool":"maven"`. The default is Gradle. Maven also supports standalone HTTP services. Use Gradle for native images, Kotlin or Groovy.
+
+| Goal | Purpose |
+| --- | --- |
+| `mvn verify` | Validate controllers and templates, compile, run tests and package. |
+| `mvn meak:validate -Dmeak.allErrors=true` | Report all validation failures without packaging. |
+| `mvn meak:templates` | Create missing HTML files beside Java controllers. |
+| `mvn meak:tests` | Generate missing test sources. Complete assertions and run `mvn test`. |
+| `mvn meak:domain -Dname=Customer -Dpreview=true` | Preview a CRUD package. Use `-Dcode=true` for source. Omit both flags to write new files. Requires an application class and SQL or MongoDB. |
+| `mvn meak:run -Dmeak.port=9090` | Compile and start a standalone app on port 9090. |
+| `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=9090` | Use Spring Boot's plugin for Spring applications. |
+
+For an existing application, import the BOM to align MEAK versions. Declare the runtime and the test starter explicitly. Bind `meak:prepare` to generate component registries, validate even HTML-only edits and include templates under `src/main/java`. Keep your other compiler processors alongside `meak-apt`. This minimal POM uses Java 17 and SQL with H2. Configure `meak.sql.url` before using SQL. Initializr adds executable packaging and database settings.
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>demo</artifactId>
+  <version>1.0</version>
+  <properties>
+    <meak.version>0.5.0-SNAPSHOT</meak.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>dev.meak</groupId><artifactId>meak-bom</artifactId>
+        <version>${meak.version}</version><type>pom</type><scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-boot</artifactId></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-sql</artifactId></dependency>
+    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>2.2.224</version><scope>runtime</scope></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-boot-starter-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>dev.meak</groupId><artifactId>meak-maven-plugin</artifactId><version>${meak.version}</version>
+        <executions><execution><goals><goal>prepare</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version>
+        <configuration>
+          <parameters>true</parameters>
+          <annotationProcessorPaths>
+            <path><groupId>dev.meak</groupId><artifactId>meak-apt</artifactId><version>${meak.version}</version></path>
+          </annotationProcessorPaths>
+          <compilerArgs><arg>-Ameak.projectDir=${project.basedir}</arg></compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+    </plugins>
+  </build>
+</project>
+```
+
+With Spring, replace `meak-boot` with `meak-spring`, add `spring-boot-starter-web`, import the matching `org.springframework.boot:spring-boot-dependencies` BOM and use `spring-boot-maven-plugin` for packaging. This keeps transitive Jackson dependencies compatible at startup.
+
 ## Builds Without The Plugin
 
 MEAK can be used without the Gradle plugin, but then the build is explicit. You must add versions to MEAK dependencies

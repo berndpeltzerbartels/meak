@@ -1,0 +1,7 @@
+description = 'Shared MEAK component and domain generators for Java build tools.'
+apply from: rootProject.file('gradle/build-tool-publication.gradle')
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:${rootProject.ext.libraryVersions.junit}"
+}
+test { useJUnitPlatform() }

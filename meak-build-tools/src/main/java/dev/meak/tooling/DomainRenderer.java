@@ -1,4 +1,4 @@
-package dev.meak.plugin;
+package dev.meak.tooling;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static dev.meak.plugin.DomainModel.*;
+import static dev.meak.tooling.DomainModel.*;
 
 final class DomainRenderer {
     private final DomainModel model;

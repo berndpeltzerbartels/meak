@@ -1,6 +1,5 @@
-package dev.meak.plugin;
+package dev.meak.tooling;
 
-import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,7 +10,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MeakDomainTaskTest {
+class DomainGeneratorTest {
     @TempDir Path root;
 
     private void write(String path, String content) throws IOException {
@@ -25,17 +24,17 @@ class MeakDomainTaskTest {
     }
 
     @Test void refusesMissingAndConflictingInputs() throws IOException {
-        assertThrows(GradleException.class, () -> detect("../bad"));
-        assertThrows(GradleException.class, () -> detect("Customer", "meak-boot", "meak-sql"));
+        assertThrows(IllegalArgumentException.class, () -> detect("../bad"));
+        assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot", "meak-sql"));
         write("src/main/java/example/Application.java",
                 "package example; // @SpringBootApplication\n@MeakBootApplication class Application {}");
-        assertThrows(GradleException.class, () -> detect("Customer", "meak-boot"));
-        assertThrows(GradleException.class, () -> detect("Customer", "meak-boot", "meak-sql", "meak-mongodb"));
-        assertThrows(GradleException.class, () -> detect("Customer", "meak-spring", "meak-sql"));
+        assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot"));
+        assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot", "meak-sql", "meak-mongodb"));
+        assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-spring", "meak-sql"));
         assertTrue(detect("Customer", "meak-boot-native", "meak-boot-native-mongodb").mongo());
         assertEquals("example.customer", detect("Customer", "meak-boot-native", "meak-sql").pkg());
         write("src/main/kotlin/example/Other.kt", "package example\n@SpringBootApplication class Other");
-        assertThrows(GradleException.class, () -> detect("Customer", "meak-boot", "meak-sql"));
+        assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot", "meak-sql"));
     }
 
     @Test void existingModelDeterminesLanguageAndFieldsWithoutInitialization() throws IOException {
@@ -53,7 +52,7 @@ class MeakDomainTaskTest {
         var model = DomainModel.detect(root, "Book", Set.of("meak-boot", "meak-sql"), cp);
         assertEquals(DomainModel.Language.JAVA, model.language());
         assertEquals(List.of(new DomainModel.Field("title", "String"), new DomainModel.Field("copies", "Integer")), model.fields());
-        assertThrows(GradleException.class, () -> DomainModel.detect(root, "Book", Set.of("meak-boot", "meak-mongodb"), cp));
+        assertThrows(IllegalArgumentException.class, () -> DomainModel.detect(root, "Book", Set.of("meak-boot", "meak-mongodb"), cp));
     }
 
     @Test void generatesDateFieldForExistingMongoModel() throws IOException {
@@ -141,13 +140,13 @@ class MeakDomainTaskTest {
         var files = new LinkedHashMap<String,String>();
         files.put("src/First.java", "first");
         files.put("src/Last.java", "last");
-        MeakDomainTask.write(root, files, true);
+        DomainGenerator.write(root, files, true);
         assertFalse(Files.exists(root.resolve("src")));
         write("src/Last.java", "mine");
-        MeakDomainTask.write(root, files, true);
+        DomainGenerator.write(root, files, true);
         assertEquals("mine", Files.readString(root.resolve("src/Last.java")));
         assertFalse(Files.exists(root.resolve("src/First.java")));
-        assertThrows(GradleException.class, () -> MeakDomainTask.write(root, files, false));
+        assertThrows(IllegalArgumentException.class, () -> DomainGenerator.write(root, files, false));
         assertEquals("mine", Files.readString(root.resolve("src/Last.java")));
         assertFalse(Files.exists(root.resolve("src/First.java")));
     }
