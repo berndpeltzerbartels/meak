@@ -168,6 +168,18 @@ class Application {
 - `application-<profile>.properties`
 - profiles through `meak.profiles` or `MEAK_PROFILES`
 
+### JSON binding in MEAK Boot
+
+MEAK reads the action name and routing fields first. It converts the submitted values to
+Java types after selecting the controller method, using the annotations on its parameters.
+Applications do not need to configure a JSON mapper for this.
+
+From 0.5.0, standalone MEAK Boot no longer provides a Jackson `ObjectMapper` bean.
+If your application injects that bean for its own JSON processing, declare
+`com.fasterxml.jackson.core:jackson-databind` explicitly and provide an `ObjectMapper`
+through an application `@Bean` method. Spring Boot applications can continue to use
+Spring's configured mapper.
+
 ### MEAK Boot configuration example
 
 Activate a profile with a system property.
