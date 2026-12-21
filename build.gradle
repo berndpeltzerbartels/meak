@@ -20,7 +20,6 @@ ext {
             "mockito"        : "5.12.0",
             "gson"           : "2.10.1",
             "jackson"        : "2.18.13",
-            "jacksonDatabind": "2.18.13",
             "springBoot"     : "3.5.14",
             "netty"          : "4.2.22.Final",
             "springContext"  : "6.2.14",

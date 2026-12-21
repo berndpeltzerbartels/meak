@@ -40,7 +40,8 @@ dependencies {
     implementation project(':meak-util')
     implementation project(':meak-resources')
     implementation project(':meak-http-controller')
-    api "com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion"
+    // Preserve compact payloads when an application supplies Jackson.
+    compileOnlyApi "com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion"
     implementation "org.reflections:reflections:$reflectionsVersion"
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
     compileOnly "org.projectlombok:lombok:$lombokVersion"
@@ -60,6 +61,13 @@ publishing {
             artifactId = project.name
 
             pom {
+                // Maven otherwise publishes compileOnlyApi as a transitive compile dependency.
+                withXml {
+                    asNode().dependencies.dependency.findAll {
+                        it.groupId.text() == 'com.fasterxml.jackson.core' && it.artifactId.text() == 'jackson-annotations'
+                    }.each { it.appendNode('optional', 'true') }
+                }
+
                 name = 'MEAK ' + project.name.capitalize()
                 description = 'Module ' + project.name + ' of the MEAK declarative web framework.'
                 url = 'https://github.com/berndpeltzerbartels/meak'

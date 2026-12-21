@@ -31,7 +31,6 @@ var reflectionsVersion = rootProject.ext.libraryVersions.reflections
 var junitVersion = rootProject.ext.libraryVersions.junit
 var assertjVersion = rootProject.ext.libraryVersions.assertj
 var gsonVersion = rootProject.ext.libraryVersions.gson
-var jacksonVersion = rootProject.ext.libraryVersions.jackson
 var mockitoVersion = rootProject.ext.libraryVersions.mockito
 var slf4jVersion = rootProject.ext.libraryVersions.slf4j
 
@@ -80,7 +79,6 @@ dependencies {
     testImplementation project(":meak-test")
     testImplementation project(":meak-adapter-spi")
     testImplementation "com.google.code.gson:gson:$gsonVersion"
-    testImplementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jacksonVersion"
     testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 }
 
