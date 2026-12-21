@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0
+
+### Migration
+
+- Use serialized fields or record components in DTO template expressions. A computed getter alone does not provide a browser value. Run `meakValidate` to check existing templates.
+- Use full paths such as `/registration/passwordRepeat` for field errors when several forms participate in an action. Invalid paths now produce a diagnostic.
+
+### Added
+
+- Sign out of the current browser with `m:logout`. This clears local authentication cookies. External identity provider sessions and other devices remain signed in.
+- Test several users in one integration context with `createClient(account)`. Use `withLoggedInUser(account)` for authorization checks without writing credentials.
+- Configure standalone servers through environment variables, including `PORT` and `MEAK_SERVER_PORT`. Enable optional liveness and readiness endpoints with `MEAK_HEALTH_ENABLED=true`.
+- Read generated SQL identities from the record returned by `repository.save(record)`. Mutable entities still receive the generated ID in place.
+
+### Fixed
+
+- Preserve body attributes and calendar dates, keep modal parameters after failed validation and associate short field paths with the submitted form.
+- Keep form validation separate from connection errors. Preserve action notifications during background refreshes.
+- Serialize SPA navigation and refreshes, skip distributed host discovery in standalone applications and ignore test refresh events before a page opens.
+- Recognize Groovy properties in joint compilation and distinguish generated accessors from standalone computed getters.
+
 ## 0.3.0
 
 ### Migration
