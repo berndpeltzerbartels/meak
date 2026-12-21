@@ -6,8 +6,11 @@
 
 - Update Netty from 4.2.13.Final to 4.2.22.Final and Jackson from 2.18.8 to 2.18.13 to address published security advisories.
 - Align `meak-deserializer` with the framework's Jackson version. Its published dependency previously requested 2.14.1.
+- Update Guava to 33.8.0-jre, jsoup to 1.24.1, the PostgreSQL driver to 42.7.15 and the MariaDB driver to 3.5.11.
+- Remove unused Nimbus JOSE + JWT, AutoService and Guava dependencies from the IDP client, processor and token modules respectively.
+- Check external runtime dependencies of all published modules against OSV before building the release ZIP.
 
-Applications that manage dependency versions separately should check the resolved Netty and Jackson versions at runtime.
+Applications that manage dependency versions separately should check their own runtime classpath, including Spring Boot dependencies.
 
 ## 0.4.0
 
