@@ -66,7 +66,7 @@ dependencies {
     api "org.graalvm.js:js-scriptengine:$graalVmVersion"
     api "org.graalvm.truffle:truffle-api:$graalVmVersion"
     implementation "org.slf4j:slf4j-api:$slf4jVersion"
-    implementation 'org.jsoup:jsoup:1.17.2'
+    implementation 'org.jsoup:jsoup:1.24.1'
     implementation "com.fasterxml.jackson.core:jackson-databind:$jacksonVersion"
 
 
