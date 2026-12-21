@@ -590,7 +590,10 @@ public class ReleaseSmokeApp {
     }
 }
 
+apply from: "gradle/release-security.gradle"
+
 task createReleaseZip(type: JavaExec) {
+    dependsOn "checkReleaseDependencies"
     group = 'distribution'
     description = 'Creates a zip file with all release artifacts for Maven Central.'
 
