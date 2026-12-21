@@ -7,6 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * Requires a value to match a regular expression.
+ * The field message key is {@code validation.invalid} and the summary key is {@code validation.invalid.global}.
  *
  * <p>The expression is interpreted by Java regular-expression matching. Use this for small, domain-specific input rules;
  * prefer a custom {@link Validator} when validation needs parsing, lookup, or business logic.</p>

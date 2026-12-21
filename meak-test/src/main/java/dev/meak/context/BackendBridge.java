@@ -1,6 +1,6 @@
 package dev.meak.context;
 
-import lombok.RequiredArgsConstructor;
+import dev.meak.auth.UserAccount;
 import dev.meak.http.HttpMethod;
 import dev.meak.http.RestControllerService;
 import dev.meak.UploadedFile;
@@ -12,13 +12,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@RequiredArgsConstructor
 public class BackendBridge {
     private final RestControllerService restControllerService;
 
+    private final IntegrationTestContext.UserContextFaker identity;
+    private final UserAccount account;
+
+    BackendBridge(RestControllerService service, IntegrationTestContext.UserContextFaker identity, UserAccount account) {
+        this.restControllerService = service;
+        this.identity = identity;
+        this.account = account;
+    }
+
+    private void invoke(HttpTestRequest request, HttpTestResponse response) {
+        identity.runAs(account, () -> restControllerService.doInvocation(request, response));
+    }
+
     public JavascriptResponse invokeBackend(String httpMethod, String uri, Map<String, String> headers, String body) {
         var response = new HttpTestResponse();
-        restControllerService.doInvocation(new HttpTestRequest(HttpMethod.fromString(httpMethod), uri, body, headers), response);
+        invoke(new HttpTestRequest(HttpMethod.fromString(httpMethod), uri, body, headers), response);
         return JavascriptResponse.builder()
                 .responseText(response.getBody())
                 .status(response.getStatusCode())
@@ -28,7 +40,7 @@ public class BackendBridge {
 
     public JavascriptResponse invokeMultipartBackend(String httpMethod, String uri, Map<String, String> headers, String body, Value uploads) {
         var response = new HttpTestResponse();
-        restControllerService.doInvocation(new HttpTestRequest(HttpMethod.fromString(httpMethod), uri, body, headers, uploadedFiles(uploads)), response);
+        invoke(new HttpTestRequest(HttpMethod.fromString(httpMethod), uri, body, headers, uploadedFiles(uploads)), response);
         return JavascriptResponse.builder()
                 .responseText(response.getBody())
                 .status(response.getStatusCode())

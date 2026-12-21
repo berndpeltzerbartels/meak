@@ -94,15 +94,29 @@ that name. Use `name=expression` for constants or values from the drop target's 
 
 `m:drag` carries one value. That keeps the feature predictable and keeps the HTML readable.
 
-When you need more than one value, build a compact string yourself and decode it in the action:
+A drop action can take several named arguments. Drag only the source square. Read the target and game ID
+from the drop target's model. Inside a board repeat, `view` is the current game and `sq` is the current square.
 
 ```html
-<span m:drag="move:${piece.id + ':' + square.id}">${piece.label}</span>
-<div m:drop="movePiece(move, targetSquare='${targetSquare.id}')"></div>
+<div m:drop="move(from, target='${sq.id}', gameId='${view.gameId}')">
+    <span m:if="sq.draggable" m:drag="from:${sq.id}">${sq.glyph}</span>
+</div>
 ```
 
-For richer browser behavior, prefer handwritten JavaScript. MEAK drag and drop does not prevent you from implementing a
-custom solution for special cases.
+In the board frontlet, inject the authenticated player separately. Let the service verify participation,
+whose turn it is and whether the move is legal. Treat all three browser arguments as untrusted input.
+
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.UserId;
+
+@Action
+void move(@UserId String player, @ActionParameter("from") String from,
+          @ActionParameter("target") String target, @ActionParameter("gameId") long gameId) {
+    games.move(player, gameId, from, target);
+}
+```
 
 ## Testing
 

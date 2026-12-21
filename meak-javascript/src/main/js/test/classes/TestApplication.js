@@ -116,6 +116,7 @@ class TestApplication {
         this.frontlets.reset();
         this.frontletContainers.reset();
         localStorage.reset();
+        localStorage.setItem("meak.clientId", this.clientId);
         sessionStorage.reset();
     }
 

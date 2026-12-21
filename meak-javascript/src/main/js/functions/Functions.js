@@ -345,7 +345,7 @@ function isSet(value) {
 const reportedErrors = new WeakSet();
 
 function reportError(message, error) {
-    if (error && typeof error === 'object') {
+    if (error instanceof Error) {
         if (reportedErrors.has(error)) return;
         reportedErrors.add(error);
     }

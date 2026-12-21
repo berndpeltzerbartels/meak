@@ -25,6 +25,19 @@ class ModalIntegrationTest {
     }
 
     @Test
+    void businessErrorRemainsInTheOpenModalUntilCorrected() {
+        var doc = context.openPage("/modal-integration.html").getDocument();
+        doc.getElementById("open-modal-button").click();
+        doc.getInputElementById("modal-value").setValue("reserved");
+        doc.getElementById("modal-save").click();
+        assertThat(doc.getElementById("edit-error").getInnerText()).isNotBlank();
+        assertThat(service.savedValue()).isNotEqualTo("reserved");
+        doc.getInputElementById("modal-value").setValue("available");
+        doc.getElementById("modal-save").click();
+        assertThat(service.savedValue()).isEqualTo("available");
+    }
+
+    @Test
     void modalButtonLoadsModalControllerAndModalActionReloadsParent() {
         var client = context.openPage("/modal-integration.html");
 

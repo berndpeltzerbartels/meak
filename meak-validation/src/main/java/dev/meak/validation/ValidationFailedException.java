@@ -15,6 +15,11 @@ import java.util.Map;
  * be rendered as ordinary validation feedback instead of as a technical server
  * error. It can carry global form messages, field-bound messages, or both.</p>
  *
+ * <p>For a single form, pass a relative field such as {@code passwordRepeat} or
+ * {@code address/street}. With multiple forms use {@code /registration/passwordRepeat}.
+ * Indexed paths use {@code /order/items[0]/quantity}. MEAK checks the path when
+ * processing the action. Add a global message separately for a form-wide summary.</p>
+ *
  * <p>This is a special validation path for action logic. Annotation-based
  * validation should still use {@link Validator} and {@link ValidatorException}.</p>
  */

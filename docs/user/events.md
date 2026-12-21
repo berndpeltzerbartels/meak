@@ -405,6 +405,84 @@ void publishAccountNotice() {
 Use this for state that only makes sense after login. Use `publishToAll(...)` when anonymous clients should also receive
 the refresh.
 
+## Keep a selection per tab
+
+A shared service keyed by user ID forces every tab of that user to select the same game.
+Use `@SessionStorage` for a tab's selection. Each frontlet reads the same key. Check membership again on
+the server before returning a game. The following methods belong to the game selector and board respectively.
+
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.SessionStorage;
+import dev.meak.UserId;
+
+@Action(value = "open", updateEventKeys = "selection-changed")
+@SessionStorage("selectedGame")
+Long open(@UserId String user, @ActionParameter("gameId") Long id) {
+    return games.find(user, id).orElseThrow().id;
+}
+```
+
+```java
+import dev.meak.ModelData;
+import dev.meak.NullAllowed;
+import dev.meak.SessionStorage;
+import dev.meak.UserId;
+
+@ModelData("board")
+BoardView board(@UserId String user, @SessionStorage("selectedGame") @NullAllowed Long id) {
+    return id == null ? null : games.board(user, id).orElse(null);
+}
+```
+
+Subscribe the board to `@RefreshOnUpdateEvents("selection-changed")`. This action update is local to the
+current browser view. For real game changes, send a refresh to the affected players. Test switching one
+tab while the other stays open. Use the same pattern for a selected customer, ticket or conversation.
+
+## Show a toast after a push
+
+After committing a move, call `events.publishToUser("turn", opponentId)` on the injected
+`dev.meak.RefreshEventPublisher`. The event triggers a model load. Produce the toast in that response.
+Keep the actual pending turns visible in the list even after the toast disappears.
+
+In a page or frontlet annotated with `@RefreshOnUpdateEvents("turn")`, inject a service that supplies
+a monotonically increasing notification number per player. Use the authenticated ID for the lookup.
+The example also updates the browser title. The initial load establishes a baseline without an alert.
+
+```java
+import dev.meak.ModelData;
+import dev.meak.SessionStorage;
+import dev.meak.Title;
+import dev.meak.ToastMessages;
+import dev.meak.UserId;
+
+static class Seen {
+    String player;
+    long number;
+}
+
+@ModelData("pending")
+long pending(@UserId String user, @SessionStorage("seenTurn") Seen seen, ToastMessages messages) {
+    long number = games.latestTurnNumber(user);
+    if (user.equals(seen.player) && number > seen.number) {
+        messages.show("Your turn");
+    }
+    seen.player = user;
+    seen.number = number;
+    return games.pendingCount(user);
+}
+
+@Title
+String title(@UserId String user) {
+    long count = games.pendingCount(user);
+    return count == 0 ? "Chess" : "(" + count + ") Your turn";
+}
+```
+
+The check suppresses repeated notifications for the same number in one tab. A refresh is a signal to
+read current state. It does not guarantee delivery of each individual notification to an offline user.
+
 ## Choosing The Right Target
 
 | Need | Use |

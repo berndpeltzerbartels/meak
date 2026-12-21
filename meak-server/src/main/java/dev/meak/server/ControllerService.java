@@ -110,7 +110,7 @@ class ControllerService {
         try {
             invokerControllerWrapper.invokeActionMethod(request, controllerResult);
         } catch (ValidationFailedException e) {
-            mapValidationFailedException(e, controllerResult);
+            mapValidationFailedException(e, controllerResult, invokerControllerWrapper, request.getAction());
         }
         controllerResult.clearSharedValues();
         Set<String> actionModelDataKeys = Set.copyOf(controllerResult.getModelData().keySet());
@@ -132,12 +132,14 @@ class ControllerService {
         }
     }
 
-    private void mapValidationFailedException(ValidationFailedException exception, ControllerResult controllerResult) {
+    private void mapValidationFailedException(ValidationFailedException exception, ControllerResult controllerResult,
+                                              ControllerWrapper controller, String action) {
         var userContext = UserContext.getInstance();
         exception.getGlobalMessages().stream()
                 .map(message -> validatorMessageResolver.createMessage(message.messageKey(), message.messageParameters(), userContext))
                 .forEach(controllerResult.getValidatorMessages().getGlobalMessages()::add);
-        exception.getFieldMessages().forEach((field, message) -> controllerResult.getValidatorMessages().getMessages().put(field,
+        exception.getFieldMessages().forEach((field, message) -> controllerResult.getValidatorMessages().getMessages().put(
+                ValidationFieldPath.resolve(controller, action, field),
                 validatorMessageResolver.createMessage(message.messageKey(), message.messageParameters(), userContext)));
         controllerResult.setValidationFailed(true);
     }

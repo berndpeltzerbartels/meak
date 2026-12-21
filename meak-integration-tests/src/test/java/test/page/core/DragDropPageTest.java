@@ -46,4 +46,10 @@ class DragDropPageTest {
         verify(service).move("a2", "a4");
     }
 
+    @Test
+    void dropAcceptsSeveralNamedArguments() {
+        var doc = testContext.openPage("/dragDrop.html").getDocument();
+        new DragAndDrop(doc.getElementById("source"), doc.getElementById("game")).doDragAndDrop();
+        verify(service).play(12L, "a2", "a4");
+    }
 }

@@ -585,6 +585,29 @@ Avoid adding production caches to make a simulated login visible in SQL.
 For identity-only tests use `withLoggedInUser(user)`. It has the same behavior as passing a null password.
 <!-- end-since -->
 
+<!-- since:0.3.1 -->
+## Test several players
+
+Use one context for shared repositories and services. Each client owns a separate document, browser storage
+and identity. Passing an account simulates authorization without creating a password. Pass `null` for a guest.
+In a test with two existing `UserAccount` instances and a context that includes the game controllers:
+
+```java
+import dev.meak.RefreshEventPublisher;
+import dev.meak.context.TestClient;
+
+TestClient white = context.createClient(alice);
+TestClient black = context.createClient(bob);
+white.openPage("/games.html");
+black.openPage("/games.html");
+white.getDocument().getElementById("move").click();
+context.getSingleton(RefreshEventPublisher.class).publishToUser("turn", bob.getUserId());
+```
+
+Assert both documents. If the move already publishes the event, omit the manual publish. Verify identity
+again on the next action. Use real browser sessions to verify SSE transport, cookies and login.
+<!-- end-since -->
+
 ## Test Dependencies Without The Plugin
 
 With the MEAK Gradle plugin, the generated-test dependency is automatic. Without the plugin, add the starter explicitly:

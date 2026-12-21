@@ -177,6 +177,7 @@ public class MainController {
     }
 
     @Get("/meak/page/body-attributes")
+    @ResponseHeader(name = "Content-Type", value = "application/json")
     public ResponseEntity<?> getBodyAttributes(@UrlParameter("pageId") String pageId, @RequestHeader("If-Modified-Since") String ifModifiedSince) {
         Resource resource = frontendService.getBodyAttributes(pageId);
         return handleResourceResponse(resource, ifModifiedSince, Resource::getContent);

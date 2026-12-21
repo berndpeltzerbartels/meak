@@ -45,6 +45,9 @@ class ClientConfigServiceImpl implements ClientConfigService {
     @Inject(annotatedWith = Include.class)
     private Collection<Object> includes;
 
+    @Inject
+    private Collection<DistributedHostsEndpoint> distributedEndpoints;
+
     private long pendingEventTtlSeconds = ClientConfigService.PENDING_EVENT_TTL_SECONDS;
 
     @Getter
@@ -58,6 +61,7 @@ class ClientConfigServiceImpl implements ClientConfigService {
     @Init
     void init() {
         var configBuilder = ClientConfig.builder()
+                .distributedHostsEnabled(!distributedEndpoints.isEmpty())
                 .pendingEventTtlSeconds(pendingEventTtlSeconds);
         addPageAttributes(configBuilder);
         addFrontletAttributes(configBuilder);

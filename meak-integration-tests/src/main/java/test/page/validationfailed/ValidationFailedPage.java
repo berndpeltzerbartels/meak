@@ -1,12 +1,28 @@
 package test.page.validationfailed;
 
 import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.PageResponse;
 import dev.meak.ModelData;
 import dev.meak.Page;
 import dev.meak.validation.ValidationFailedException;
 
 @Page("/validation-failed.html")
 class ValidationFailedPage {
+
+    static class Registration {
+        String passwordRepeat;
+    }
+
+    @FormData("registration")
+    Registration registration() {
+        return new Registration();
+    }
+
+    @Action
+    PageResponse submit(@FormData("registration") Registration registration) {
+        throw new ValidationFailedException("passwordRepeat", "validation.invalid");
+    }
 
     @ModelData
     String value() {
@@ -16,6 +32,6 @@ class ValidationFailedPage {
     @Action
     void reject() {
         throw new ValidationFailedException("invalid.credentials.global")
-                .addFieldMessage("/form/name", "validation.invalid");
+                .addFieldMessage("/registration/passwordRepeat", "validation.invalid");
     }
 }

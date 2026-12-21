@@ -384,7 +384,8 @@ class Client {
     sessionStorageData(attributes) {
         var data = {};
         for (var key of attributes.sessionStorageKeys) {
-            data[key] = app.sessionStorage.getValue(key);
+            const value = app.sessionStorage.getValue(key);
+            data[key] = typeof value === "string" ? JSON.stringify(value) : value;
         }
         return data;
     }
@@ -393,7 +394,8 @@ class Client {
     localStorageData(attributes) {
         var data = {};
         for (var key of attributes.localStorageKeys) {
-            data[key] = app.localStorage.getValue(key);
+            const value = app.localStorage.getValue(key);
+            data[key] = typeof value === "string" ? JSON.stringify(value) : value;
         }
         return data;
     }
@@ -401,7 +403,8 @@ class Client {
     clientStateData(attributes) {
         var data = {};
         for (var key of attributes.clientStateKeys) {
-            data[key] = app.clientState.getValue(key);
+            const value = app.clientState.getValue(key);
+            data[key] = typeof value === "string" ? JSON.stringify(value) : value;
         }
         return data;
     }
@@ -425,6 +428,7 @@ class Client {
         var obj = JSON.parse(content);
         var config = new ClientConfig();
         config.welcomePageId = obj.welcomePageId;
+        config.distributedHostsEnabled = obj.distributedHostsEnabled === true;
         config.pageIds = obj.pageIds ? obj.pageIds : [];
         config.frontletIds = obj.frontletIds ? obj.frontletIds : (obj.frontletIds ? obj.frontletIds : []);
         config.includeIds = obj.includeIds ? obj.includeIds : [];

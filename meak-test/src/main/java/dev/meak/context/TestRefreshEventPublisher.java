@@ -1,7 +1,11 @@
 package dev.meak.context;
 
 import dev.meak.RefreshEvent;
+import dev.meak.RefreshTarget;
+import dev.meak.auth.UserAccount;
 import dev.meak.RefreshEventPublisher;
+
+import java.util.function.Supplier;
 
 /**
  * Test implementation of {@link RefreshEventPublisher} for integration tests.
@@ -11,26 +15,39 @@ import dev.meak.RefreshEventPublisher;
  */
 public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEventSimulatorAware {
 
-    private final java.util.List<PushEventSimulator> simulators = new java.util.ArrayList<>();
+    private record Recipient(PushEventSimulator simulator, UserAccount account, Supplier<String> clientId) {
+        boolean matches(RefreshTarget target) {
+            return switch (target.getType()) {
+                case ALL -> true;
+                case ALL_USERS -> account != null;
+                case USER -> account != null && target.getValues().contains(account.getUserId());
+                case CLIENT -> clientId.get() != null && target.getValues().contains(clientId.get());
+            };
+        }
+    }
+
+    private final java.util.List<Recipient> simulators = new java.util.ArrayList<>();
 
     @Override
     public void setPushEventSimulator(PushEventSimulator simulator) {
+        register(simulator, null, () -> null);
+    }
+
+    void register(PushEventSimulator simulator, UserAccount account, Supplier<String> clientId) {
         synchronized (IntegrationTestContext.SYNC_LOCK) {
-            simulators.add(simulator);
+            simulators.add(new Recipient(simulator, account, clientId));
         }
     }
 
     @Override
     public void publish(RefreshEvent refreshEvent) {
-        publishToAll(refreshEvent.getEventKey());
-    }
-
-    @Override
-    public void publishToAll(String eventKey) {
         synchronized (IntegrationTestContext.SYNC_LOCK) {
             assertSimulatorPresent();
             // A controller called by JavaScript must return before the refresh can reenter it.
-            simulators.forEach(simulator -> PolyglotPromises.afterJavascript(() -> simulator.simulatePushEvent(eventKey)));
+            simulators.stream()
+                    .filter(recipient -> refreshEvent.getTargets().stream().anyMatch(recipient::matches))
+                    .forEach(recipient -> PolyglotPromises.afterJavascript(
+                            () -> recipient.simulator().simulatePushEvent(refreshEvent.getEventKey())));
         }
     }
 

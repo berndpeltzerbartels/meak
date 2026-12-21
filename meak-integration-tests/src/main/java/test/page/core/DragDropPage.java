@@ -32,4 +32,10 @@ class DragDropPage {
     void moveExplicitIndex(@ActionParameter(index = 2) String to, @ActionParameter(index = 1) String from) {
         service.move(from, to);
     }
+
+    @Action
+    void play(@ActionParameter("from") String from, @ActionParameter("target") String target,
+              @ActionParameter("gameId") long gameId) {
+        service.play(gameId, from, target);
+    }
 }

@@ -47,6 +47,7 @@ class LoginFormControllerTest {
                 List.of(),
                 List.of(),
                 0,
+                false,
                 welcomePageId,
                 Map.of(),
                 Map.of()

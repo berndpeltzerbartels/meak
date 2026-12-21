@@ -308,6 +308,11 @@ where the stable resource id and operation are known.
 
 ## Local Authentication
 
+The default local token keys are temporary. Restarting the server can require another login even when the SQL
+accounts and password hashes are still present. Use a persistent `LocalKeyProvider` when sessions must survive
+restarts. All replicas that accept the same tokens must use matching verification keys.
+
+
 For a single application with local users, use `meak-local-credentials` for password validation and provide a
 `UserAccountService` for account data and roles. The split is intentional: password hashes are managed by
 `LocalCredentialService`, while `UserAccountService` maps the authenticated user id to the application's account.
@@ -698,6 +703,11 @@ The client posts to `/meak/auth/logout` with `X-Meak-Logout: 1`. A successful re
 <!-- end-since -->
 
 ## Logout in 0.3.0
+
+A custom HTTP controller in a MEAK Boot application requires `implementation "dev.meak:meak-http-controller"`
+on the compile classpath for `dev.meak.http.Controller`. A runtime dependency alone does not make the annotation
+available to the compiler. Ordinary SPA actions require no extra HTTP controller.
+
 
 MEAK 0.3.0 provides no built-in logout action or `m:logout` attribute. Returning to the login page does not
 end a session. Changing a local password does not revoke existing tokens. Treat logout as a separate requirement.

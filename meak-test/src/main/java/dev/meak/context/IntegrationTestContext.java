@@ -3,7 +3,6 @@ package dev.meak.context;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import dev.meak.RefreshEventPublisher;
 import dev.meak.UserContextCreatedEvent;
 import dev.meak.UserContextImpl;
@@ -49,20 +48,16 @@ public class IntegrationTestContext {
         this.userAccount = userAccount;
         this.userPassword = userPassword;
         storeLoggedInUserCredentials();
-        this.backendBridge = new BackendBridge(appContext.getSingleton(RestControllerService.class));
-        this.primaryClient = createClient();
+        this.backendBridge = bridgeFor(userAccount);
+        this.primaryClient = createClientFor(userAccount, backendBridge);
     }
 
-    /**
-     * After the JS context is ready, wires all {@link PushEventSimulatorAware} singletons
-     * with a transport-neutral push-event simulator backed by the active JS test runtime.
-     * Called by the Builder after reset().
-     */
-    void wirePushEventSimulator() {
-        clients.forEach(this::wirePushEventSimulator);
+    private BackendBridge bridgeFor(UserAccount account) {
+        return new BackendBridge(appContext.getSingleton(RestControllerService.class),
+                appContext.getSingleton(UserContextFaker.class), account);
     }
 
-    private void wirePushEventSimulator(TestClient client) {
+    private void wirePushEventSimulator(TestClient client, UserAccount account) {
         PushEventSimulator simulator = updateEventKey -> client.getTestEnvironment().getIntegrationTestScript()
                 .getIntegrationTestFunctions()
                 .getSimulatePushEvent()
@@ -70,15 +65,31 @@ public class IntegrationTestContext {
         appContext.getSingletons().stream()
                 .filter(s -> s instanceof PushEventSimulatorAware)
                 .map(s -> (PushEventSimulatorAware) s)
-                .forEach(aware -> aware.setPushEventSimulator(simulator));
+                .forEach(aware -> {
+                    if (aware instanceof TestRefreshEventPublisher publisher) {
+                        publisher.register(simulator, account, () -> client.getLocalStorage().getItem("meak.clientId"));
+                    } else {
+                        aware.setPushEventSimulator(simulator);
+                    }
+                });
     }
 
-    private TestClient createClient() {
+    /**
+     * Create an independent browser sharing application beans with the other clients.
+     * Each request uses this account (null for a guest), without storing credentials.
+     */
+    public TestClient createClient(UserAccount account) {
+        synchronized (SYNC_LOCK) {
+            return createClientFor(account, bridgeFor(account));
+        }
+    }
+
+    private TestClient createClientFor(UserAccount account, BackendBridge backendBridge) {
         var environment = new IntegrationTestEnvironment(backendBridge);
         environment.getIntegrationTestScript().reset();
         var client = new TestClient(appContext, environment);
         clients.add(client);
-        wirePushEventSimulator(client);
+        wirePushEventSimulator(client, account);
         return client;
     }
 
@@ -87,7 +98,7 @@ public class IntegrationTestContext {
             primaryClientOpened = true;
             return primaryClient;
         }
-        return createClient();
+        return createClient(userAccount);
     }
 
     public TestClient openPage(String uri, Map<String, Object> parameters) {
@@ -96,8 +107,6 @@ public class IntegrationTestContext {
                 uri += "?";
                 uri += parameters.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining("&"));
             }
-            var userAccountFaker = appContext.getSingleton(UserContextFaker.class);
-            userAccountFaker.setUserAccount(userAccount);
             var client = nextClient();
             client.getTestEnvironment().openPage(uri);
             return client;
@@ -154,8 +163,6 @@ public class IntegrationTestContext {
 
     public JavascriptResponse invokeBackend(String httpMethod, String uri, Map<String, String> headers, String body) {
         synchronized (SYNC_LOCK) {
-            var userAccountFaker = appContext.getSingleton(UserContextFaker.class);
-            userAccountFaker.setUserAccount(userAccount);
             return backendBridge.invokeBackend(httpMethod, uri, headers, body);
         }
     }
@@ -362,12 +369,23 @@ public class IntegrationTestContext {
         }
     }
 
-    @Setter
     static class UserContextFaker {
-        private UserAccount userAccount;
+        private final ThreadLocal<UserAccount> active = new ThreadLocal<>();
+
+        void runAs(UserAccount account, Runnable request) {
+            var previous = active.get();
+            active.set(account);
+            try {
+                request.run();
+            } finally {
+                if (previous == null) active.remove();
+                else active.set(previous);
+            }
+        }
 
         @EventListener
         public void onUserContextCreated(UserContextCreatedEvent event) {
+            var userAccount = active.get();
             if (userAccount == null) {
                 return;
             }

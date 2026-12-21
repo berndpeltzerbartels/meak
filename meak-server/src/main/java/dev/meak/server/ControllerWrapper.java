@@ -182,6 +182,11 @@ public class ControllerWrapper {
         } catch (AuthenticationException e) {
             throw e;
         } catch (ValidationFailedException e) {
+            // The action threw before returning its method result. Preserve the opener's
+            // parameters for the same model reload as an annotation-based rejection.
+            var rejected = new ControllerMethodResult();
+            method.getControllerMethodResultMapper().mapRequestToResult(request, rejected);
+            controllerResultMapper.mapMethodResultToControllerResult(rejected, controllerResult);
             throw e;
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke " + kind + "-method: " + method, e);

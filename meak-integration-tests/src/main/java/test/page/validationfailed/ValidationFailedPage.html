@@ -1,9 +1,14 @@
-<html>
-<body>
+<html><head><title>Validation</title></head>
+<body class="auth-body" data-mode="register" data-dynamic="${value}" data-text="Dienst für Gäste">
 <main>
     <span id="value">${value}</span>
     <button id="reject" m:action="reject" type="button">Reject</button>
-    <m:global-messages/>
+    <m:form binding="registration">
+        <m:global-messages/>
+        <input type="text" m:binding="passwordRepeat"/>
+        <m:message id="feedback" message-for="passwordRepeat"/>
+        <button id="submit" m:action="submit">Submit</button>
+    </m:form>
 </main>
 </body>
 </html>

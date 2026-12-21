@@ -22,7 +22,7 @@ class HttpClient extends Client {
     async loadConfig() {
         const response = await this.httpConnector.get('/meak/config', {});
         const config = this.deserializeConfig(response.responseText);
-        await this.loadDistributedConfigs(config);
+        if (config.distributedHostsEnabled) await this.loadDistributedConfigs(config);
         this.config = config;
         return config;
     }
@@ -41,18 +41,8 @@ class HttpClient extends Client {
     }
 
     async loadDistributedHosts() {
-        try {
-            const response = await this.httpConnector.get('/meak/distributed/hosts', {});
-            if (response.status === 404) {
-                return [];
-            }
-            return response.responseText ? JSON.parse(response.responseText) : [];
-        } catch (error) {
-            if (error && error.status === 404) {
-                return [];
-            }
-            throw error;
-        }
+        const response = await this.httpConnector.get('/meak/distributed/hosts', {});
+        return JSON.parse(response.responseText);
     }
 
     mergeRemoteConfig(config, remoteConfig, host) {
@@ -96,7 +86,11 @@ class HttpClient extends Client {
 
     async loadPageBodyAttributes(pageId) {
         const response = await this.httpConnector.get(this.resolvePageUri('/meak/page/body-attributes?pageId='+encodeURIComponent(pageId), pageId), {});
-        return JSON.parse(response.responseText);
+        try {
+            return JSON.parse(response.responseText);
+        } catch (error) {
+            throw new Error('Invalid JSON for <body> attributes of page ' + pageId + ' (HTTP ' + response.status + '): ' + error.message);
+        }
     }
 
     async loadFrontlet(frontletId) {

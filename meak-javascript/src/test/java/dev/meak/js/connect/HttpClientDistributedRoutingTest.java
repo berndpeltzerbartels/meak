@@ -60,7 +60,7 @@ class HttpClientDistributedRoutingTest {
     }
 
     @Test
-    void keepsLocalConfigWhenDistributedHostsEndpointIsMissing() throws ScriptException {
+    void skipsHostDiscoveryForLocalApps() throws ScriptException {
         var script = Javascript.getScript(CLASSES) + """
                 function timeZone() { return 'Europe/Berlin'; }
                 var requests = [];
@@ -95,7 +95,7 @@ class HttpClientDistributedRoutingTest {
 
         var result = PolyglotPromises.await(JSUtil.execute(script));
 
-        assertThat(result.toString()).isEqualTo("/meak/config,/meak/distributed/hosts|/local.html");
+        assertThat(result.toString()).isEqualTo("/meak/config|/local.html");
     }
 
     @Test
@@ -110,6 +110,7 @@ class HttpClientDistributedRoutingTest {
                             return Promise.resolve({
                                 status: 200,
                                 responseText: JSON.stringify({
+                                    distributedHostsEnabled: true,
                                     pageIds: ['/local.html'],
                                     frontletIds: [],
                                     includeIds: [],

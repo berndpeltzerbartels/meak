@@ -749,6 +749,10 @@ For a rule involving multiple fields, check the bound form in the save action be
 
 **Watch for** · Use field validators for independent constraints. For a rule shared by different callers, enforce the invariant in the service as well.
 
+For a specific field in 0.3.0, use `new ValidationFailedException("/order/deliveryDate", "order.invalidDates")`.
+Match `<m:form binding="order">` and `<m:message message-for="deliveryDate"/>`. A bare field name does not bind.
+Chain `.addGlobalMessage("order.check")` for a summary and define both keys in the message bundle.
+
 **Check** · Submit invalid dates, verify no write, correct the current form and save once. [Action validation](forms-and-validation.md#action-validation-failures)
 
 ## Limit the number of submitted items

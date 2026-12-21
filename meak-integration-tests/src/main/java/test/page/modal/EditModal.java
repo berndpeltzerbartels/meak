@@ -7,6 +7,7 @@ import dev.meak.ModelData;
 import dev.meak.Modal;
 import dev.meak.ModalResponse;
 import dev.meak.validation.Mandatory;
+import dev.meak.validation.ValidationFailedException;
 
 @Modal("/modal-integration/edit")
 class EditModal {
@@ -30,6 +31,9 @@ class EditModal {
 
     @Action
     ModalResponse save(@FormData("edit") EditForm form) {
+        if ("reserved".equals(form.value())) {
+            throw new ValidationFailedException("value", "validation.invalid");
+        }
         service.save(form.value());
         return ModalResponse.close().reloadParent();
     }

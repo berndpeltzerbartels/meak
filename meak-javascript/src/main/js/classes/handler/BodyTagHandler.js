@@ -133,10 +133,9 @@ class BodyTagHandler extends TagHandler {
         // Bind attributes to the body tag, creating AttributeHandlers for dynamic values
         for (var name of Object.keys(attributes)) {
             var attribute = attributes[name];
+            this.tag.setAttribute(name, attribute);
             if (attribute.indexOf('${') != -1) {
                 this.attributeHandlers.push(new AttributeHandler(this.tag, name));
-            } else {
-                this.tag.setAttribute(name, attributes[name]);
             }
         }
     }

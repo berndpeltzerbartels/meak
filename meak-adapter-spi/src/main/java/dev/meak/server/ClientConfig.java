@@ -27,6 +27,7 @@ public class ClientConfig {
      * 0 means no buffering is configured.
      */
     private final long pendingEventTtlSeconds;
+    private final boolean distributedHostsEnabled;
     /**
      * Normalized path of the welcome-page.
      */
@@ -52,6 +53,12 @@ public class ClientConfig {
         private Collection<String> pageIds = List.of();
         private Collection<String> includeIds = List.of();
         private long pendingEventTtlSeconds = 0;
+        private boolean distributedHostsEnabled;
+
+        ClientConfigBuilder distributedHostsEnabled(boolean enabled) {
+            distributedHostsEnabled = enabled;
+            return this;
+        }
 
         @Getter
         private String welcomePageId;
@@ -99,6 +106,7 @@ public class ClientConfig {
                     pageIds,
                     includeIds,
                     pendingEventTtlSeconds,
+                    distributedHostsEnabled,
                     welcomePageId,
                     pageAttributes,
                     frontletAttributes

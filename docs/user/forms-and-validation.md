@@ -794,6 +794,19 @@ Object validation usually belongs in `<m:global-messages/>`, because the problem
 whole rather than to one input field. You can still provide both a field message key and a global message key; the global
 message is the one users normally see for cross-field rules.
 
+## Built-in validation message keys
+
+| Rule | Field key | Summary key |
+| --- | --- | --- |
+| `@Mandatory` | `validation.mandatory` | `validation.mandatory.global` |
+| `@EMail` | `validation.email` | `validation.email.global` |
+| `@RegExpr` | `validation.invalid` | `validation.invalid.global` |
+| `@MinLength` | `validation.minLength` | None |
+| `@MaxLength` | `validation.maxLength` | None |
+
+Use these keys in the application message bundles to override the defaults. A field-only rule needs an
+`<m:message>` for that input. Use `@Mandatory` separately to require a value.
+
 ## Action Validation Failures
 
 Most validation should happen before the action method runs: use `@Mandatory`, built-in validation annotations, or custom
@@ -834,6 +847,56 @@ import dev.meak.validation.ValidationFailedException;
 throw new ValidationFailedException("project.delete.pipelineNotEmpty")
         .addFieldMessage("/project/name", "project.name.notDeletable");
 ```
+
+### Show an error next to a field
+
+In 0.3.0 the first argument of the two-argument constructor is the **full binding path**. A bare field
+name silently misses the input. The first segment is the form binding, independent of the Java variable
+name or HTML ID. A nested example is `/registration/address/city`. Use the same convention in pages,
+frontlets and modals. The return type of the action, including `PageResponse`, does not change this.
+
+```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.validation.ValidationFailedException;
+
+@Action
+void register(@FormData("registration") Registration form) {
+    if (!form.password().equals(form.passwordRepeat())) {
+        throw new ValidationFailedException("/registration/passwordRepeat", "registration.mismatch")
+                .addGlobalMessage("registration.check");
+    }
+    accounts.register(form);
+}
+```
+
+This action assumes a registration record with two mandatory password fields. In the corresponding template:
+
+```html
+<m:form binding="registration">
+    <m:global-messages/>
+    <input type="password" m:binding="password"/>
+    <m:message message-for="password"/>
+    <input type="password" m:binding="passwordRepeat"/>
+    <m:message message-for="passwordRepeat"/>
+    <button m:action="register">Register</button>
+</m:form>
+```
+
+In `src/main/resources/messages.properties`:
+
+```properties
+registration.mismatch=The passwords do not match.
+registration.check=Please check the highlighted fields.
+```
+
+Omit `.addGlobalMessage(...)` to display only the field error. A summary is independent of field errors.
+Test both locations, correct the same open form and verify that the service saves exactly once.
+
+<!-- since:0.3.1 -->
+With one form, you can also pass `passwordRepeat` or `address/city`. Use absolute paths when several forms
+participate. An invalid path now identifies the controller, action, field and available form names.
+<!-- end-since -->
 
 Use this exception sparingly. It is a bridge for action-specific business validation, not a replacement for ordinary form
 validation annotations.

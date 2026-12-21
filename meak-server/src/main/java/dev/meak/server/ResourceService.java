@@ -1,5 +1,6 @@
 package dev.meak.server;
 
+import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import dev.meak.Include;
 import dev.meak.Modal;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 class ResourceService {
 
+    private static final Gson JSON = new Gson();
     private final Resources resources;
     private final PathResolver pathResolver;
     private final HtmlParser htmlParser = new HtmlParser();
@@ -124,7 +126,7 @@ class ResourceService {
         HtmlDocumentResource docResource = pageDocumentCache.get(id);
         if (docResource == null) throw new IllegalArgumentException("Page not found: " + id);
         Element head = docResource.getObjectContent().getDocumentElement().getElementByTagName("head");
-        return new GenericResource<>(head.toHtml(), docResource.getLastModified(), docResource.getResourcePath());
+        return new GenericResource<>(head == null ? "<head></head>" : head.toHtml(), docResource.getLastModified(), docResource.getResourcePath());
     }
 
     Resource getPageBody(String id) {
@@ -134,11 +136,11 @@ class ResourceService {
         return new GenericResource<>(body.toHtml(), docResource.getLastModified(), docResource.getResourcePath());
     }
 
-    GenericResource<Map<String, String>> getBodyAttributes(String id) {
+    GenericResource<String> getBodyAttributes(String id) {
         HtmlDocumentResource docResource = pageDocumentCache.get(id);
         if (docResource == null) throw new IllegalArgumentException("Page not found: " + id);
         Element body = docResource.getObjectContent().getDocumentElement().getElementByTagName("body");
-        return new GenericResource<>(new LinkedHashMap<>(body.getAttributes()), docResource.getLastModified(), docResource.getResourcePath());
+        return new GenericResource<>(JSON.toJson(body.getAttributes()), docResource.getLastModified(), docResource.getResourcePath());
     }
 
     private HtmlDocumentResource htmlDocumentResource(Object controller, String type) {
