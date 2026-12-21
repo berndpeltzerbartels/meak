@@ -76,6 +76,8 @@ dependencies {
 
 test {
     maxParallelForks = 4
+    // Several multi-client tests retain multiple GraalJS contexts in a single fork.
+    maxHeapSize = "1g"
     // Bound the lifetime of GraalJS contexts across the browser integration suite.
     forkEvery = 15
     useJUnitPlatform()
