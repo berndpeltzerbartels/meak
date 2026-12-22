@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- Show how to link to a record by ID and read the page’s path and query parameters directly in frontlets and modals.
+
 ### Build
 
 - Release packaging now checks each staged Maven publication’s resolved runtime libraries
