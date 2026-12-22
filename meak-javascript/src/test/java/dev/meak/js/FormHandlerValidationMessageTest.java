@@ -13,6 +13,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FormHandlerValidationMessageTest {
 
     @Test
+    void globalMessagesRequireABoundForm() throws ScriptException {
+        var script = Javascript.getScript(CLASSES, FUNCTIONS) + """
+                var summary = Object.create(GlobalMessageTagHandler.prototype);
+                var diagnostic = '';
+                try {
+                    summary.refresh({});
+                } catch (error) {
+                    diagnostic = error.message;
+                }
+                diagnostic;
+                """;
+        assertThat(JSUtil.execute(script).asString()).contains("<m:global-messages/>", "one form", "<m:form binding=", "<form m:binding=");
+    }
+
+    @Test
     void formBindingCannotInjectFrontletParameters() throws ScriptException {
         var script = Javascript.getScript(CLASSES, FUNCTIONS) + """
                 var handler = Object.create(FormHandler.prototype);

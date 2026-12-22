@@ -6,6 +6,7 @@ import java.util.Set;
 
 record ControllerTemplateModel(String controllerName,
                                Path templateFile,
+                               boolean page,
                                Map<String, TemplateDataModel> modelData,
                                Map<String, TemplateDataModel> formData) {
 

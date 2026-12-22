@@ -108,6 +108,11 @@ class MeakTemplateValidator {
         int line = lineNumberResolver.lineNumber(element);
         TemplateElement templateElement = new TemplateElement(element, line);
         rules.validateElement(templateElement, errors);
+        // A fragment may be mounted inside a form supplied by its caller.
+        if (controller.page() && currentFormDataName == null && "m:global-messages".equals(element.getLocalName())) {
+            errors.add(line, "<m:global-messages/> displays validation messages for one form. "
+                    + "Place it inside <m:form binding=\"...\"> or <form m:binding=\"...\">.");
+        }
         validateExtensionRules(templateElement, errors);
         collectElementUsage(element, controller, usage, localVariables, localVariableModels, line, currentFormDataName);
         if (errors.shouldStop()) {

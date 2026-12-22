@@ -5,7 +5,11 @@ class GlobalMessageTagHandler extends TagHandler {
     }
 
    refresh(data) {
-       this.getParentFormHandler().onGlobalMessageHandlerRefreshed(this);
+       const form = this.findParentFormHandler();
+       if (!form) {
+           throw new Error('<m:global-messages/> displays validation messages for one form. Place it inside <m:form binding="..."> or <form m:binding="...">.');
+       }
+       form.onGlobalMessageHandlerRefreshed(this);
    }
 
    refreshValidatorMessages(validatorMessages) {

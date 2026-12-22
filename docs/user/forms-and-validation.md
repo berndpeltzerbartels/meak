@@ -539,8 +539,11 @@ m\:global-messages ul.error {
 Element syntax for field messages:
 
 ```html
-<m:message message-for="email"/>
-<m:global-messages/>
+<m:form binding="user">
+    <m:global-messages/>
+    <m:input binding="email"/>
+    <m:message message-for="email"/>
+</m:form>
 ```
 
 The same field message can be written as an attribute or as a MEAK element. These two snippets are equivalent:

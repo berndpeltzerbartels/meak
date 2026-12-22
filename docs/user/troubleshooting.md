@@ -215,6 +215,27 @@ For `@Page("/customers.html")`, use `context.openPage("/customers.html")` in the
 
 **Verify** · Open the actual URL and check the page contents. Opening a class directly can miss a routing error. See [examples and tests](examples-and-tests.md).
 
+## no parent form-handler for {element}
+
+**What it means** · A tag expects a bound MEAK form. If the browser reports `[object HTMLElement]`,
+check for `<m:global-messages/>` next to a form or above a frontlet container.
+
+**How to fix it** · Move the summary inside the submitted form. Remove it from a page that only
+hosts frontlets. A plain HTML form without a MEAK binding cannot provide validation messages.
+
+**Example**
+
+```html
+<m:form binding="customer">
+    <m:global-messages/>
+    <m:input binding="name"/>
+    <button m:action="save">Save</button>
+</m:form>
+```
+
+**Verify** · Open the page and submit with a required field empty. Its summary appears inside
+the form. See [form errors and system messages](forms-and-validation.md#form-errors-system-messages-and-toasts).
+
 ## m:form requires binding.
 
 **What it means** · The form has no binding to a named form object.

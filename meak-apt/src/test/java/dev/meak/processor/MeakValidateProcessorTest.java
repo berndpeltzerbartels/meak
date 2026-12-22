@@ -1508,6 +1508,31 @@ class MeakValidateProcessorTest {
     }
 
     @Test
+    void globalMessagesOnlyUseTheEnclosingBoundForm() throws IOException {
+        Path template = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(template.getParent());
+        Files.writeString(template, """
+                <html xmlns:m="https://meak.dev/xsd"><body>
+                    <m:form binding="customer"><div><m:global-messages/></div></m:form>
+                    <form m:binding="customer"><m:global-messages/></form>
+                    <main><m:global-messages/></main>
+                    <form><m:global-messages/></form>
+                </body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.Page;
+                import dev.meak.FormData;
+                @Page("/probe.html") class ProbePage {
+                    @FormData("customer") Customer customer() { return new Customer(); }
+                }
+                class Customer {}
+                """, "-Ameak.allErrors=true");
+        assertThat(errorMessages(diagnostics)).hasSize(2).allSatisfy(message ->
+                assertThat(message).contains("ProbePage.html", "<m:global-messages/>", "<m:form binding=", "<form m:binding="));
+    }
+
+    @Test
     void rejectsUnknownFrameworkAttributesOnHtmlAndMeakElements() throws IOException {
         Path template = tempDir.resolve("src/main/java/example/ProbePage.html");
         Files.createDirectories(template.getParent());

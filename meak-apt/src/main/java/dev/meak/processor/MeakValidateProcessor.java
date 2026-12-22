@@ -173,7 +173,8 @@ public class MeakValidateProcessor extends AbstractProcessor {
         validateFormDataParameters(methods);
         validateActionParameters(methods);
         Path templateFile = templateFile(projectDir, controllerType);
-        return new ControllerTemplateModel(controllerType.getQualifiedName().toString(), templateFile, modelData, formData);
+        return new ControllerTemplateModel(controllerType.getQualifiedName().toString(), templateFile,
+                hasAnnotation(controllerType, "dev.meak.Page"), modelData, formData);
     }
 
     private void validateSharedValueParameters(List<ExecutableElement> methods, Set<String> sharedValues) {

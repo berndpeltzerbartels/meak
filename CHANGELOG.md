@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- Report misplaced `<m:global-messages/>` in page validation and identify the required form in the browser error.
+
 - A named action parameter no longer blocks a same-name model refresh. Explicit action results keep priority.
 - Application values that share a name with framework context are accessible through `${_meak.model.name}`.
 - An omitted optional query parameter stays absent when an action refreshes the page.

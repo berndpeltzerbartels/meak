@@ -385,11 +385,16 @@ Element syntax:
 <m:message message-for="name"/>
 ```
 
-Use global messages for validation errors that are not attached to one field. These are still validation messages from
-the current form result, not the general system-error area:
+**Place `<m:global-messages/>` inside the bound form it summarizes.** Global means all validation
+messages for that form that have a summary text. A page with two forms can have two independent
+summaries. Technical errors such as a failed HTTP request use the separate system area.
 
 ```html
-<m:global-messages/>
+<form m:binding="customer">
+    <m:global-messages/>
+    <input type="text" m:binding="name"/>
+    <button m:action="save">Save</button>
+</form>
 ```
 
 When messages are present, MEAK inserts a generated `<ul class="error">` with one `<li class="error">` per message into
