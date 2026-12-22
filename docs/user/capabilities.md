@@ -11,6 +11,7 @@ Use refresh events to update other browsers.
 Consider an order desk. A user filters orders, opens a row in a dialog, corrects a date and saves. The server validates the input, checks access and writes to the database. Only the list needs to refresh. This is a good fit when a JVM team wants to own that whole interaction in one application.
 
 - **Screens and navigation** — link to bookmarkable pages, reuse independent parts of a screen, render lists and conditions, or open [dialogs](modals.md) over the current view.
+- **Distributed applications** — one application can serve the page while another supplies an interactive component. See [two MEAK Boot applications with shared login](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login).
 - **Input** — bind fields to typed objects, format values, upload files, validate input, display errors and handle [multiple submit buttons](forms-and-validation.md#multiple-submit-actions).
 - **Internationalization (i18n)** — built-in validation messages are available in English, German, French, Spanish and Polish. [Translate your labels and UI text](forms-and-validation.md#translate-validation-messages) and override only the defaults you want to change.
 - **Drag and drop** — move a card or game piece with `m:drag` and `m:drop` inside `m:repeat`. The [drop action](drag-and-drop.md) runs on the server.

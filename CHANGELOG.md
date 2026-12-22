@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- Keep local pages and frontlets, including login, when another runtime declares the same ID. Allow the distributed browser client to read the Location response header.
+
 - Report misplaced `<m:global-messages/>` in page validation and identify the required form in the browser error.
 
 - A named action parameter no longer blocks a same-name model refresh. Explicit action results keep priority.

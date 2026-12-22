@@ -13,6 +13,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HttpClientDistributedRoutingTest {
 
     @Test
+    void keepsShellLoginAndLocalFrontletWhenRemoteAlsoProvidesThem() throws ScriptException {
+        var script = Javascript.getScript(CLASSES) + """
+                function timeZone() { return 'Europe/Berlin'; }
+                var client = new HttpClient({}, 'test-client');
+                var config = new ClientConfig();
+                config.pageIds = ['/login.html'];
+                config.pageAttributes['/login.html'] = { host: null };
+                config.frontletIds = ['Menu'];
+                config.frontletAttributes.Menu = { host: null };
+                client.mergeRemoteConfig(config, {
+                    pageIds: ['/login.html'],
+                    pageAttributes: {'/login.html': {}},
+                    frontletIds: ['Menu', 'Leave'],
+                    frontletAttributes: {Menu: {}, Leave: {}}
+                }, 'https://remote.example.com');
+                client.config = config;
+                [config.pageIds.length, config.frontletIds.length,
+                 client.resolvePageUri('/login', '/login.html'),
+                 client.resolveFrontletUri('/menu', 'Menu'),
+                 client.resolveFrontletUri('/leave', 'Leave')].join('|');
+                """;
+        assertThat(JSUtil.execute(script).asString())
+                .isEqualTo("1|2|/login|/menu|https://remote.example.com/leave");
+    }
+
+    @Test
     void keepsRelativeUriWhenNoPageHostIsConfigured() throws ScriptException {
         var script = Javascript.getScript(CLASSES) + """
                 function timeZone() { return 'Europe/Berlin'; }

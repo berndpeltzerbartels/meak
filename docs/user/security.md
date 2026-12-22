@@ -1236,6 +1236,8 @@ class IDPBootstrapCredentials {
 
 ## SSO In Distributed MEAK Applications
 
+For two local MEAK Boot processes, see [Run a remote frontlet with shared login](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login).
+
 Distributed MEAK applications can share one login across a shell application and remote MEAK runtimes. The browser logs in
 at one application, receives the MEAK `access_token` and `refresh_token` cookies, and sends those cookies to the remote
 MEAK

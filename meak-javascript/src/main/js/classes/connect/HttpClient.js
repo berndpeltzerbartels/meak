@@ -46,20 +46,24 @@ class HttpClient extends Client {
     }
 
     mergeRemoteConfig(config, remoteConfig, host) {
+        // A shared module (e.g. authentication) may register the same page in
+        // every runtime. Discovery must never move a local login to another host.
         for (const pageId of remoteConfig.pageIds || []) {
-            config.pageIds.push(pageId);
+            if (!config.pageIds.includes(pageId)) config.pageIds.push(pageId);
         }
         for (const frontletId of remoteConfig.frontletIds || []) {
-            config.frontletIds.push(frontletId);
+            if (!config.frontletIds.includes(frontletId)) config.frontletIds.push(frontletId);
         }
         for (const includeId of remoteConfig.includeIds || []) {
-            config.includeIds.push(includeId);
+            if (!config.includeIds.includes(includeId)) config.includeIds.push(includeId);
         }
         for (const pageId of Object.keys(remoteConfig.pageAttributes || {})) {
+            if (Object.prototype.hasOwnProperty.call(config.pageAttributes, pageId)) continue;
             remoteConfig.pageAttributes[pageId].host = host;
             config.pageAttributes[pageId] = remoteConfig.pageAttributes[pageId];
         }
         for (const frontletId of Object.keys(remoteConfig.frontletAttributes || {})) {
+            if (Object.prototype.hasOwnProperty.call(config.frontletAttributes, frontletId)) continue;
             remoteConfig.frontletAttributes[frontletId].host = host;
             config.frontletAttributes[frontletId] = remoteConfig.frontletAttributes[frontletId];
         }

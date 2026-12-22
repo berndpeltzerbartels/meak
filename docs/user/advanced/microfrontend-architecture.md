@@ -10,6 +10,101 @@ main page while selected pages or frontlets are served by another process.
 Most applications do not need this. The normal mode is same-origin: the page, its frontlets, and all MEAK endpoints come
 from the same host.
 
+## Run a remote frontlet with shared login
+
+Use two independent MEAK Boot projects. The shell serves the page at `http://localhost:8080/index.html`. The second application serves a protected frontlet on port 8081. The browser discovers the second application and sends its frontlet requests directly there. No application REST client, iframe or shared controller class is needed.
+
+**Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. The fix is pending release. With the fix, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
+
+**Both projects** · Start from the [local login example](../security.md#provision-the-first-local-admin). For this demo both runtimes use matching account IDs and roles, independent H2 files and these dependencies in addition to the MEAK Gradle plugin.
+
+```groovy
+dependencies {
+    implementation 'dev.meak:meak-boot'
+    implementation 'dev.meak:meak-distributed'
+    implementation 'dev.meak:meak-authentication'
+    implementation 'dev.meak:meak-token'
+    implementation 'dev.meak:meak-sql'
+    implementation 'dev.meak:meak-local-credentials-sql'
+    runtimeOnly 'com.h2database:h2:2.2.224'
+}
+```
+
+**Discovery and CORS** · Append to the shell's `src/main/resources/application.properties`:
+
+```properties
+meak.distributed.hosts=http://localhost:8081
+```
+
+Append to the remote application's properties:
+
+```properties
+meak.distributed.hosts=http://localhost:8080
+```
+
+The default configuration needs a nonempty host list in both processes. Each list also allows the other origin for CORS. An explicit `meak.distributed.allowed-origins` replaces that permission list. Use the same hostname everywhere, including the browser address bar. Different ports on localhost work for this demo. Independent domains need their own cookie and SSO design.
+
+**Shared keys** · Each runtime validates the token locally and resolves the user ID through its own `UserAccountService`. Independent default keys cannot verify each other's tokens. Create one throwaway JKS outside both projects with the JDK, using the same password for the store and key. In Bash or Zsh, run once and start both processes with the same exported variables.
+
+```sh
+export DEMO_STORE="$(mktemp -d)/demo.jks"
+read -s DEMO_PASS
+export DEMO_PASS
+keytool -genkeypair -alias demo -keyalg RSA -keysize 2048 -validity 10 -storetype JKS -keystore "$DEMO_STORE" -storepass:env DEMO_PASS -keypass:env DEMO_PASS -dname CN=localhost
+```
+
+Use at least six characters for the demo store password. Keep the key and password out of source control. Add `SharedKeys.java` under each application's root package, adjusting the package declaration.
+
+```java
+package example;
+
+import dev.meak.auth.LocalJavaKeyStoreKeyProvider;
+import dev.meak.context.Component;
+
+@Component
+class SharedKeys extends LocalJavaKeyStoreKeyProvider {
+    SharedKeys() {
+        super(System.getenv("DEMO_STORE"), System.getenv("DEMO_PASS"), System.getenv("DEMO_PASS"));
+    }
+}
+```
+
+**Shell only** · In the authenticated page template, identify the remote frontlet by name.
+
+```html
+<m:frontlet-container container-id="leave" default-frontlet="LeaveFrontlet"/>
+```
+
+**Remote only** · Add `LeaveFrontlet.java` in the remote application package.
+
+```java
+package example;
+
+import dev.meak.Authenticated;
+import dev.meak.Frontlet;
+import dev.meak.ModelData;
+import dev.meak.UserId;
+
+@Frontlet
+@Authenticated
+class LeaveFrontlet {
+    @ModelData("employee")
+    String employee(@UserId String id) {
+        return id;
+    }
+}
+```
+
+Place `LeaveFrontlet.html` beside it.
+
+```html
+<div xmlns:m="https://meak.dev/xsd">Signed in as <span id="remote">${employee}</span></div>
+```
+
+**Verify** · Run `./gradlew meakValidate test` in each project. Start the remote with `./gradlew meakRun --port=8081` and the shell with `./gradlew meakRun --port=8080`. Open the shell in a real browser. Check both `/meak/config` responses, sign in once and verify the remote user ID. The login request belongs to the shell. Frontlet HTML, model and actions belong to port 8081. A page test in one JVM cannot verify cross-origin cookies or CORS.
+
+For [live updates](../events.md), publish from the runtime that owns the changing data. Verify its `/meak/events` stream in a second browser and change the record in the first. Each runtime has its own event publisher and server state.
+
 ## Dependencies
 
 Add `meak-distributed` to each participating MEAK application.

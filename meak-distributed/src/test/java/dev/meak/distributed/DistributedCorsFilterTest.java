@@ -36,6 +36,7 @@ class DistributedCorsFilterTest {
 
         verify(response).addHeader("Access-Control-Allow-Origin", "http://shell.example.test");
         verify(response).addHeader("Access-Control-Allow-Credentials", "true");
+        verify(response).addHeader("Access-Control-Expose-Headers", "Location");
         verify(chain).doFilter(request, response);
     }
 

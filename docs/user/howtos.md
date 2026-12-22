@@ -4,6 +4,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 **Pages and components**
 
+- [Embed a frontlet from another application](howtos.md#embed-a-frontlet-from-another-application)
 - [Add a page](howtos.md#add-a-page)
 - [Link to a record by ID](howtos.md#link-to-a-record-by-id)
 - [Reuse a header](howtos.md#reuse-a-header)
@@ -108,6 +109,14 @@ Create `ProductsPage.html` beside it with `<html xmlns:m="https://meak.dev/xsd">
 **Watch for** · Changing the URL does not rename the template. Match its filename to the controller.
 
 **Check** · Follow the link and reload the URL directly. Both should show Products. [Details and example](template-location-and-mapping.md#default-location)
+
+## Embed a frontlet from another application
+
+Add `meak-distributed` to both applications. Configure `meak.distributed.hosts` in each with the other process’s browser-visible origin. Reference the remote frontlet ID as the default in a local container. Keep its Java class, template and actions in the remote application.
+
+**Watch for** · Both processes must recognize the signed-in user and verify the same tokens. A second login page can shadow the portal in 0.5.0. See the [two-process setup, shared keys and version notes](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login).
+
+**Check** · In the browser, verify the shell handles login and the remote runtime handles frontlet requests. Check the remote event stream if other users should see changes without reloading.
 
 ## Link to a record by ID
 
