@@ -34,11 +34,15 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 **HTTP services**
 
+- [Validate a postal code and recipient list](howtos.md#validate-a-postal-code-and-recipient-list)
+- [Read HTTP parameters and set a response header](howtos.md#read-http-parameters-and-set-a-response-header)
+- [Replace and remove an HTTP resource](howtos.md#replace-and-remove-an-http-resource)
 - [Build an HTTP service](howtos.md#build-an-http-service)
 
 **Data and persistence**
 
 - [Generate a CRUD package](howtos.md#generate-a-crud-package)
+- [Map existing SQL columns and JSON values](howtos.md#map-existing-sql-columns-and-json-values)
 - [Add a custom SQL query](howtos.md#add-a-custom-sql-query)
 - [Add a custom MongoDB query](howtos.md#add-a-custom-mongodb-query)
 - [Add a database column](howtos.md#add-a-database-column)
@@ -46,6 +50,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 **Testing and running**
 
 - [Generate a page test](howtos.md#generate-a-page-test)
+- [Capture a service argument in a test](howtos.md#capture-a-service-argument-in-a-test)
 - [Replace a service with a mock](howtos.md#replace-a-service-with-a-mock)
 - [Test a dialog](howtos.md#test-a-dialog)
 - [Change the application port](howtos.md#change-the-application-port)
@@ -490,6 +495,39 @@ In a Gradle application with a main class and configured SQL or MongoDB persiste
 
 **Check** · Run the page test and open the generated URL. Verify create and edit separately. [Details and example](gradle-plugin.md#meakdomain)
 
+## Map existing SQL columns and JSON values
+
+Use an explicit column name for a legacy schema. Keep a small list of tags in one JSON column when
+the application always loads the tags with their owner. Here the table has columns `id`, `display_name`,
+`tags` and optionally `notes`.
+
+```java
+import dev.meak.sql.Column;
+import dev.meak.sql.Entity;
+import dev.meak.sql.Ignore;
+import dev.meak.sql.JsonColumn;
+import dev.meak.sql.NoColumn;
+import dev.meak.sql.OptionalColumn;
+import java.util.List;
+
+@Entity("products")
+class Product {
+    Long id;
+    @Column("display_name") String name;
+    @JsonColumn List<String> tags;
+    @OptionalColumn String notes;
+    @NoColumn String displayLabel;
+    @Ignore boolean selected;
+}
+```
+
+**Watch for** · Both excluded fields stay out of SQL mapping. Choose one exclusion annotation per property.
+Reserve `@OptionalColumn` for schemas that genuinely vary. It does not declare SQL nullability.
+See [SQL mapping](sql.md).
+
+**Check** · Save a product with two tags and read it back by ID. Verify the name and both tags.
+The generated SQL must omit the two display fields and omit `notes` when that column is absent.
+
 ## Add a custom SQL query
 
 Use a custom query for a filter beyond the inherited repository operations. Use `findById` for a primary key lookup.
@@ -568,6 +606,45 @@ Run `./gradlew meakTests` for Java or Groovy pages. Extend the generated test wi
 
 **Check** · Run the new assertion before implementing the behavior. Confirm the expected failure, implement it and run `./gradlew meakValidate test`. [Details and example](gradle-plugin.md#meaktests)
 
+## Capture a service argument in a test
+
+Use a spy when the real implementation should run. Add Mockito to the test dependencies.
+This small test checks both the saved value and what the caller passed in.
+
+```java
+import dev.meak.boot.test.MeakTest;
+import dev.meak.test.Captor;
+import dev.meak.test.Spy;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
+
+@MeakTest
+class TicketTest {
+    static class Tickets {
+        String saved;
+        void save(String value) { saved = value.strip(); }
+    }
+
+    @Spy Tickets tickets;
+    @Captor ArgumentCaptor<String> submitted;
+
+    @Test
+    void keepsTheSubmittedTextSeparateFromTheSavedValue() {
+        tickets.save("  Review  ");
+        verify(tickets).save(submitted.capture());
+        assertEquals("  Review  ", submitted.getValue());
+        assertEquals("Review", tickets.saved);
+    }
+}
+```
+
+**Watch for** · MEAK constructs the spy using a no-argument constructor. A captor is a test field.
+It does not replace a service.
+
+**Check** · Run the test. Removing `strip()` should fail only the saved-value assertion.
+
 ## Replace a service with a mock
 
 Mock a service to isolate a UI behavior. Keep the real repository for persistence tests.
@@ -625,6 +702,114 @@ Use a Java or Kotlin MEAK Boot Native project with GraalVM and the host build to
 **Watch for** · Check native support for your database driver and any libraries that use reflection.
 
 **Check** · Run `./gradlew meakNativeSmokeTest` and exercise a database-backed page in the native application. [Details and example](cloud-native.md#native-tasks)
+
+## Validate a postal code and recipient list
+
+In a plain HTTP controller with `meak-validation`, validate the bound JSON before calling the service.
+The postal code here is a five-digit string so a leading zero survives.
+
+```java
+import dev.meak.http.Controller;
+import dev.meak.http.Post;
+import dev.meak.http.RequestBody;
+import dev.meak.validation.AllElementsMandatory;
+import dev.meak.validation.EMail;
+import dev.meak.validation.Mandatory;
+import dev.meak.validation.RegExpr;
+import java.util.List;
+
+@Controller
+class DeliveryController {
+    record Delivery(@Mandatory @RegExpr("[0-9]{5}") String postalCode,
+                    @Mandatory @AllElementsMandatory List<@EMail String> recipients) {}
+
+    @Post("/delivery/check")
+    public String check(@RequestBody(validate = true) Delivery delivery) {
+        return delivery.postalCode();
+    }
+}
+```
+
+**Watch for** · `@AllElementsMandatory` checks entries. An empty list has no entries to check.
+See [JSON request validation](annotations.md#validate-a-json-request-body).
+
+**Check** · POST `{"postalCode":"01234","recipients":["a@example.org"]}` as JSON. Expect `01234`.
+Replace the address with `null` or change the code to `"123"`. Expect HTTP 400 before the method runs.
+
+## Read HTTP parameters and set a response header
+
+Use `meak-http-controller` for a plain endpoint. This diagnostic reports only whether a bearer
+token was supplied. It never echoes its value.
+
+```java
+import dev.meak.http.BearerToken;
+import dev.meak.http.Controller;
+import dev.meak.http.CookieValue;
+import dev.meak.http.Get;
+import dev.meak.http.ResponseHeader;
+import dev.meak.http.UrlParameter;
+
+@Controller
+class PreferencesController {
+    @Get("/preferences")
+    @ResponseHeader(name = "Cache-Control", value = "no-store")
+    public String preferences(@UrlParameter("view") String view,
+                              @CookieValue("theme") String theme,
+                              @BearerToken(optional = true) String token) {
+        return "list".equals(view) + "/" + "dark".equals(theme) + "/" + (token != null);
+    }
+}
+```
+
+**Watch for** · Token extraction alone does not authenticate anyone. Use `@QueryParameter` in SPA
+controllers and `@UrlParameter` in plain HTTP endpoints.
+
+**Check** · Request `/preferences?view=list` with cookie `theme=dark` and no authorization header.
+Expect `true/true/false` and `Cache-Control: no-store`.
+
+## Replace and remove an HTTP resource
+
+Use the HTTP package for both `@PathVariable` and `@Delete`. This small controller delegates writes
+to an application service. Register your implementation of `Notes` in the application context.
+
+```java
+import dev.meak.http.BodyType;
+import dev.meak.http.Controller;
+import dev.meak.http.Delete;
+import dev.meak.http.PathVariable;
+import dev.meak.http.Put;
+import dev.meak.http.RequestBody;
+
+@Controller("/notes")
+class NotesController {
+    interface Notes {
+        void replace(long id, String text);
+        void remove(long id);
+    }
+
+    private final Notes notes;
+
+    NotesController(Notes notes) { this.notes = notes; }
+
+    @Put("/{id}")
+    public String replace(@PathVariable("id") long id, @RequestBody(BodyType.TEXT) String text) {
+        notes.replace(id, text);
+        return "updated";
+    }
+
+    @Delete("/{id}")
+    public String remove(@PathVariable("id") long id) {
+        notes.remove(id);
+        return "removed";
+    }
+}
+```
+
+**Watch for** · `dev.meak.sql.Delete` belongs on a repository method. Apply the application's access
+checks before exposing write endpoints.
+
+**Check** · PUT a plain text body to `/notes/42`, then DELETE the same URL. Verify both operations
+received ID 42 and only the first received text.
 
 ## Build an HTTP service
 

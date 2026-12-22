@@ -518,6 +518,11 @@ container. The template validator reports these cases during the build.
 `<m:global-messages>` and `<m:raw>` do not require attributes. `<m:raw>` supports optional `text="true"` when the
 content should be inserted as plain text instead of trusted HTML.
 
+## Template fragments and logout
+
+Use [`<m:template>` for a frontlet fragment](core-model.md#when-to-use-a-frontlet).
+For a sign-out button, see [`m:logout` and the current browser session](security.md#sign-out-of-the-current-browser).
+
 ## Quick Reference
 
 | Behavior | Attribute syntax | Element syntax |

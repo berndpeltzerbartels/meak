@@ -425,6 +425,102 @@ normal first application path.
 | `@Proxy` | Marks an annotation as a context proxy annotation. See [Custom proxies](advanced/custom-proxies.md). |
 | `@UseAdvice` | Marks an annotation as an interface advice annotation. See [Aspects and interface advice](advanced/aspects.md). |
 
+### Supply a replaceable service
+
+A library can provide a default for an interface. An application can supply its own component
+for that contract. For a host integration, mark the contract with `@ImportInstances` to import
+matching host beans into the private MEAK context.
+
+```java
+import dev.meak.ImportInstances;
+
+@ImportInstances
+interface Greeting {
+    String text();
+}
+```
+
+```java
+import dev.meak.context.DefaultComponent;
+
+@DefaultComponent
+class DefaultGreeting implements Greeting {
+    public String text() { return "Welcome"; }
+}
+```
+
+### Recognize the built-in login marker
+
+`@Login` marks MEAK's own local login data for validation. This excerpt illustrates the internal
+role of the annotation. Do not copy this class into an application. Use `@Authenticated` or
+`@Roles` to [protect pages and actions](security.md).
+
+```java
+import dev.meak.auth.Login;
+
+@Login
+class LoginData {
+    private String username;
+    private String password;
+    private String totpCode;
+    private String state;
+}
+```
+
+### Read a temporary client value
+
+Use the same key on the provider and action parameter. This example starts with the overview
+and returns the current client value as model data on demand. Treat client values as user input.
+
+```java
+import dev.meak.Action;
+import dev.meak.ClientState;
+import dev.meak.ModelData;
+
+class PanelActions {
+    @ClientState("panel")
+    String initialPanel() { return "overview"; }
+
+    @Action("inspect")
+    @ModelData("selectedPanel")
+    String inspect(@ClientState("panel") String current) { return current; }
+}
+```
+
+Place the methods on the page or frontlet that handles the action.
+
+### Map less common HTTP methods
+
+These are plain HTTP routes. The optional public resource prefix is limited to files meant for
+everyone. The TRACE handler below is a local routing test with a constant response. Omit it on
+public servers. It never echoes request headers or cookies.
+
+```java
+import dev.meak.http.Controller;
+import dev.meak.http.Head;
+import dev.meak.http.Options;
+import dev.meak.http.PublicResources;
+import dev.meak.http.ResponseHeader;
+import dev.meak.http.Trace;
+
+@Controller
+@PublicResources("/public/icons")
+class RouteProbe {
+    @Head("/probe")
+    public String head() { return ""; }
+
+    @Options("/probe")
+    @ResponseHeader(name = "Allow", value = "HEAD, OPTIONS")
+    public String options() { return ""; }
+
+    @Trace("/local-probe")
+    public String trace() { return "trace"; }
+}
+```
+
+See also [HTTP parameters and headers](howtos.md#read-http-parameters-and-set-a-response-header)
+and [PUT and DELETE](howtos.md#replace-and-remove-an-http-resource).
+
 ## Include Syntax
 
 An include always has an annotation and a template:
@@ -463,6 +559,7 @@ Choose `dev.meak.PathVariable` for page navigation and `dev.meak.http.PathVariab
 | Package | Types |
 | --- | --- |
 | `dev.meak` | `Action`, `ActionParameter`, `Authenticated`, `ClientId`, `ClientState`, `DefaultHtmlFile`, `FormData`, `Frontlet`, `FrontletParameter`, `HtmlFile`, `ImportInstances`, `Include`, `LocalStorage`, `Modal`, `ModalParameter`, `ModelData`, `NullAllowed`, `OwnedBy`, `Page`, `PathVariable`, `QueryParameter`, `RefreshOnUpdateEvents`, `Roles`, `Route`, `Router`, `SessionStorage`, `SharedValue`, `Title`, `Upload`, `UseFormatter`, `UserId`, `WelcomePage` |
+| `dev.meak.auth` | `Login` |
 | `dev.meak.boot` | `MeakBootApplication` |
 | `dev.meak.boot.test` | `MeakTest` |
 | `dev.meak.context` | `Bean`, `Component`, `DefaultComponent`, `EventListener`, `Init`, `Inject`, `Proxy`, `Scheduled`, `Service`, `UseAdvice`, `Value` |

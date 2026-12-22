@@ -92,6 +92,7 @@ complete and intentionally detailed.
 - [`m:action`](user/tags-and-attributes.md#actions)
 - [`m:drag`](user/tags-and-attributes.md#drag-and-drop-actions)
 - [`m:drop`](user/tags-and-attributes.md#drag-and-drop-actions)
+- [`m:logout`](user/security.md#sign-out-of-the-current-browser)
 - [`m:modal`](user/tags-and-attributes.md#modals)
 - [`m:frontlet-container`](user/tags-and-attributes.md#frontlets)
 - [`m:default-frontlet`](user/tags-and-attributes.md#frontlets)
@@ -131,6 +132,7 @@ complete and intentionally detailed.
 - [`<m:message>`](user/tags-and-attributes.md#validation-messages)
 - [`<m:global-messages>`](user/tags-and-attributes.md#validation-messages)
 - [`<m:storage-binding>`](user/tags-and-attributes.md#client-state)
+- [`<m:template>`](user/core-model.md#when-to-use-a-frontlet)
 - [`<m:raw>`](user/tags-and-attributes.md#raw-content)
 
 ### Forms, Validation, And Formatting
@@ -278,6 +280,7 @@ shown in the link text.
 - [`@ImportInstances`](user/annotations.md#advanced-and-rarely-needed-annotations)
 - [`@Include`](user/core-model.md#includes)
 - [`@LocalStorage`](user/annotations.md#browser-storage-parameters)
+- [`@ModalParameter`](user/modals.md#define-a-modal)
 - [`@Modal`](user/modals.md)
 - [`@ModelData`](user/core-model.md#model-data)
 - [`@NullAllowed`](user/annotations.md#parameter-field-and-record-component-annotations)
@@ -296,6 +299,10 @@ shown in the link text.
 - [`@UseFormatter`](user/forms-and-validation.md#custom-formatters)
 - [`@UserId`](user/annotations.md#parameter-field-and-record-component-annotations)
 - [`@WelcomePage`](user/core-model.md#pages)
+
+### Local authentication
+
+- [`@Login`](user/annotations.md#recognize-the-built-in-login-marker) marks the built-in login data.
 
 ### Validation
 
@@ -329,6 +336,7 @@ shown in the link text.
 - [`@Get`](user/annotations.md#plain-http-endpoint-annotations)
 - [`@Post`](user/annotations.md#plain-http-endpoint-annotations)
 - [`@Put`](user/annotations.md#plain-http-endpoint-annotations)
+- [`@MeakHttpApplication`](user/howtos.md#build-an-http-service)
 - [`dev.meak.http.@Delete`](user/annotations.md#plain-http-endpoint-annotations)
 - [`@Head`](user/annotations.md#plain-http-endpoint-annotations)
 - [`@Options`](user/annotations.md#plain-http-endpoint-annotations)
