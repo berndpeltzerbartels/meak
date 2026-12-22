@@ -114,7 +114,7 @@ Create `ProductsPage.html` beside it with `<html xmlns:m="https://meak.dev/xsd">
 
 Add `meak-distributed` to both applications. Configure `meak.distributed.hosts` in each with the other process’s browser-visible origin. Reference the remote frontlet ID as the default in a local container. Keep its Java class, template and actions in the remote application.
 
-**Watch for** · Both processes must recognize the signed-in user and verify the same tokens. A second login page can shadow the portal in 0.5.0. See the [two-process setup, shared keys and version notes](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login).
+**Watch for** · Both processes must recognize the signed-in user and verify the same tokens. In 0.5.1 the local login page takes priority over a remote page with the same ID. See the [two-process setup, shared keys and version notes](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login).
 
 **Check** · In the browser, verify the shell handles login and the remote runtime handles frontlet requests. Check the remote event stream if other users should see changes without reloading.
 

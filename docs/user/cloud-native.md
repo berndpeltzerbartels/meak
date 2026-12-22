@@ -28,7 +28,7 @@ Use `meak-boot-native` instead of `meak-boot`:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.0"
+    id "dev.meak.plugin" version "0.5.1"
 }
 
 repositories {

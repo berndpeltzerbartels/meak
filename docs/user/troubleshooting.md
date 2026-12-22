@@ -586,7 +586,7 @@ For `@RefreshOnUpdateEvents("orders-changed")`, open the orders page before call
 
 **What it means** · If the stack mentions `HttpClient.loadPageBodyAttributes`, MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The reported letter depends on the attribute name.
 
-**How to fix it** · Upgrade both server and browser resources to 0.5.0. If you must stay on 0.3.0, move the body attributes to a wrapper inside the body.
+**How to fix it** · Upgrade both server and browser resources to 0.5.1. If you must stay on 0.3.0, move the body attributes to a wrapper inside the body.
 
 **Example**
 

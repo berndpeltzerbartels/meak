@@ -18,7 +18,7 @@ Use two independent MEAK Boot projects. The shell serves the page at `http://loc
 
 [Isolate a portal test from remote discovery](../troubleshooting.md#integrationtestcontext-cannot-load-remote-meak-configuration) when using `IntegrationTestContext`. Verify cross-process behavior in a browser.
 
-**Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. The fix is pending release. With the fix, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
+**Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. In 0.5.1, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
 
 **Both projects** · Start from the [local login example](../security.md#provision-the-first-local-admin). For this demo both runtimes use matching account IDs and roles, independent H2 files and these dependencies in addition to the MEAK Gradle plugin.
 
@@ -134,7 +134,7 @@ For standalone MEAK Boot:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.0"
+    id "dev.meak.plugin" version "0.5.1"
 }
 
 repositories {
@@ -154,7 +154,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.5.0"
     id "io.spring.dependency-management" version "1.1.7"
-    id "dev.meak.plugin" version "0.5.0"
+    id "dev.meak.plugin" version "0.5.1"
 }
 
 repositories {

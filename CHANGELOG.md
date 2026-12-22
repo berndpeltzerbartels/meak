@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.1
+
 ### Documentation
 
 - Clarify when to use a separate MEAK OpenID Connect provider and how portal and remote applications share a login.
