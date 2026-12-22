@@ -6,9 +6,11 @@ Find the first relevant exception in the cause chain. Replace project-specific n
 
 ## No frontlet parameter found for key {key}
 
-A controller requests a missing `@FrontletParameter`. Check every opener, including Add and Edit. The name must match the controller parameter exactly. Keep the nested parameter when changing the button label.
+**What it means** · The frontlet requests a value that the opener did not supply under the requested name.
 
-In the generated customer example, Add supplies zero to request an empty form. Edit supplies the selected customer's ID. Zero is a convention of this service.
+**How to fix it** · Match every opener to the receiving `@FrontletParameter`, including Add and Edit. Keep the nested parameter when editing the button label.
+
+**Example**
 
 ```html
 <button id="add" m:frontlet="CustomerFormFrontlet" m:target-container="customer">
@@ -16,18 +18,17 @@ In the generated customer example, Add supplies zero to request an empty form. E
 </button>
 ```
 
-[Frontlet navigation](navigation.md) explains how the opener and target work together. In a [UI test](examples-and-tests.md), click Add and check that the empty form appears. Repeat with Edit and check the loaded values. A button can exist even when clicking it fails.
+Here the customer service uses zero for a new record. Edit passes the selected ID. An action can also return `FrontletResponse.of(CustomerFormFrontlet.class, "id", 0L)`. Read action arguments with `@ActionParameter` and values passed into the frontlet with `@FrontletParameter("id")`.
 
-When an action opens a frontlet in Java, return `FrontletResponse.of(CustomerFormFrontlet.class, "id", 0L)`
-for a new record in this example. When a button calls an action with a nested `<m:parameter name="id">`,
-read it on that action with `@ActionParameter("id")`. Use `@FrontletParameter("id")` on the receiving frontlet
-for values supplied when opening it.
+**Verify** · Click Add and Edit in a [UI test](examples-and-tests.md). Check for an empty form and the selected customer respectively. See [frontlet navigation](navigation.md).
 
 ## Unknown MEAK attribute {name} on <{tag}>
 
-Check the [supported attributes](tags-and-attributes.md). For example, `m:confirm` does not ask for confirmation.
-On versions that ignore it, the first click can delete the record. Place the action on a separate confirmation
-button inside the repeated row. Only the second click invokes the action.
+**What it means** · The element uses an attribute MEAK does not recognize. Older versions can silently ignore it.
+
+**How to fix it** · Choose a [supported attribute](tags-and-attributes.md). For example, `m:confirm` cannot guard a delete action. Put the action on a separate confirmation button inside the repeated row.
+
+**Example**
 
 ```html
 <details>
@@ -38,18 +39,36 @@ button inside the repeated row. Only the second click invokes the action.
 </details>
 ```
 
-Test both closing the disclosure without deleting and confirming deletion. For a dialog, use a
-[modal](modals.md).
+**Verify** · Close the disclosure without deleting, then confirm and check that only the selected row disappears. For a dialog see [modals](modals.md).
 
 ## Duplicate key {name}
 
-This Java exception can come from any map with conflicting keys. Check the stack trace. If it occurs during MEAK controller registration and the key names a controller, look for two registrations under that name. Check for two classes with the same controller name and for a class annotated with both `@Frontlet` and `@Modal`.
+**What it means** · Two entries have the same key. This Java exception can originate in any map. The controller fix below applies only when the stack trace points to MEAK controller registration.
 
-For a dialog, remove `@Frontlet` and keep `@Modal`. A modal already uses frontlet rendering internally. To show a note over a list, keep the list and form frontlets and create a separate [modal](modals.md) with its own template. Open it with `m:modal` and read its ID with `@ModalParameter("id")`. Keep all participating controllers in the test context. Run the tests and start the application again to verify registration.
+**How to fix it** · Check for duplicate controller names or a class annotated with both `@Frontlet` and `@Modal`. A modal already uses frontlet rendering. Give it a separate template and keep only `@Modal` on its controller.
+
+**Example**
+
+```java
+import dev.meak.Modal;
+
+@Modal
+class NoteModal {}
+```
+
+Keep the list and form frontlets separate. Open the dialog with `m:modal="NoteModal"` and read a supplied ID with `@ModalParameter("id")`.
+
+**Verify** · Start the application and open the [dialog](modals.md) with all participating controllers registered in the test context.
 
 ## No modal parameter found for key {key}
 
-Match the nested `m:parameter` on the opener to the `@ModalParameter` name in the dialog. For example, inside a customer row with a variable named `customer`, pass the row ID when opening the editor.
+**What it means** · The dialog asks for a parameter that was missing when it opened. The key in the message is the name expected by `@ModalParameter`.
+
+**How to fix it** · Use the same name on the opener and the receiving method. Check every button that opens this dialog. A value passed only to a later action arrives too late.
+
+**Example**
+
+For `No modal parameter found for key id`, pass the current row ID from the list.
 
 ```html
 <button m:modal="EditCustomerModal">
@@ -57,148 +76,516 @@ Match the nested `m:parameter` on the opener to the `@ModalParameter` name in th
 </button>
 ```
 
-Check the [complete modal example](modals.md) and open two different rows to verify the selected ID.
+Read that ID in `EditCustomerModal.java`. Here `service` is the injected customer service.
+
+```java
+import dev.meak.FormData;
+import dev.meak.ModalParameter;
+
+@FormData("customer")
+Customer form(@ModalParameter("id") Long id) {
+    return service.form(id);
+}
+```
+
+**Verify** · Open two different rows. Each dialog should show the selected customer. See the [complete controller and template](modals.md#define-a-modal).
 
 ## No action parameter found for key {key}
 
-Check the name requested by `@ActionParameter` against the parameters sent by the action. An ID passed when opening a frontlet or modal belongs to that component. Use `@FrontletParameter` or `@ModalParameter` to access it. See [navigation](navigation.md).
+**What it means** · The action expects a named argument that the clicked element did not send.
+
+**How to fix it** · Match the nested parameter to `@ActionParameter`. To read an ID supplied when opening the component, use `@FrontletParameter` or `@ModalParameter` instead.
+
+**Example**
+
+```html
+<button m:action="select">
+    <m:parameter name="id" value="${item.id}"/>Select
+</button>
+```
+
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+
+@Action("select")
+void select(@ActionParameter("id") Long id) {
+    service.select(id);
+}
+```
+
+**Verify** · Click two rows and check which ID reaches the service. See [navigation](navigation.md).
 
 ## No path variable found for key {key}
 
-Compare the requested path variable with the placeholders in the page route. Check the actual URL used to open the page. See [navigation](navigation.md).
+**What it means** · The current URL did not provide the requested route variable.
+
+**How to fix it** · Match the name in `@PathVariable` to the placeholder in the page route and check the URL generated by the opener.
+
+**Example**
+
+```java
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
+@Page("/products/{id}.html")
+class ProductPage {
+    @ModelData("productId")
+    long productId(@PathVariable("id") long id) {
+        return id;
+    }
+}
+```
+
+**Verify** · Open `/products/42.html` by URL and check that the model contains 42. See [navigation](navigation.md).
 
 ## Duplicate frontlet ID '{id}' on {first} and {second}
 
-Frontlets and modals share one set of IDs. If both classes have the same simple name, set an explicit, distinct ID on one of them and update its openers. If both names in the error are identical, check whether you registered the same controller twice. Run the application to exercise registration.
+**What it means** · Frontlets and modals share an ID namespace. By default each uses its simple Java class name.
+
+**How to fix it** · Assign distinct IDs and update the openers. If both names in the error are identical, check for duplicate registration of one controller.
+
+**Example**
+
+For two classes named `Editor`, use `@Frontlet(id = "CustomerEditor")` on one and `@Frontlet(id = "OrderEditor")` on the other.
+
+**Verify** · Start the application and open both editors. Check that each displays its own template.
 
 ## No action-method found for action {action} in controller {controller}
 
-Check which controller owns the clicked element. A button inside a frontlet usually calls the frontlet's action. Compare the template action name with the exposed `@Action` name on the controller in the error. A Java method with the right name still needs the annotation. Click the button in a [UI test](examples-and-tests.md).
+**What it means** · The controller named in the error has no exposed action matching the clicked element.
+
+**How to fix it** · Find the controller that owns the element. A button inside a frontlet usually calls the frontlet. Match the template name to the exposed action and include the annotation.
+
+**Example**
+
+```html
+<button m:action="refresh">Refresh</button>
+```
+
+```java
+import dev.meak.Action;
+
+@Action("refresh")
+void refresh() {
+    service.refresh();
+}
+```
+
+**Verify** · Click the button in a [UI test](examples-and-tests.md) and check the refreshed data.
 
 ## @FormData method must not return null for key: {key}
 
-Inspect the return value for both Add and Edit. An empty `Optional` also becomes null. For Add, return a new form object. For Edit, check the selected ID and handle a missing record explicitly. Otherwise a failed lookup could turn an edit into an insert. See [forms and validation](forms-and-validation.md).
+**What it means** · The form provider returned null or an empty `Optional`. MEAK needs a form object to bind the fields.
+
+**How to fix it** · Return an empty form for Add. For Edit, handle a missing record explicitly so that a failed lookup cannot turn an edit into an insert.
+
+**Example**
+
+For an Add-only provider returning `CustomerForm`, use `return new CustomerForm();` when the form has a no-argument constructor.
+
+**Verify** · Exercise Add, Edit and an unknown ID. Only Add should start a new record. See [forms and validation](forms-and-validation.md).
 
 ## Frontlet not found: {id}
 
-Compare the opener and the container's default frontlet with the registered controller ID. Check explicit IDs after renaming a class. In a focused test, include the target controller as well as the page. See [navigation](navigation.md).
+**What it means** · The requested frontlet ID has no matching controller in the active context.
+
+**How to fix it** · Compare the opener and the default frontlet with the registered ID. Check explicit IDs after renaming a class. Include the target controller in focused tests.
+
+**Example**
+
+```html
+<main m:frontlet-container="main" m:default-frontlet="ProductListFrontlet"></main>
+```
+
+This expects a registered controller with the ID `ProductListFrontlet`.
+
+**Verify** · Open the [containing page](navigation.md) and check that the frontlet renders.
 
 ## Page not found: {path}
 
-Check the URL against the page mapping and verify that the application or test context includes the page controller. In a test, open the URL to exercise routing. Opening a controller by class alone cannot verify the URL. See [examples and tests](examples-and-tests.md).
+**What it means** · The active context could not resolve the requested URL to a page.
+
+**How to fix it** · Compare the full path with the page mapping. Include the page controller in application scanning or the focused test context.
+
+**Example**
+
+For `@Page("/customers.html")`, use `context.openPage("/customers.html")` in the test.
+
+**Verify** · Open the actual URL and check the page contents. Opening a class directly can miss a routing error. See [examples and tests](examples-and-tests.md).
 
 ## m:form requires binding.
 
-For `@FormData("customer")`, use `<m:form binding="customer">` or `<form m:binding="customer">`. Inside the form, bind inputs to fields, for example `<input m:binding="name"/>`. Run `./gradlew meakValidate`. See [forms](forms-and-validation.md).
+**What it means** · The form has no binding to a named form object.
+
+**How to fix it** · Match the binding to the controller’s `@FormData` key. Bind inputs inside the form to individual fields.
+
+**Example**
+
+```html
+<m:form binding="customer">
+    <input m:binding="name"/>
+</m:form>
+```
+
+For `@FormData("customer")` the plain HTML alternative is `<form m:binding="customer">`.
+
+**Verify** · Run `./gradlew meakValidate` and submit the [form](forms-and-validation.md).
 
 ## m:repeat must use var:array syntax.
 
-Use `<li m:repeat="item:items">${item.name}</li>` with `@ModelData("items")`. The left side names one row, the right side supplies the collection. This repeats the element itself. See [templates](templates.md).
+**What it means** · The `m:repeat` expression must identify a row variable and its collection.
+
+**How to fix it** · Put the variable on the left of the colon and the collection on the right. Expose the collection with `@ModelData("items")`.
+
+**Example**
+
+```html
+<li m:repeat="item:items">${item.name}</li>
+```
+
+This repeats the entire list item. Use `m:repeat` when the element’s own attributes need the row variable.
+
+**Verify** · Run `./gradlew meakValidate` and render two items. Check both names in the [template](templates.md).
 
 ## m:foreach must use var:array syntax.
 
-Use `<ul m:foreach="item:items"><li>${item.name}</li></ul>` with `@ModelData("items")`. This repeats the content inside one list. Use `m:repeat` on the row if its own attributes need the row variable. See [templates](templates.md).
+**What it means** · The `m:foreach` expression must identify a row variable and its collection.
+
+**How to fix it** · Put the variable on the left of the colon and the collection on the right. Expose the collection with `@ModelData("items")`.
+
+**Example**
+
+```html
+<ul m:foreach="item:items"><li>${item.name}</li></ul>
+```
+
+This repeats only the contents of the list. Use `m:repeat` when the element’s own attributes need the row variable.
+
+**Verify** · Run `./gradlew meakValidate` and render two items. Check both names in the [template](templates.md).
 
 ## m:default-frontlet requires m:frontlet-container on the same element.
 
-Use both attributes on the same container, for example `<main m:frontlet-container="main" m:default-frontlet="ProductListFrontlet"></main>`. The container name identifies where to render. The default names the controller to load first. See [navigation](navigation.md).
+**What it means** · MEAK has a default frontlet but no container on the same element.
+
+**How to fix it** · Place both attributes on one element. The container identifies the destination. The default names the first controller to render.
+
+**Example**
+
+```html
+<main m:frontlet-container="main" m:default-frontlet="ProductListFrontlet"></main>
+```
+
+**Verify** · Open the page without a selection and check that the default frontlet appears. See [navigation](navigation.md).
 
 ## Template uses "{name}", but no @ModelData with that name exists on {controller}.
 
-Check the root of the expression on the reported line. For `${customer.name}`, the controller needs to expose `customer` as model data. A form binding alone does not make it an expression root. For editable input use [form binding](forms-and-validation.md).
+**What it means** · The template expression starts with a name the owning controller does not expose as model data.
+
+**How to fix it** · Expose that expression root with `@ModelData`. Form data alone does not define an expression root. Use [form binding](forms-and-validation.md) for editable inputs.
+
+**Example**
+
+For `${customer.name}`, provide `@ModelData("customer")` on the method returning the customer.
+
+**Verify** · Run `./gradlew meakValidate` and check that the customer name renders.
 
 ## Template binds "{name}", but no @ModelData or @FormData with that name exists on {controller}.
 
-Compare the binding with the name exposed by the controller owning this template. For an editable form, match `<form m:binding="customer">` to `@FormData("customer")`. Inside the form use the field name. Check [binding examples](forms-and-validation.md).
+**What it means** · The binding names an object that the controller does not supply.
+
+**How to fix it** · Compare the binding with the name exposed by the controller owning this template. For an editable form, bind to the form provider.
+
+**Example**
+
+Pair `<form m:binding="customer">` with `@FormData("customer")`. Inside the form use `<input m:binding="name"/>`.
+
+**Verify** · Run `./gradlew meakValidate` and edit an existing record. See [binding examples](forms-and-validation.md).
 
 ## Template binds field "{field}" on @FormData "{key}", but that field does not exist on the form object.
 
-Check the Java type returned for this form. A property on the entity alone is insufficient. Correct the field name or add the field to the form and map it in both directions. Run `./gradlew meakValidate test` and check that editing an existing record shows the saved value.
+**What it means** · The field is missing on the Java type returned by the form provider. A property on the entity alone is insufficient.
+
+**How to fix it** · Correct the field name or add it to the form and map it in both directions.
+
+**Example**
+
+If the form exposes `lastName`, change `<input m:binding="surname"/>` to `<input m:binding="lastName"/>`.
+
+**Verify** · Run `./gradlew meakValidate test`. Save an edit, reopen the record and check the value.
 
 ## Cannot inject {field}: expected one bean, found {count}.
 
-For zero matches, check the implementation, the scanned packages and any factory method. For multiple matches, check which implementations satisfy the requested type. In a [focused test](examples-and-tests.md), check the selected classes, packages and mocks. A single field needs exactly one match.
+**What it means** · A single injection point needs exactly one matching bean. The count tells you whether a dependency is missing or ambiguous.
+
+**How to fix it** · For zero matches, inspect the implementation, scanned packages and factory methods. For multiple matches, check which implementations satisfy the requested type.
+
+**Example**
+
+If a test requests `CustomerService` and finds zero beans, register its implementation or supply `@Mock CustomerService service;` using `dev.meak.test.Mock`.
+
+**Verify** · Start the context and verify which implementation was injected. See [focused tests](examples-and-tests.md).
 
 ## Singleton of type {type} not found
 
-The active MEAK context contains no instance assignable to this type. Check the context used by the lookup. A focused test can intentionally contain fewer beans than the application. Include the required implementation or provide a test double. See [examples and tests](examples-and-tests.md).
+**What it means** · The active MEAK context contains no instance assignable to the requested type.
+
+**How to fix it** · Check the context used by the lookup. A focused test may intentionally contain fewer components than the application. Include the implementation or a test double.
+
+**Example**
+
+If `context.getSingleton(OrderService.class)` fails in a focused test, include `OrderServiceImpl.class` and its dependencies in that test context.
+
+**Verify** · Repeat the lookup using the same context. See [examples and tests](examples-and-tests.md).
 
 ## Duplicate ChangeSet id '{id}' on {first} and {second}
 
-Choose a unique application-wide `@ChangeSet` ID for the new set. Keep the ID of an already executed set stable. Separate packages do not create separate ID namespaces. See [change sets](sql.md#ddl-builder-and-change-sets).
+**What it means** · Two change sets have the same application-wide ID. Package names do not separate IDs.
+
+**How to fix it** · Give the new set a distinct ID. Keep the ID of an already executed set stable.
+
+**Example**
+
+If `@ChangeSet("customers")` already exists, use a unique ID such as `@ChangeSet("customer-status")` for the new set.
+
+**Verify** · Check the migration plan against a test database. See [change sets](sql.md#ddl-builder-and-change-sets).
 
 ## Duplicate @Change id '{id}' in {type}
 
-Change IDs must be unique within one set. Different sets can each have `001-create`. Give the new method a distinct ID and check its alphabetical execution order. See [change sets](sql.md#ddl-builder-and-change-sets).
+**What it means** · Two changes in one set share an ID. Different sets may reuse the same change ID.
+
+**How to fix it** · Give the new method a distinct ID. Preserve executed IDs and review the alphabetical order.
+
+**Example**
+
+Keep `@Change("001-create")` and name the next change `@Change("002-add-status")`.
+
+**Verify** · Apply the [changes](sql.md#ddl-builder-and-change-sets) to a test database and check their order.
 
 ## ChangeSet chain must not fork after {type}
 
-Two sets specify the same predecessor. For dependent migrations link them in sequence with `previous`. Independent features may start separate chains without `previous`. Check [migration ordering](sql.md#ddl-builder-and-change-sets) before changing an existing chain.
+**What it means** · Two change sets specify the same predecessor.
+
+**How to fix it** · Link dependent sets in sequence using `previous`. Independent features may start separate chains without `previous`.
+
+**Example**
+
+If `CustomerStatusSchema` follows `BaseSchema` and cleanup requires the status column, use `@ChangeSet(value = "cleanup", previous = CustomerStatusSchema.class)` for cleanup.
+
+**Verify** · Check [migration ordering](sql.md#ddl-builder-and-change-sets) and existing database history before changing a chain.
 
 ## Executed DDL changes no longer exist: {changes}
 
-Compare the recorded IDs with the current change sets and check that the correct database and application modules are loaded. Restore missing migrations and original IDs. Apply further schema changes in a new migration. Preserve the execution history. See [change sets](sql.md#ddl-builder-and-change-sets).
+**What it means** · The database records migrations that are missing from the current application.
+
+**How to fix it** · Check the active database and loaded modules. Restore missing migrations and original IDs. Preserve the execution history and put further changes in a new migration.
+
+**Example**
+
+If the database records `001-create` but the method was renamed to `001-init`, restore the executed ID `001-create`.
+
+**Verify** · Compare the recorded IDs with the loaded [change sets](sql.md#ddl-builder-and-change-sets) on a copy of the database.
 
 ## No SQL repository handler for method {method}
 
-Check the method signature. Inherit standard operations such as `save` from `CrudRepository`. For a custom query, use a supported SQL annotation such as `@Select`, or implement a default method using existing operations. A method name alone does not define a query. See [SQL repositories](sql.md).
+**What it means** · The SQL repository cannot map the method to an operation. A method name alone does not define a query.
+
+**How to fix it** · Inherit standard operations such as `save` from `CrudRepository`. For a custom query, declare a supported annotation or implement a default method using existing operations.
+
+**Example**
+
+```java
+import dev.meak.sql.Param;
+import dev.meak.sql.Select;
+import java.util.List;
+
+@Select("select * from customers where last_name = {lastName}")
+List<Customer> findByLastName(@Param("lastName") String lastName);
+```
+
+**Verify** · Call the method on a [SQL repository](sql.md#repositories) with a known record and an unmatched name.
 
 ## No Mongo repository handler for method {method}
 
-Check the inherited methods of `MongoCrudRepository`. For a custom lookup declare a supported query with `@MongoQuery`. Check the parameter positions and exercise the method against the [MongoDB test database](mongodb.md#test-database).
+**What it means** · The MongoDB repository has no implementation for the requested method.
+
+**How to fix it** · Check the inherited methods of `MongoCrudRepository`. Declare a custom lookup with `@MongoQuery` and use unquoted positional placeholders.
+
+**Example**
+
+```java
+import dev.meak.mongodb.MongoQuery;
+import java.util.List;
+
+@MongoQuery("{ lastName: ?0 }")
+List<Customer> findByLastName(String lastName);
+```
+
+**Verify** · Check that `?0` binds the first argument and exercise the lookup against the [MongoDB test database](mongodb.md#test-database).
 
 ## No Mongo id property on {type}
 
-Use a field or record component named `id`, or mark a differently named property with `@MongoId`. MEAK maps it to MongoDB's `_id`. See [MongoDB mapping](mongodb.md).
+**What it means** · MEAK could not identify the Java property that maps to MongoDB’s `_id`.
+
+**How to fix it** · Use a field or record component named `id`, or annotate a differently named property with `@MongoId`.
+
+**Example**
+
+```java
+import dev.meak.mongodb.MongoId;
+
+@MongoId
+String customerId;
+```
+
+**Verify** · Save and retrieve a document by ID. See [MongoDB mapping](mongodb.md).
 
 ## Expected one @MeakBootApplication or @SpringBootApplication in a named package.
 
-Run `meakDomain` in the application module. Ensure exactly one application class there declares a package and a supported startup annotation. Its package determines where generated code goes. Verify with `./gradlew meakDomain --name=Customer --preview`. See [meakDomain](gradle-plugin.md#meakdomain).
+**What it means** · The domain generator cannot determine the package for generated code.
+
+**How to fix it** · Run `meakDomain` in the application module. Ensure exactly one startup class there declares a named package and either supported annotation.
+
+**Example**
+
+```java
+package example.shop;
+
+import dev.meak.boot.MeakBootApplication;
+
+@MeakBootApplication
+class ShopApplication {}
+```
+
+**Verify** · Run `./gradlew meakDomain --name=Customer --preview` and check the package. See [meakDomain](gradle-plugin.md#meakdomain).
 
 ## Declare exactly one MEAK persistence dependency: dev.meak:meak-sql or dev.meak:meak-mongodb.
 
-The [domain generator](gradle-plugin.md#meakdomain) needs one persistence choice in the application module. A JDBC driver alone does not select MEAK SQL. The native MongoDB module also counts as MongoDB. If the application uses both backends, write the feature explicitly or generate it in a module with a single backend.
+**What it means** · The [domain generator](gradle-plugin.md#meakdomain) needs exactly one persistence backend. A JDBC driver alone does not select MEAK SQL.
+
+**How to fix it** · Select one backend in the application module. The native MongoDB module also counts as MongoDB. For applications using both backends, write the feature explicitly or generate it in a module with a single backend.
+
+**Example**
+
+For SQL with the MEAK Gradle plugin, add this line inside `dependencies`.
+
+```groovy
+implementation "dev.meak:meak-sql"
+```
+
+**Verify** · Run `./gradlew meakDomain --name=Customer --preview` and check the generated repository type.
 
 ## cannot find -lz
 
-The Linux linker cannot find the zlib development library while building the native executable. On Debian or Ubuntu install `build-essential` and `zlib1g-dev` on the build machine or in the container build stage. Having the runtime library `libz.so.1` alone is insufficient. Run `./gradlew meakNativeCompile` again. See [Linux build prerequisites](cloud-native.md#linux-build-prerequisites).
+**What it means** · The Linux linker cannot find the zlib development library while building the native executable. The runtime library `libz.so.1` alone is insufficient.
+
+**How to fix it** · Install the build tools and development package on the build machine or in the container build stage.
+
+**Example**
+
+On Debian or Ubuntu, use the following command with package installation privileges.
+
+```bash
+apt-get install build-essential zlib1g-dev
+```
+
+**Verify** · Run `./gradlew meakNativeCompile` again. See [Linux build prerequisites](cloud-native.md#linux-build-prerequisites).
 
 ## Could not create all beans
 
-Read the block below `Failure reasons`. In JUnit this message may appear under `TestInstantiationException` before the test method even runs.
+**What it means** · The context could not construct all dependencies. In JUnit this can appear under `TestInstantiationException` before the test runs.
+
+**How to fix it** · Read the block below `Failure reasons`.
 
 - **Missing Bean** names the consumer first and the missing dependency after `requires bean of type`. If a list frontlet needs `ObservationService`, include its concrete implementation and dependencies in the context. In an isolated UI test, supply a test implementation or a `dev.meak.test.Mock` field of that service type. Registering the interface alone provides no instance. See [Mock a service with Mockito](examples-and-tests.md#mock-a-service-with-mockito) for a complete example. A test opening a modal from a list still needs the services used to render the list.
 - **Circular Dependency Found** lists a chain of beans that need each other. Follow the arrows back to the first bean. Move the shared operation to a separate collaborator or remove the dependency that closes the cycle. Scanning more packages will not resolve a cycle.
 
-In a focused test, check the classes and packages selected by `@MeakTest` or the explicit context builder. In the application, check component registration and factory methods. Re-run the failing test or start the application again. See [test context examples](examples-and-tests.md).
+**Example**
+
+For a missing customer service in a focused `@MeakTest`, declare this field in the test class and configure its return values before opening the page.
+
+```java
+import dev.meak.test.Mock;
+
+@Mock CustomerService service;
+```
+
+**Verify** · Check the classes and packages selected by `@MeakTest` or the explicit context builder. In the application, check component registration and factory methods. Rerun the failing test or start the application. See [test context examples](examples-and-tests.md).
 
 ## Failed to decode URL parameter '{key}' with value 'null'
 
-A missing string query parameter can fail during binding before the model method runs. For an optional filter use `@QueryParameter("status") @NullAllowed String status`. Handle a missing value and a blank value explicitly. For a required value, fix the link that opens the page. Test the URL both with and without the parameter. [Complete filter](howtos.md#filter-a-list-by-status)
+**What it means** · A missing string query parameter can fail during binding before the model method runs.
+
+**How to fix it** · Allow null for an optional filter and handle missing and blank values explicitly. For a required value, fix the link that opens the page.
+
+**Example**
+
+Use `@QueryParameter("status") @NullAllowed String status` for an optional status parameter.
+
+**Verify** · Test the URL with and without the parameter. See the [complete filter](howtos.md#filter-a-list-by-status).
 
 ## TestEventConnector failed for update-event key
 
-Open the receiving page before triggering an update you want to observe. Verify the event key and the refreshed
-model providers. See [events](events.md) and [authentication in tests](examples-and-tests.md#authentication-in-tests).
+**What it means** · The test client failed while processing an update event. Check the underlying cause for a failed model provider or missing user context.
+
+**How to fix it** · Open the receiving page before triggering an update you want to observe. Verify the event key and the refreshed model providers.
 
 <!-- since:0.4.0 -->
 The test client ignores pushes while no page is open. It starts receiving them when a page opens.
 <!-- end-since -->
 
+**Example**
+
+For `@RefreshOnUpdateEvents("orders-changed")`, open the orders page before calling `publisher.publishToAll("orders-changed")`.
+
+**Verify** · Assert that the receiving page shows the new data. See [events](events.md) and [authentication in tests](examples-and-tests.md#authentication-in-tests).
+
 ## Unexpected token c in JSON at position 1
 
-If the stack mentions `HttpClient.loadPageBodyAttributes`, inspect the templates loaded at startup.
-Upgrade both server and browser resources to 0.4.0. MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The first letter in the error
-depends on the attribute name. Move `<body class="auth-body">` to `<body><div class="auth-body">`
-and close the div before the body ends. A valid template can pass `meakValidate` and still hit this error.
+**What it means** · If the stack mentions `HttpClient.loadPageBodyAttributes`, MEAK 0.3.0 can return a non-empty body attribute map as invalid JSON. The reported letter depends on the attribute name.
+
+**How to fix it** · Upgrade both server and browser resources to 0.4.0. If you must stay on 0.3.0, move the body attributes to a wrapper inside the body.
+
+**Example**
+
+Replace `<body class="auth-body">` with a wrapper around the page contents.
+
+```html
+<body>
+    <div class="auth-body">Page contents</div>
+</body>
+```
+
+**Verify** · Load the affected page in a browser and inspect the startup response. A valid template can pass `meakValidate` and still hit this error.
 
 ## Field message missing after an action
 
-For `ValidationFailedException` check the full path, e.g. `/registration/passwordRepeat`.
-Verify the form binding, message key and matching `<m:message>` inside the same form.
-[Field and summary example](forms-and-validation.md#show-an-error-next-to-a-field)
+**What it means** · A field error may exist on the server without a matching message location in the rendered form.
+
+**How to fix it** · Match the full path in `ValidationFailedException` to the form binding and field name. Verify the message key and put `m:message` inside the same form.
+
+**Example**
+
+For the path `/registration/passwordRepeat`, use the following markup.
+
+```html
+<m:form binding="registration">
+    <input type="password" m:binding="passwordRepeat"/>
+    <m:message message-for="passwordRepeat"/>
+</m:form>
+```
+
+**Verify** · Submit a mismatched password and check the message beside the field. Correct the value and submit again. See the [field and summary example](forms-and-validation.md#show-an-error-next-to-a-field).
 
 ## GET /meak/distributed/hosts returns 404
 
-Standalone 0.4.0 skips discovery without a distributed controller. In a standalone 0.3.0 application the browser can probe this optional endpoint at startup and again
-after a login redirect. A missing endpoint here means no remote hosts. Investigate other 404s separately.
+**What it means** · A standalone 0.3.0 browser can probe this optional discovery endpoint when no distributed controller is configured. In that case the missing endpoint means there are no remote hosts.
+
+**How to fix it** · Confirm that the application is standalone. Version 0.4.0 skips discovery without a distributed controller. If remote hosts are expected, investigate the discovery configuration.
+
+**Example**
+
+In a standalone 0.3.0 app, a request to `GET /meak/distributed/hosts` can occur at startup and again after a login redirect.
+
+**Verify** · Check the network requests at startup and after login. Investigate unrelated 404 responses separately.

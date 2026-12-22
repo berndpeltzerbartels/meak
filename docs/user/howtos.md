@@ -225,7 +225,9 @@ Define a runtime annotation for the input field with `@Validate(validatorClass =
 
 Use a modal to edit a row while keeping the list visible. If a server decision must come first, [open it from Java](howtos.md#open-a-dialog-from-java).
 
-For a customer list, create `EditCustomerModal.java` with `@Modal` and a matching `EditCustomerModal.html` fragment. Inside the repeated row add the trigger.
+**Example** · This editor uses the [customer project](https://meak.dev/ai/examples/customer.md) and its `CustomerService`. In an authenticated application, check access to the selected record on both load and save.
+
+**1. Open the dialog** · Put the button in the list row where `item` is the current customer.
 
 ```html
 <button id="dialog-${item.id}" m:modal="EditCustomerModal">
@@ -233,27 +235,66 @@ For a customer list, create `EditCustomerModal.java` with `@Modal` and a matchin
 </button>
 ```
 
-In the dialog controller load the selected customer using the same key.
+**2. Load and save the selected record** · Create `EditCustomerModal.java`. The ID comes from the opener. The editable values come from the form.
 
 ```java
-import dev.meak.FormData;
-import dev.meak.ModalParameter;
+package example.customer;
 
-@FormData("customer")
-Customer form(@ModalParameter("id") Long id) {
-    return service.form(id);
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.Modal;
+import dev.meak.ModalParameter;
+import dev.meak.ModalResponse;
+
+@Modal
+class EditCustomerModal {
+    private final CustomerService service;
+
+    EditCustomerModal(CustomerService service) {
+        this.service = service;
+    }
+
+    @FormData("customer")
+    Customer form(@ModalParameter("id") Long id) {
+        return service.form(id);
+    }
+
+    @Action("save")
+    ModalResponse save(@ModalParameter("id") Long id, @FormData("customer") Customer form) {
+        service.save(id, form);
+        return ModalResponse.close().reloadParent();
+    }
+
+    @Action("cancel")
+    ModalResponse cancel() {
+        return ModalResponse.close();
+    }
 }
 ```
 
-Bind the fragment with `<m:form binding="customer">`. For the complete controller, markup and tests see the [customer dialog project](https://meak.dev/public/quickstart/customer-modal.zip).
+**3. Bind the form** · Place `EditCustomerModal.html` beside the controller.
 
-**Java imports** · `dev.meak.Modal`
+```html
+<div xmlns:m="https://meak.dev/xsd">
+    <h2>Customer details</h2>
+    <m:form binding="customer">
+        <label for="name">Name</label>
+        <input id="name" type="text" m:binding="name" maxlength="254"/>
+        <m:message message-for="name"/>
+        <label for="email">Email</label>
+        <input id="email" type="email" m:binding="email" maxlength="254"/>
+        <m:message message-for="email"/>
+        <button id="modal-save" m:action="save">Save</button>
+        <button id="modal-cancel" type="button" m:action="cancel">Cancel</button>
+    </m:form>
+</div>
+```
 
 **Troubleshooting** · If you see [No modal parameter found for key {key}](troubleshooting.md#no-modal-parameter-found-for-key-key), use the same key on the button and in `@ModalParameter`. To look up another error, send the message to `meak_search` after removing secrets and personal data.
 
 **Watch for** · A modal already behaves as a frontlet. Annotate its controller only with `@Modal`. See [duplicate controller registration](troubleshooting.md#duplicate-key-name).
 
-**Check** · Open the second row and verify the dialog shows its values while the list remains visible. [Details and example](modals.md#define-a-modal)
+**Check** · Open the second row and verify the dialog shows its values. Cancel an edit and check that the list is unchanged. Save a change and check the refreshed row. See the [modal guide](modals.md#define-a-modal) or download the [complete project with tests](https://meak.dev/public/quickstart/customer-modal.zip).
 
 ## Open a dialog from Java
 
