@@ -32,6 +32,10 @@ count. Additions are allowed. A lost module or a compilation failure blocks
 `createReleaseZip`. Check the impact on existing consumers before accepting a change
 to the baseline. Its internal module names are not application setup instructions.
 
+Run `./gradlew :meak-maven-plugin:mavenConsumerSmokeTest` with Maven 3.9.9+ and Bash
+on PATH. This mandatory ZIP check starts with a fresh copy of the staged artifacts.
+It runs Maven against a sample project, including generation and validation failures.
+
 ## Reviewing dependency usage
 
 Run `./gradlew checkDependencyUsage` for a shortlist of external `implementation`

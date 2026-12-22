@@ -1,6 +1,6 @@
 # MEAK
 
-Build single-page applications in Java, Kotlin or Groovy with server-side controllers and HTML templates. MEAK handles navigation, form submission, validation feedback and partial updates. You can build the application with Gradle without npm, a separate frontend build or handwritten JavaScript.
+Build single-page applications in Java, Kotlin or Groovy with server-side controllers and HTML templates. MEAK handles navigation, form submission, validation feedback and partial updates. You can build the application with Gradle or Maven without npm, a separate frontend build or handwritten JavaScript.
 
 ## Try it
 
@@ -22,6 +22,69 @@ pluginManagement {
     }
 }
 ```
+
+For a standalone Java application, add `build.gradle`. The plugin supplies the test starter and annotation processor.
+
+```groovy
+plugins {
+    id "java"
+    id "dev.meak.plugin" version "0.4.1"
+}
+
+repositories { mavenCentral() }
+dependencies { implementation "dev.meak:meak-boot" }
+```
+
+### Maven plugin setup
+
+Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. The BOM aligns MEAK versions. The plugin checks templates and the annotation processor generates the component registry.
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>demo</artifactId>
+  <version>1.0</version>
+  <properties>
+    <meak.version>0.5.0-SNAPSHOT</meak.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>dev.meak</groupId><artifactId>meak-bom</artifactId>
+        <version>${meak.version}</version><type>pom</type><scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-boot</artifactId></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-boot-starter-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>dev.meak</groupId><artifactId>meak-maven-plugin</artifactId><version>${meak.version}</version>
+        <executions><execution><goals><goal>prepare</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version>
+        <configuration>
+          <parameters>true</parameters>
+          <annotationProcessorPaths>
+            <path><groupId>dev.meak</groupId><artifactId>meak-apt</artifactId><version>${meak.version}</version></path>
+          </annotationProcessorPaths>
+          <compilerArgs><arg>-Ameak.projectDir=${project.basedir}</arg></compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+    </plugins>
+  </build>
+</project>
+```
+
+See the [Maven goals](docs/user/gradle-plugin.md#maven-plugin) for code generation and native builds or the [Spring Boot POM](docs/user/quickstart.md#maven-setup) for Spring applications.
 
 ## One interaction
 
@@ -87,7 +150,21 @@ class WorkshopPage {
 </html>
 ```
 
-Run `./gradlew meakValidate test` and start the application with `./gradlew meakRun` for MEAK Boot or `./gradlew bootRun` for Spring Boot. Open [/workshop.html](http://localhost:8080/workshop.html). Four seats cost €80 and two cost €50.
+**Gradle**
+
+```sh
+./gradlew meakValidate test
+./gradlew meakRun
+```
+
+**Maven**
+
+```sh
+mvn verify
+mvn meak:run
+```
+
+For Spring Boot, use `./gradlew bootRun` or `mvn spring-boot:run`. Open [/workshop.html](http://localhost:8080/workshop.html). Four seats cost €80 and two cost €50.
 
 ## Choose a runtime
 
@@ -100,7 +177,7 @@ Larger applications can group controllers, templates, services and repositories 
 In MEAK Boot, add `dev.meak.context.Scheduled` to a parameterless `void` method on a component.
 Use `fixedDelay` or `fixedRate` with an explicit `timeUnit` for intervals.
 
-**0.5.0-SNAPSHOT preview** · `@Scheduled(at = "*:15")` runs once an hour at 15 minutes past.
+`@Scheduled(at = "*:15")` runs once an hour at 15 minutes past.
 `@Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Europe/Berlin")` runs Monday through Friday at 09:00 Berlin time.
 Cron requires six fields, starting with seconds. See [scheduled jobs and time zones](docs/user/scheduled-jobs.md).
 

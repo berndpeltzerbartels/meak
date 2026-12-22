@@ -10,7 +10,7 @@ This is the user-facing MEAK documentation.
 
 Start with the [workshop calculator](https://meak.dev/docs/getting-started/quickstart.html) for a minimal application. Follow the [Spring walkthrough](quickstart.md) for forms, SQL and access control. Use the [API map](../reference-map.md) to look up a specific symbol.
 
-For a new build, start with the [plugin settings](gradle-plugin.md) before adding the runtime dependencies.
+For a new build, start with the [Gradle settings](gradle-plugin.md) or the [Maven POM](gradle-plugin.md#maven-plugin) before adding the runtime dependencies.
 
 ## Core Documentation
 

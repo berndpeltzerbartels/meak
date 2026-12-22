@@ -90,7 +90,15 @@ sourceSets.main.resources.srcDir(descriptor)
 tasks.register('mavenConsumerSmokeTest', Exec) {
     group = 'verification'
     description = 'Build a real Maven consumer with the local publications. Requires Maven and Bash.'
-    dependsOn rootProject.tasks.named('validateReleaseArtifacts')
-    environment 'MEAK_REPOSITORY', System.getProperty('maven.repo.local')
+    dependsOn rootProject.tasks.named('prepareReleaseSmokeRepository')
+    def staged = rootProject.layout.buildDirectory.dir('release-smoke-repository')
+    def repository = layout.buildDirectory.dir('maven-consumer-repository')
+    doFirst {
+        project.sync {
+            from staged
+            into repository
+        }
+        environment 'MEAK_REPOSITORY', repository.get().asFile.absolutePath
+    }
     commandLine 'bash', file('smoke.sh')
 }

@@ -378,7 +378,7 @@ See [Examples and tests](examples-and-tests.md) for the testing API and examples
 
 ## Maven plugin
 
-**Development preview for 0.5.0-SNAPSHOT.** The Maven plugin is not in the 0.4.0 release. Build the framework locally with `./gradlew publishToMavenLocal` and use `mvn -Dmaven.repo.local="$HOME/.m2/meak-active" verify` in the consumer project. Use a full JDK matching your target and Maven 3.9.9 or later.
+Use a full JDK matching your target and Maven 3.9.9 or later.
 
 Select **Maven** in Initializr or send `"buildTool":"maven"` over REST or MCP. Gradle remains the default. Both tools support Java, Kotlin and Groovy on the JVM, including Spring Boot for SPAs and standalone HTTP services. For native builds choose standalone Java or Kotlin on GraalVM 21 and a supported driver. Spring Boot, Groovy and custom SQL drivers require the JVM.
 

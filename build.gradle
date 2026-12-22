@@ -651,7 +651,7 @@ task createReleaseZip(type: JavaExec) {
     dependsOn systemTest
     dependsOn validateReleaseArtifacts
     dependsOn releaseConsumerSmokeTest
-    dependsOn "checkConsumerDependencies"
+    dependsOn "checkConsumerDependencies", ":meak-maven-plugin:mavenConsumerSmokeTest"
 
     dependsOn {
         subprojects.collect { it.tasks.named('check') }

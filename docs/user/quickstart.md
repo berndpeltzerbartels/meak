@@ -8,11 +8,9 @@ template, and action model; only the application entry point and dependencies di
 ## Prerequisites
 
 - JDK 17 or 21 for this walkthrough
-- Gradle 8.12 for a new project without a wrapper
+- Gradle 8.12 or Maven 3.9.9+ (MEAK 0.5.0 preview)
 
 For Java 25 or 27, choose the JDK in the [Initializr](https://meak.dev/initializr/) and use the included Gradle 9.8.1 wrapper. Native projects use GraalVM 21.
-
-Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper --gradle-version 8.12` once, then add `build.gradle`. If your project already includes a wrapper, use it directly. On Windows use `.\gradlew.bat` in PowerShell.
 
 For an existing Spring Boot web application, keep its entry point, Spring dependency management and package layout. Add the MEAK plugin and `dev.meak:meak-spring` to the application module. Put the page under a package scanned by your existing application. Skip the application class below. Use an unused route if the app already owns the example URL.
 
@@ -21,6 +19,8 @@ Java is the shortest path through this quickstart. MEAK also supports Groovy 4+ 
 language.
 
 ## Gradle Setup
+
+Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper --gradle-version 8.12` once, then add `build.gradle`. If your project already includes a wrapper, use it directly. On Windows use `.\gradlew.bat` in PowerShell.
 
 `settings.gradle`
 
@@ -73,6 +73,63 @@ the plugin version, and adds MEAK Boot run/build tasks when you use `meak-boot`.
 `meak-boot-starter-test` yourself in this setup; the plugin adds the matching test dependency automatically. See
 [Gradle plugin and tools](gradle-plugin.md) for the complete task overview.
 
+## Maven Setup
+
+Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. The BOM aligns MEAK versions. The plugin checks templates and the annotation processor generates the component registry.
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.0</version>
+    <relativePath/>
+  </parent>
+  <groupId>example</groupId>
+  <artifactId>demo</artifactId>
+  <version>1.0</version>
+  <properties>
+    <meak.version>0.5.0-SNAPSHOT</meak.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>dev.meak</groupId><artifactId>meak-bom</artifactId>
+        <version>${meak.version}</version><type>pom</type><scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-spring</artifactId></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-boot-starter-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+      <plugin>
+        <groupId>dev.meak</groupId><artifactId>meak-maven-plugin</artifactId><version>${meak.version}</version>
+        <executions><execution><goals><goal>prepare</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version>
+        <configuration>
+          <parameters>true</parameters>
+          <annotationProcessorPaths>
+            <path><groupId>dev.meak</groupId><artifactId>meak-apt</artifactId><version>${meak.version}</version></path>
+          </annotationProcessorPaths>
+          <compilerArgs><arg>-Ameak.projectDir=${project.basedir}</arg></compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+    </plugins>
+  </build>
+</project>
+```
+
 ## Application Class
 
 `src/main/java/example/Application.java`
@@ -107,13 +164,21 @@ src/main/java/example/dashboard/DashboardPage.html
 ```
 
 This is intentional. You usually work on the controller and template together, and keeping them side by side makes that
-relationship visible in the project tree. The MEAK Gradle plugin copies these HTML files into the application resources
+relationship visible in the project tree. The MEAK build plugin copies these HTML files into the application resources
 during the build.
 
 The plugin can generate missing templates for page and frontlet controllers:
 
+**Gradle**
+
 ```bash
 ./gradlew meakTemplates
+```
+
+**Maven**
+
+```bash
+mvn meak:templates
 ```
 
 Run this after adding a controller when you want MEAK to create the template file in the right package. It is often worth
@@ -125,21 +190,37 @@ HTML.
 
 The plugin can also generate starter integration tests for page controllers:
 
+**Gradle**
+
 ```bash
 ./gradlew meakTests
 ```
 
+**Maven**
+
+```bash
+mvn meak:tests
+```
+
 Generated tests use `@MeakTest`, register the page controller in the MEAK test context, and open the page through its
-URL. The required MEAK test starter is added automatically by the plugin. Generated tests compile before the full page
+URL. Gradle adds the test starter automatically. The Maven POM above declares it explicitly. Generated tests compile before the full page
 behavior is
 implemented, so you can use them for a TDD-style workflow: sketch the page class and its model/form/action methods, run
-`./gradlew meakTemplates meakTests`, edit the generated test until it describes the UI behavior you want, then implement
+`./gradlew meakTemplates meakTests` or `mvn meak:templates meak:tests`, edit the generated test until it describes the UI behavior you want, then implement
 the services and refine the template until the test passes.
 
 When the first version of a page is ready, run MEAK validation checks manually:
 
+**Gradle**
+
 ```bash
 ./gradlew meakValidate
+```
+
+**Maven**
+
+```bash
+mvn meak:validate
 ```
 
 This is also the command you usually want in a CI pipeline. It stops at the first validation problem by default and
@@ -172,7 +253,7 @@ class DashboardPage {
 }
 ```
 
-Create the template manually or run `./gradlew meakTemplates` and refine the generated content. Because the controller
+Create the template manually or run the template command above and refine the generated content. Because the controller
 already has a `title` model method, the generated template contains a `${title}` expression as a useful starting point:
 
 `src/main/java/example/dashboard/DashboardPage.html`
@@ -193,8 +274,16 @@ already has a `title` model method, the generated template contains a `${title}`
 
 Run the app:
 
+**Gradle**
+
 ```bash
 ./gradlew bootRun
+```
+
+**Maven**
+
+```bash
+mvn spring-boot:run
 ```
 
 Open:
@@ -207,8 +296,16 @@ Expect the heading “Dashboard” and the text “Your first MEAK page is runni
 
 To generate a first test skeleton for the page, run:
 
+**Gradle**
+
 ```bash
 ./gradlew meakTests
+```
+
+**Maven**
+
+```bash
+mvn meak:tests
 ```
 
 This creates `src/test/java/example/dashboard/DashboardPageTest.java` if the file does not already exist. The generated
@@ -265,7 +362,7 @@ class CounterPage {
 
 The action is invoked through MEAK. You do not create a REST endpoint for it.
 
-You can generate the test file with `./gradlew meakTests`; you do not have to create the boilerplate yourself. The
+You can generate the test file with the test generation command above; you do not have to create the boilerplate yourself. The
 generated file is intentionally small, so make the behavior explicit by adding the click and assertions:
 
 `src/test/java/example/dashboard/CounterPageTest.java`
@@ -388,9 +485,9 @@ and `m:error-style` let CSS or inline prototype styling highlight fields and lab
 
 ## Add SQL
 
-Update the dependencies:
+Add the SQL module and the PostgreSQL driver to your dependencies.
 
-`build.gradle`
+**Gradle**
 
 ```groovy
 dependencies {
@@ -398,6 +495,13 @@ dependencies {
     implementation "dev.meak:meak-sql"
     runtimeOnly "org.postgresql:postgresql:42.7.11"
 }
+```
+
+**Maven**
+
+```xml
+<dependency><groupId>dev.meak</groupId><artifactId>meak-sql</artifactId></dependency>
+<dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.11</version><scope>runtime</scope></dependency>
 ```
 
 Create a local PostgreSQL database:
