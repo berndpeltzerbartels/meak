@@ -9,7 +9,7 @@ class Application {
     @Scheduled(at = "*:15")
     void hourly() {}
 
-    @Scheduled(cron = "0 9 * * MON-FRI", zone = "Europe/Berlin")
+    @Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Europe/Berlin")
     void workdays() {}
 
     public static void main(String[] args) {

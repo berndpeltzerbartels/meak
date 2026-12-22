@@ -69,25 +69,25 @@ class ReportJobs {
     @Scheduled(at = "*:15")
     void hourlySummary() {}
 
-    @Scheduled(cron = "0 9 * * MON-FRI", zone = "Europe/Berlin")
+    @Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Europe/Berlin")
     void weekdayReport() {}
 }
 ```
 
 The `at` pattern uses `hour:minute` or `hour:minute:second` in 24-hour time.
-Seconds default to zero in both `at` and `cron`.
+Omitted seconds in `at` default to zero. The `cron` expression always starts with seconds.
 
-| Daily time pattern | Equivalent five-field cron | When it runs |
+| Daily time pattern | Equivalent six-field cron | When it runs |
 | --- | --- | --- |
-| `09:00` | `0 9 * * *` | Daily at 09:00 |
-| `*:15` | `15 * * * *` | At 15 minutes past each hour |
-| `*:*/15` | `*/15 * * * *` | At minutes 00, 15, 30 and 45 |
-| `8-17:05,35` | `5,35 8-17 * * *` | Twice per hour from 08:05 through 17:35 |
+| `09:00` | `0 0 9 * * *` | Daily at 09:00 |
+| `*:15` | `0 15 * * * *` | At 15 minutes past each hour |
+| `*:*/15` | `0 */15 * * * *` | At minutes 00, 15, 30 and 45 |
+| `8-17:05,35` | `0 5,35 8-17 * * *` | Twice per hour from 08:05 through 17:35 |
 
 ### Cron fields
 
-Read a five-field expression from left to right as minute, hour, day of month, month and day of week.
-A six-field expression adds **seconds at the beginning**. For example, `30 0 9 * * MON-FRI`
+MEAK requires six fields in this order — second, minute, hour, day of month, month and day of week.
+To adapt a five-field Unix schedule, prepend `0` for seconds. For example, `30 0 9 * * MON-FRI`
 runs at 09:00:30 from Monday through Friday.
 
 - Use `*` for all values, commas for lists, a hyphen for an inclusive ascending range and `/` for a step.
@@ -97,7 +97,7 @@ runs at 09:00:30 from Monday through Friday.
   months from 1 to 12 or JAN to DEC, and weekdays from 1 (MON) to 7 (SUN). Sunday also accepts 0.
 - MEAK requires **both** day fields to match when both are restricted. Some Unix cron implementations
   match either day field. Use `?` or `*` to leave a day field unrestricted.
-  Use `L` alone for the last day of the month, as in `0 12 L * *` for noon on that day.
+  Use `L` alone for the last day of the month, as in `0 0 12 L * *` for noon on that day.
 
 ### Timing and validation
 

@@ -39,8 +39,8 @@ public @interface Scheduled {
     TimeUnit timeUnit() default TimeUnit.MILLISECONDS;
 
     /**
-     * Calendar expression with optional leading seconds, followed by minutes, hours,
-     * day of month, month and day of week. For example, {@code 0 9 * * MON-FRI}.
+     * Six-field calendar expression with leading seconds, followed by minutes, hours,
+     * day of month, month and day of week. For example, {@code 0 0 9 * * MON-FRI}.
      * Cannot be combined with intervals or an initial delay.
      */
     String cron() default "";

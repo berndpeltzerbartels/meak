@@ -31,18 +31,17 @@ final class CronSchedule {
     CronSchedule(String expression, String zoneName) {
         zone = zoneName.isEmpty() ? ZoneId.systemDefault() : ZoneId.of(zoneName);
         String[] parts = expression.strip().toUpperCase(Locale.ROOT).split("\\s+");
-        if (parts.length != 5 && parts.length != 6) {
-            throw new IllegalArgumentException("Expected [second] minute hour day-of-month month day-of-week");
+        if (parts.length != 6) {
+            throw new IllegalArgumentException("Expected six fields: second minute hour day-of-month month day-of-week");
         }
-        int i = 0;
-        seconds = field(parts.length == 6 ? parts[i++] : "0", 0, 59, List.of());
-        minutes = field(parts[i++], 0, 59, List.of());
-        hours = field(parts[i++], 0, 23, List.of());
-        String day = parts[i++];
+        seconds = field(parts[0], 0, 59, List.of());
+        minutes = field(parts[1], 0, 59, List.of());
+        hours = field(parts[2], 0, 23, List.of());
+        String day = parts[3];
         lastDay = day.equals("L");
         monthDays = field(lastDay || day.equals("?") ? "*" : day, 1, 31, List.of());
-        months = field(parts[i++], 1, 12, MONTHS);
-        weekDays = field(parts[i].equals("?") ? "*" : parts[i], 0, 7, DAYS);
+        months = field(parts[4], 1, 12, MONTHS);
+        weekDays = field(parts[5].equals("?") ? "*" : parts[5], 0, 7, DAYS);
         if (weekDays.get(0)) weekDays.set(7);
     }
 

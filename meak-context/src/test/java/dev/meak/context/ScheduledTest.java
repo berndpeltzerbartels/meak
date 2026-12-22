@@ -106,23 +106,35 @@ class ScheduledTest {
         }
     }
 
+    @Test
+    void fiveFieldCronFailsAtStartup() {
+        var error = assertThrows(IllegalStateException.class,
+                () -> AppContext.builder().withSingletonClass(FiveFieldCron.class).build());
+        assertTrue(error.getMessage().contains("six fields"), error::getMessage);
+    }
+
+    static class FiveFieldCron {
+        @Scheduled(cron = "0 9 * * MON-FRI")
+        void tick() {}
+    }
+
     static class MixedSchedule {
-        @Scheduled(cron = "0 9 * * *", fixedRate = 10)
+        @Scheduled(cron = "0 0 9 * * *", fixedRate = 10)
         void tick() {}
     }
 
     static class MixedCalendar {
-        @Scheduled(at = "*:15", cron = "0 9 * * *")
+        @Scheduled(at = "*:15", cron = "0 0 9 * * *")
         void tick() {}
     }
 
     static class InvalidDate {
-        @Scheduled(cron = "0 9 31 FEB *")
+        @Scheduled(cron = "0 0 9 31 FEB *")
         void tick() {}
     }
 
     static class InvalidZone {
-        @Scheduled(cron = "0 9 * * *", zone = "Unknown/Zone")
+        @Scheduled(cron = "0 0 9 * * *", zone = "Unknown/Zone")
         void tick() {}
     }
 
