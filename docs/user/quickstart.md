@@ -8,7 +8,7 @@ template, and action model; only the application entry point and dependencies di
 ## Prerequisites
 
 - JDK 17 or 21 for this walkthrough
-- Gradle 8.12 or Maven 3.9.9+ (MEAK 0.5.0 preview)
+- Gradle 8.12 or Maven 3.9.9+
 
 For Java 25 or 27, choose the JDK in the [Initializr](https://meak.dev/initializr/) and use the included Gradle 9.8.1 wrapper. Native projects use GraalVM 21.
 
@@ -43,7 +43,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.4.0"
+    id "dev.meak.plugin" version "0.5.0"
 }
 
 group = "example"
@@ -90,7 +90,7 @@ Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. Th
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.5.0-SNAPSHOT</meak.version>
+    <meak.version>0.5.0</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
@@ -493,7 +493,7 @@ Add the SQL module and the PostgreSQL driver to your dependencies.
 dependencies {
     implementation "dev.meak:meak-spring"
     implementation "dev.meak:meak-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.11"
+    runtimeOnly "org.postgresql:postgresql:42.7.15"
 }
 ```
 
@@ -501,7 +501,7 @@ dependencies {
 
 ```xml
 <dependency><groupId>dev.meak</groupId><artifactId>meak-sql</artifactId></dependency>
-<dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.11</version><scope>runtime</scope></dependency>
+<dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.15</version><scope>runtime</scope></dependency>
 ```
 
 Create a local PostgreSQL database:
@@ -991,7 +991,7 @@ dependencies {
     implementation "dev.meak:meak-spring"
     implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-local-credentials-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.11"
+    runtimeOnly "org.postgresql:postgresql:42.7.15"
 }
 ```
 

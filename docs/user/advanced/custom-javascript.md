@@ -52,7 +52,7 @@ artifact:
 
 ```groovy
 dependencies {
-    implementation "dev.meak:meak-javascript-jquery:0.4.0"
+    implementation "dev.meak:meak-javascript-jquery:0.5.0"
 }
 ```
 

@@ -30,7 +30,7 @@ pluginManagement {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.4.0"
+    id "dev.meak.plugin" version "0.5.0"
 }
 
 repositories {
@@ -97,7 +97,7 @@ MEAK can create a HikariCP-backed pool when HikariCP is on the application class
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.4.0"
+    id "dev.meak.plugin" version "0.5.0"
 }
 
 repositories {
@@ -107,7 +107,7 @@ repositories {
 dependencies {
     implementation "dev.meak:meak-boot" // or meak-spring
     implementation "dev.meak:meak-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.11" // or another JDBC driver
+    runtimeOnly "org.postgresql:postgresql:42.7.15" // or another JDBC driver
     runtimeOnly "com.zaxxer:HikariCP:5.1.0"
 }
 ```

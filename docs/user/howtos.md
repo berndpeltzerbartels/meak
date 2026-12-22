@@ -400,7 +400,7 @@ The service must enforce any record-specific permissions before saving.
 
 Use `dev.meak.context.Scheduled` on a parameterless `void` method of a MEAK Boot component.
 In **0.4.x**, use `fixedRate` or `fixedDelay` with an explicit `timeUnit`.
-The clock and cron examples below require **0.5.0-SNAPSHOT**.
+The clock and cron examples below require **0.5.0**.
 
 ```java
 import dev.meak.context.Component;

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+### Migration
+
+- Standalone MEAK Boot no longer registers a Jackson `ObjectMapper`. Applications that inject it for their own JSON processing must declare `jackson-databind` and provide an `ObjectMapper` bean. Spring Boot applications can continue using Spring's mapper.
+- Standalone request handling now uses Gson. Action arguments are still bound after the controller method and parameter annotations are known.
+
+### Added
+
+- Build Java, Kotlin and Groovy projects with the [Maven plugin and BOM](docs/user/gradle-plugin.md#maven-plugin). Both build plugins share generators and native build tooling.
+- Schedule MEAK Boot jobs with [clock patterns, six-field cron expressions and time zones](docs/user/scheduled-jobs.md). The first cron field represents seconds.
+
+### Dependencies and release checks
+
+- Remove unused JJWT dependencies and the direct Caffeine dependency from the token module. Keep Mockito in test tooling.
+- Verify transitive library dependencies, plugin resolution and a Maven consumer in isolated repositories before packaging.
+
 ## 0.4.1
 
 ### Security
