@@ -174,9 +174,11 @@ class ControllerMethodParameter {
 
     private Object deserializeFormDataParameter(Parameter parameter, ClientRequest request, PostProcessingResults postProcessingResults) throws IOException {
         var key = parameter.getAnnotation(FormData.class).value();
-        var paramValue = request.getFormData().get(key);
-        if (!isMandatory(parameter) && paramValue == null) {
-            return null;
+        var paramValue = request.getFormData() == null ? null : request.getFormData().get(key);
+        if (paramValue == null) {
+            if (!isMandatory(parameter)) return null;
+            throw new IllegalStateException("No form data found for key " + key + requiredBy()
+                    + " Place the action button or link inside <m:form binding=\"" + key + "\"> or the equivalent bound form.");
         }
         Object formData = deserializeParameter(paramValue, request, parameter, postProcessingResults);
         injectUploadedFiles(formData, postProcessingResults, key);

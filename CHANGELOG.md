@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- Identify the missing form binding and action when a required form is absent from a request.
+
 - Keep local pages and frontlets, including login, when another runtime declares the same ID. Allow the distributed browser client to read the Location response header.
 
 - Report misplaced `<m:global-messages/>` in page validation and identify the required form in the browser error.

@@ -112,7 +112,7 @@ User selectUser(@ActionParameter("userId") long userId) {
 
 ## Multiple Submit Actions
 
-One form can have multiple actions.
+One form can have multiple actions. A button or link sends the enclosing MEAK form. If the action requires `@FormData("decision")`, keep its trigger inside `<m:form binding="decision">` or `<form m:binding="decision">`. A nearby form is not submitted. In a repeated table, put the table inside the form or place a separate form inside each cell that needs one. See [missing form data](troubleshooting.md#no-form-data-found-for-key-key).
 
 ```java
 import dev.meak.Action;

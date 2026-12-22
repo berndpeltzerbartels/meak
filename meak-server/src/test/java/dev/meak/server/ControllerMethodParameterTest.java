@@ -3,6 +3,7 @@ package dev.meak.server;
 import dev.meak.Action;
 import dev.meak.ActionParameter;
 import dev.meak.ClientState;
+import dev.meak.FormData;
 import dev.meak.NullAllowed;
 import dev.meak.OwnedBy;
 import dev.meak.SharedValue;
@@ -178,7 +179,32 @@ class ControllerMethodParameterTest {
         return deserializer;
     }
 
+    @Test
+    void missingRequiredFormNamesTheBindingAndAction() throws Exception {
+        var method = TestActions.class.getDeclaredMethod("reject", Object.class);
+        var parameter = new ControllerMethodParameter(method, method.getParameters()[0], mockDeserializer(), 0, -1, mock(UploadConfiguration.class));
+        assertThatThrownBy(() -> parameter.prepareParameter(new ClientRequest(), new PostProcessingResults(), new ControllerResult()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("No form data found for key decision")
+                .hasMessageContaining("reject")
+                .hasMessageContaining("<m:form binding=\"decision\">");
+    }
+
+    @Test
+    void missingOptionalFormRemainsNull() throws Exception {
+        var method = TestActions.class.getDeclaredMethod("optionalForm", Object.class);
+        var parameter = new ControllerMethodParameter(method, method.getParameters()[0], mockDeserializer(), 0, -1, mock(UploadConfiguration.class));
+        assertThat(parameter.prepareParameter(new ClientRequest(), new PostProcessingResults(), new ControllerResult())).isNull();
+    }
+
     static class TestActions {
+
+        @Action
+        void reject(@FormData("decision") Object form) {}
+
+        @Action
+        void optionalForm(@NullAllowed @FormData("decision") Object form) {}
+
 
         UserContext userContext;
         String from;

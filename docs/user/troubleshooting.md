@@ -215,6 +215,26 @@ For `@Page("/customers.html")`, use `context.openPage("/customers.html")` in the
 
 **Verify** · Open the actual URL and check the page contents. Opening a class directly can miss a routing error. See [examples and tests](examples-and-tests.md).
 
+## No form data found for key {key}
+
+**What it means** · The action requires `@FormData` but the request did not send that form. Older versions can report `value is marked non-null but is null` in `deserializeFormDataParameter`.
+
+**How to fix it** · Put the action button or link inside the form matching the requested binding. An `m:parameter` supplies an action argument, not the form. When approval needs no note but rejection does, keep the note and rejection button together.
+
+**Example**
+
+```html
+<m:form binding="decision">
+    <input type="text" m:binding="note"/>
+    <m:message message-for="note"/>
+    <button m:action="reject">
+        <m:parameter name="id" value="${item.id}"/>Reject
+    </button>
+</m:form>
+```
+
+**Verify** · Submit a note and check that the request reaches `/meak/form/action` and that the persisted decision contains the note.
+
 ## no parent form-handler for {element}
 
 **What it means** · A tag expects a bound MEAK form. If the browser reports `[object HTMLElement]`,
