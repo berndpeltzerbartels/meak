@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:m="https://meak.dev/xsd">
+<head><title>Timesheet</title></head>
+<body>
+<h1>Timesheet</h1>
+<m:form binding="entry">
+    <label for="ticket">Today's ticket</label>
+    <input id="ticket" m:binding="ticket"/>
+    <m:message message-for="ticket"/>
+    <label for="hours">Hours</label>
+    <input id="hours" type="number" m:binding="hours"/>
+    <button id="save" m:action="save">Save</button>
+    <button id="standard" m:action="standardDay">Fill in eight hours</button>
+</m:form>
+<h2>Saved entries</h2>
+<ul id="entries">
+    <li m:repeat="row:entries">${row.ticket} · ${row.hours} h</li>
+</ul>
+<p>Total hours <strong id="total">${total}</strong></p>
+</body>
+</html>
