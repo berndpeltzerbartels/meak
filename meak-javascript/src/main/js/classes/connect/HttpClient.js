@@ -144,10 +144,10 @@ class HttpClient extends Client {
         return this.handleResponse(response);
     }
 
-    async frontletLinkAction(frontletInstance, frontletState, action, actionParameters) {
+    async frontletLinkAction(frontletInstance, frontletState, action, actionParameters, actionArguments) {
         const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
-        const request = this.createFrontletRequest(frontletInstance, frontletState, action, {}, actionParameters);
+        const request = this.createFrontletRequest(frontletInstance, frontletState, action, {}, actionParameters, actionArguments);
         try {
             const response = await this.httpConnector.post(this.resolveFrontletUri('/meak/frontlet/action', frontletInstance.frontlet.id), request, {});
             const result = await this.handleResponse(response);
@@ -158,10 +158,10 @@ class HttpClient extends Client {
         }
     }
 
-    async pageLinkAction(resolvedURL, action, actionParameters) {
+    async pageLinkAction(resolvedURL, action, actionParameters, actionArguments) {
         const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
-        const request = this.createPageRequest(resolvedURL, {}, action, actionParameters);
+        const request = this.createPageRequest(resolvedURL, {}, action, actionParameters, actionArguments);
         try {
             const response = await this.httpConnector.post(this.resolvePageUri('/meak/page/action', resolvedURL.normalizedPath), request, {});
             const result = await this.handleResponse(response);
@@ -173,10 +173,10 @@ class HttpClient extends Client {
 
     }
 
-    async formAction(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, actionParameters, uploads) {
+    async formAction(resolvedURL, frontletId, formData, action, formBindingKey, frontletParameters, modalParameters, actionParameters, uploads) {
         const sourceURL = app.pageController.resolvedURL;
         app.messageHandler.clearMessages();
-        const request = this.createFormRequest(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, undefined, actionParameters);
+        const request = this.createFormRequest(resolvedURL, frontletId, formData, action, formBindingKey, frontletParameters, modalParameters, undefined, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolveFormUri('/meak/form/action', resolvedURL, frontletId), request, {}, uploads);
             const result = await this.handleResponse(response, { formSubmission: true });

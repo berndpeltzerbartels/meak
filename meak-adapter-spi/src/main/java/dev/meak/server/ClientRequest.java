@@ -5,6 +5,7 @@ import lombok.Data;
 import dev.meak.ModelDataLoad;
 import dev.meak.gson.JsonMap;
 
+import java.util.List;
 import java.util.Locale;
 
 @Data
@@ -31,6 +32,7 @@ public class ClientRequest {
     private JsonMap frontletParameters = new JsonMap();
     private JsonMap modalParameters = new JsonMap();
     private JsonMap actionParameters = new JsonMap();
+    private List<String> actionArguments = List.of();
     private final JsonMap sessionStorageData = new JsonMap();
     private final JsonMap localStorageData = new JsonMap();
     private final JsonMap clientStateData = new JsonMap();

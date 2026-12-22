@@ -54,7 +54,7 @@ class ControllerDiagnosticsTest {
             var parameter = new ControllerMethodParameter(method, method.getParameters()[i], null, i, -1, null);
             assertThatThrownBy(() -> parameter.prepareParameter(new ClientRequest(), new PostProcessingResults(), new ControllerResult()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("key " + (i == 4 ? "$1" : "id"))
+                    .hasMessageContaining(i == 4 ? "(1-based)" : "key id")
                     .hasMessageContaining("ControllerDiagnosticsTest.edit")
                     .hasMessageContaining(hints.get(i));
         }

@@ -126,11 +126,11 @@ class PageController {
         data.actionFormData = response.formData;
         data.actionFormDataKeys = response.returnedFormDataKeys;
         const pathname = this.resolvedURL.url.split('?')[0];
-        data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-        data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-        data.setValue(['url'], this.resolvedURL.url);
-        data.setValue(['pathname'], pathname);
-        data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+        data.setContextValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+        data.setContextValue(['urlParameters'], this.resolvedURL.urlParameters);
+        data.setContextValue(['url'], this.resolvedURL.url);
+        data.setContextValue(['pathname'], pathname);
+        data.setContextValue(['queryParams'], this.resolvedURL.urlParameters);
         this.page.data = data;
         app.frontletLoadGeneration = (app.frontletLoadGeneration || 0) + 1;
         const frontletLoadGeneration = app.frontletLoadGeneration;
@@ -219,11 +219,11 @@ class PageController {
 
             const data = response.data;
             const pathname = this.resolvedURL.url.split('?')[0];
-            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-            data.setValue(['url'], this.resolvedURL.url);
-            data.setValue(['pathname'], pathname);
-            data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+            data.setContextValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+            data.setContextValue(['urlParameters'], this.resolvedURL.urlParameters);
+            data.setContextValue(['url'], this.resolvedURL.url);
+            data.setContextValue(['pathname'], pathname);
+            data.setContextValue(['queryParams'], this.resolvedURL.urlParameters);
             this.page.data = data;
 
             return this.htmlTagHandler.refresh(data)
@@ -289,11 +289,11 @@ class PageController {
 
             const data = response.data;
             const pathname = resolved.url.split('?')[0];
-            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-            data.setValue(['url'], this.resolvedURL.url);
-            data.setValue(['pathname'], pathname);
-            data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+            data.setContextValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+            data.setContextValue(['urlParameters'], this.resolvedURL.urlParameters);
+            data.setContextValue(['url'], this.resolvedURL.url);
+            data.setContextValue(['pathname'], pathname);
+            data.setContextValue(['queryParams'], this.resolvedURL.urlParameters);
             this.page.data = data;
 
             // Bind into the fragment before any controls can accept input.
@@ -330,11 +330,11 @@ class PageController {
 
             const data = response.data;
             const pathname = resolved.url.split('?')[0];
-            data.setValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
-            data.setValue(['urlParameters'], this.resolvedURL.urlParameters);
-            data.setValue(['url'], this.resolvedURL.url);
-            data.setValue(['pathname'], pathname);
-            data.setValue(['queryParams'], this.resolvedURL.urlParameters);
+            data.setContextValue(['pathVariables'], this.resolvedURL.pathVariablesAsMap());
+            data.setContextValue(['urlParameters'], this.resolvedURL.urlParameters);
+            data.setContextValue(['url'], this.resolvedURL.url);
+            data.setContextValue(['pathname'], pathname);
+            data.setContextValue(['queryParams'], this.resolvedURL.urlParameters);
             this.page.data = data;
 
             return this.htmlTagHandler.refresh(data)

@@ -24,12 +24,14 @@ Expressions use `${...}`.
 <span>${count > 0 ? count + " items" : "No items"}</span>
 ```
 
-Expressions can access model data, loop variables, named action parameters, and selected framework context values.
-For example, `m:action="save"` selects the method, and `<m:parameter name="status" value="draft"/>` supplies its input.
-After the action, `${status}` shows the value supplied by the model. The submitted value is a fallback only when
-the model has no such key. To display both values, use distinct names such as `submittedStatus` and `status`.
-See [Actions and navigation](navigation.md) for the precedence rules.
-They can be used in text content and in ordinary HTML attributes. MEAK does not give HTML attributes such as `data-id`
+Expressions can access model data, loop variables, and selected framework context values.
+For example, `m:action="save"` selects the method and `<m:parameter name="status" value="draft"/>` supplies its input.
+To display `${status}` after saving, expose it through [model data](navigation.md).
+Framework names such as `queryParams` have their own scope. If the application also declares
+`@ModelData("queryParams")`, use `${_meak.model.queryParams}` for the application value
+and `${queryParams.id}` for the URL parameter.
+
+Expressions can be used in text content and in ordinary HTML attributes. MEAK does not give HTML attributes such as `data-id`
 special meaning; it only replaces the `${...}` expression in the attribute value.
 
 ```html
@@ -70,7 +72,7 @@ rules as validation messages.
 The documented public EL surface is:
 
 - literals: strings, numbers, booleans, `null`, and `undefined`
-- model values, loop variables, action parameters, and selected framework context values
+- model values, loop variables, and selected framework context values
 - property and index access with dot and bracket syntax
 - arithmetic, comparison, boolean operators, parentheses, and ternary expressions
 - built-in EL functions listed below, including nested function calls

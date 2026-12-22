@@ -38,10 +38,10 @@ class ActionAndModelTest {
     }
 
     @Test
-    void namedParameterWithoutModelProviderRemainsAvailable() {
+    void namedParameterWithoutModelProviderIsNotPublished() {
         var client = testContext.openPage("/actionAndModel.html?id=7");
         client.getDocument().getElementById("select").click();
-        assertThat(client.getDocument().getElementById("target").getInnerText()).isEqualTo("42");
+        assertThat(client.getDocument().getElementById("target").getInnerText()).isEmpty();
     }
 
     @Test
@@ -63,5 +63,15 @@ class ActionAndModelTest {
         var client = testContext.openPage("/actionAndModel.html");
         client.getDocument().getElementById("refresh").click();
         assertThat(client.getDocument().getElementById("company").getInnerText()).isEmpty();
+    }
+
+    @Test
+    void frameworkContextDoesNotOverwriteSameNamedApplicationData() {
+        var client = testContext.openPage("/actionAndModel.html?id=7");
+        assertThat(client.getDocument().getElementById("context-id").getInnerText()).isEqualTo("7");
+        assertThat(client.getDocument().getElementById("model-query").getInnerText()).isEqualTo("business value");
+        client.getDocument().getElementById("select").click();
+        assertThat(client.getDocument().getElementById("context-id").getInnerText()).isEqualTo("42");
+        assertThat(client.getDocument().getElementById("model-query").getInnerText()).isEqualTo("business value");
     }
 }

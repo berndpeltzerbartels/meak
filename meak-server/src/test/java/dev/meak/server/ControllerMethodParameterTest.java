@@ -18,9 +18,9 @@ import dev.meak.deserialize.AccessDeniedError;
 import dev.meak.deserialize.DeserializationContext;
 import dev.meak.deserialize.MainDeserializer;
 import dev.meak.deserialize.PostProcessingResults;
-import dev.meak.gson.JsonMap;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +37,7 @@ class ControllerMethodParameterTest {
         var method = TestActions.class.getDeclaredMethod("move", Object.class, String.class, String.class);
         var deserializer = mockDeserializer();
         var request = new ClientRequest();
-        request.setActionParameters(JsonMap.of("$0", "\"a2\"", "$1", "\"a4\""));
+        request.setActionArguments(List.of("\"a2\"", "\"a4\""));
         var controllerMethod = new ControllerMethod(method, deserializer, mock(ControllerMethodResultMapper.class), mock(UploadConfiguration.class));
         var controller = new TestActions();
         var controllerResult = new ControllerResult();
@@ -55,7 +55,7 @@ class ControllerMethodParameterTest {
         var method = TestActions.class.getDeclaredMethod("moveWithExplicitIndexes", String.class, String.class);
         var deserializer = mockDeserializer();
         var request = new ClientRequest();
-        request.setActionParameters(JsonMap.of("$0", "\"a2\"", "$1", "\"a4\""));
+        request.setActionArguments(List.of("\"a2\"", "\"a4\""));
 
         var toParameter = new ControllerMethodParameter(method, method.getParameters()[0], deserializer, 0, -1, mock(UploadConfiguration.class));
         var fromParameter = new ControllerMethodParameter(method, method.getParameters()[1], deserializer, 1, -1, mock(UploadConfiguration.class));
@@ -69,7 +69,7 @@ class ControllerMethodParameterTest {
         var method = TestActions.class.getDeclaredMethod("invalidZeroIndex", String.class);
         var deserializer = mockDeserializer();
         var request = new ClientRequest();
-        request.setActionParameters(JsonMap.of("$0", "\"a2\""));
+        request.setActionArguments(List.of("\"a2\""));
         var parameter = new ControllerMethodParameter(method, method.getParameters()[0], deserializer, 0, -1, mock(UploadConfiguration.class));
 
         assertThatThrownBy(() -> parameter.prepareParameter(request, new PostProcessingResults(), new ControllerResult()))
@@ -82,7 +82,7 @@ class ControllerMethodParameterTest {
         var method = TestActions.class.getDeclaredMethod("moveWithUserContext", UserContext.class, String.class, String.class);
         var controllerMethod = new ControllerMethod(method, mockDeserializer(), mock(ControllerMethodResultMapper.class), mock(UploadConfiguration.class));
         var request = new ClientRequest();
-        request.setActionParameters(JsonMap.of("$0", "\"a2\"", "$1", "\"a4\""));
+        request.setActionArguments(List.of("\"a2\"", "\"a4\""));
         var controller = new TestActions();
         var securityAttributes = mock(SecurityAttributes.class);
         when(securityAttributes.getRoles()).thenReturn(Set.of());

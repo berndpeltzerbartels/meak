@@ -11,6 +11,7 @@
  * @property {string: string} urlParameters
  * @property {string: string} queryParameters
  * @property {string: string} actionParameters
+ * @property {string[]} actionArguments
  * @property {string: string} frontletParameters
  * @property {string: string} modalParameters
  * @property {string} load
@@ -39,6 +40,7 @@ class ClientRequest {
         this.urlParameters = {};
         this.queryParameters = {};
         this.actionParameters = {};
+        this.actionArguments = [];
         this.frontletParameters = {};
         this.modalParameters = {};
         this.load = 'INITIAL';

@@ -64,19 +64,20 @@ class DropActionHandler extends TagHandler {
         dropData.setValue([dragPayload.name], dragPayload.value);
 
         const actionParameters = {};
+        const actionArguments = [];
         for (let i = 0; i < parameterSources.length; i++) {
             const source = parameterSources[i].trim();
             const namedArgument = this.parseNamedArgument(source);
             const expressionSource = namedArgument ? namedArgument.expression : source;
             const value = new ExpressionParser(elFunctions).parse(expressionSource).evaluate(dropData);
-            actionParameters['$' + i] = value;
+            actionArguments.push(value);
             if (namedArgument) {
                 actionParameters[namedArgument.name] = value;
             } else if (this.isSimpleIdentifier(source)) {
                 actionParameters[source] = value;
             }
         }
-        return { action: action, actionParameters: actionParameters };
+        return { action, actionParameters, actionArguments };
     }
 
     parseNamedArgument(source) {
@@ -163,12 +164,12 @@ class DropActionHandler extends TagHandler {
         if (!targetContainerHandler) {
             targetContainerHandler = frontletContainerHandler;
         }
-        return this.client.frontletLinkAction(frontletContainerHandler.frontletInstance, frontletContainerHandler.frontletState, invocation.action, invocation.actionParameters)
+        return this.client.frontletLinkAction(frontletContainerHandler.frontletInstance, frontletContainerHandler.frontletState, invocation.action, invocation.actionParameters, invocation.actionArguments)
             .then(response => this.handleActionResponse(response, targetContainerHandler));
     }
 
     pageAction(targetContainerHandler, invocation) {
-        return this.client.pageLinkAction(app.pageController.resolvedURL, invocation.action, invocation.actionParameters)
+        return this.client.pageLinkAction(app.pageController.resolvedURL, invocation.action, invocation.actionParameters, invocation.actionArguments)
             .then(response => this.handleActionResponse(response, targetContainerHandler));
     }
 

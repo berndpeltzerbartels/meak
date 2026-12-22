@@ -98,8 +98,8 @@ class FrontletContainerHandler extends TagHandler {
         }
         this.frontletState.frontletParameters = this.frontletParameters;
         this.frontletState.modalParameters = this.modalParameters;
-        data.setValue(['frontletParameters'], this.frontletParameters);
-        data.setValue(['modalParameters'], this.modalParameters);
+        data.setContextValue(['frontletParameters'], this.frontletParameters);
+        data.setContextValue(['modalParameters'], this.modalParameters);
 
         if (frontletChanges) {
             // Frontlet-Wechsel: Buffer verwenden damit Container nicht kurz leer erscheint
@@ -145,8 +145,8 @@ class FrontletContainerHandler extends TagHandler {
         var currentFrontletData = this.frontletState ? this.frontletState.data : undefined;
         this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
         this.frontletState.data = currentFrontletData;
-        data.setValue(['frontletParameters'], this.frontletParameters);
-        data.setValue(['modalParameters'], this.modalParameters);
+        data.setContextValue(['frontletParameters'], this.frontletParameters);
+        data.setContextValue(['modalParameters'], this.modalParameters);
         if (this.frontletInstance && this.isAfterActionRefresh(data)) {
             return this.refreshContainerParameterHandlers(data)
                 .then(() => this.refreshCurrentFrontletWithParentData(data));
@@ -177,8 +177,8 @@ class FrontletContainerHandler extends TagHandler {
                 var currentFrontletData = this.frontletState ? this.frontletState.data : undefined;
                 this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
                 this.frontletState.data = currentFrontletData;
-                data.setValue(['frontletParameters'], this.frontletParameters);
-                data.setValue(['modalParameters'], this.modalParameters);
+                data.setContextValue(['frontletParameters'], this.frontletParameters);
+                data.setContextValue(['modalParameters'], this.modalParameters);
                 if (!this.frontletInstance) {
                     return Promise.resolve();
                 }
@@ -221,8 +221,8 @@ class FrontletContainerHandler extends TagHandler {
         var data = this.frontletState.data;
         data.parentData = parentData;
         data.load = parentData.load || 'INITIAL';
-        data.setValue(['frontletParameters'], this.frontletParameters);
-        data.setValue(['modalParameters'], this.modalParameters);
+        data.setContextValue(['frontletParameters'], this.frontletParameters);
+        data.setContextValue(['modalParameters'], this.modalParameters);
         return this.frontletInstance.rootHandler.refresh(data);
     }
 
@@ -251,8 +251,8 @@ class FrontletContainerHandler extends TagHandler {
                 // inherited page/frontlet parameters, otherwise two default containers on
                 // the same page can accidentally reuse each other's parameter values.
                 this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-                data.setValue(['frontletParameters'], this.frontletParameters);
-                data.setValue(['modalParameters'], this.modalParameters);
+                data.setContextValue(['frontletParameters'], this.frontletParameters);
+                data.setContextValue(['modalParameters'], this.modalParameters);
                 return this.frontletInstance ? this.reloadDataAndRefresh(data) : Promise.resolve();
             });
     }
@@ -516,8 +516,8 @@ class FrontletContainerHandler extends TagHandler {
         this.modalParameters = mergeObjects(this.modalParameters, data.getValue(['modalParameters']));
         this.frontletState.frontletParameters = this.frontletParameters;
         this.frontletState.modalParameters = this.modalParameters;
-        data.setValue(['frontletParameters'], this.frontletParameters);
-        data.setValue(['modalParameters'], this.modalParameters);
+        data.setContextValue(['frontletParameters'], this.frontletParameters);
+        data.setContextValue(['modalParameters'], this.modalParameters);
         return data;
     }
 
@@ -559,9 +559,9 @@ class FrontletContainerHandler extends TagHandler {
         if (this.frontletState && this.frontletState.resolvedURL) {
             const url = this.frontletState.resolvedURL.url;
             const pathname = url.split('?')[0]; // Remove query string
-            data.setValue(['url'], url);
-            data.setValue(['pathname'], pathname);
-            data.setValue(['queryParams'], this.frontletState.resolvedURL.urlParameters);
+            data.setContextValue(['url'], url);
+            data.setContextValue(['pathname'], pathname);
+            data.setContextValue(['queryParams'], this.frontletState.resolvedURL.urlParameters);
         }
         return data;
     }

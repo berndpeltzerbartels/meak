@@ -92,8 +92,8 @@ class ControllerMethodParameter {
             return UserContext.getInstance();
         } else if (method.isAnnotationPresent(Action.class)
                 && positionalParameterIndex >= 0
-                && request.getActionParameters().containsKey("$" + positionalParameterIndex)) {
-            var paramValue = request.getActionParameters().get("$" + positionalParameterIndex);
+                && positionalParameterIndex < request.getActionArguments().size()) {
+            var paramValue = request.getActionArguments().get(positionalParameterIndex);
             return deserializeParameter(paramValue, request, parameter, postProcessingResults);
         } else {
             throw new IllegalStateException(method + ": illegal parameter=" + parameter);
@@ -101,9 +101,7 @@ class ControllerMethodParameter {
     }
 
     void addParameterValueToResult(ControllerMethodResult controllerMethodResult, Object parameterValue, ClientRequest request) {
-        if (parameter.isAnnotationPresent(ActionParameter.class)) {
-            addActionParameterValueToResult(controllerMethodResult, parameterValue);
-        } else if (parameter.isAnnotationPresent(FrontletParameter.class)) {
+        if (parameter.isAnnotationPresent(FrontletParameter.class)) {
             addFrontletParameterValueToResult(controllerMethodResult, parameterValue, parameter.getAnnotation(FrontletParameter.class).value());
         } else if (parameter.isAnnotationPresent(ModalParameter.class)) {
             addModalParameterValueToResult(controllerMethodResult, parameterValue, parameter.getAnnotation(ModalParameter.class).value());
@@ -123,13 +121,6 @@ class ControllerMethodParameter {
             controllerMethodResult.getClientState().put(parameter.getAnnotation(ClientState.class).value(), parameterValue);
         } else if (parameterValue instanceof ToastMessages toastMessages) {
             controllerMethodResult.getToastMessages().addAll(toastMessages.getMessages());
-        }
-    }
-
-    private void addActionParameterValueToResult(ControllerMethodResult controllerMethodResult, Object parameterValue) {
-        var key = parameter.getAnnotation(ActionParameter.class).value();
-        if (!key.isEmpty()) {
-            controllerMethodResult.getActionParameterDefaults().put(key, parameterValue);
         }
     }
 
@@ -153,21 +144,18 @@ class ControllerMethodParameter {
         return " (required by " + method.getDeclaringClass().getName() + "." + method.getName() + ").";
     }
 
-    private String actionParameterKey() {
+    private int actionArgumentIndex() {
         var actionParameter = parameter.getAnnotation(ActionParameter.class);
-        if (!actionParameter.value().isEmpty()) {
-            return actionParameter.value();
-        }
         if (actionParameter.index() == 0) {
             throw new IllegalStateException(method + ": @ActionParameter index is 1-based; use index=1 for the first action argument");
         }
         if (actionParameter.index() > 0) {
-            return "$" + (actionParameter.index() - 1);
+            return actionParameter.index() - 1;
         }
         if (positionalParameterIndex < 0) {
             throw new IllegalStateException(method + ": @ActionParameter must define value or index");
         }
-        return "$" + positionalParameterIndex;
+        return positionalParameterIndex;
     }
 
     private void checkAuthenticated() {
@@ -321,17 +309,23 @@ class ControllerMethodParameter {
     }
 
     private Object deserializeActionParameter(Parameter parameter, ClientRequest request, PostProcessingResults postProcessingResults) throws IOException {
-        var key = actionParameterKey();
-        if (isMandatory(parameter) && !request.getActionParameters().containsKey(key)) {
-            var annotation = parameter.getAnnotation(ActionParameter.class);
-            var hint = annotation.value().isEmpty()
-                    ? " Supply action argument " + (annotation.index() > 0
-                        ? annotation.index() : positionalParameterIndex + 1) + " (1-based)."
-                    : " Check the m:parameter name on the action. Opening a frontlet or modal does not supply action parameters.";
-            throw new IllegalStateException("No action parameter found for key " + key + requiredBy() + hint);
+        var name = parameter.getAnnotation(ActionParameter.class).value();
+        if (name.isEmpty()) {
+            int index = actionArgumentIndex();
+            var arguments = request.getActionArguments();
+            if (index >= arguments.size()) {
+                if (isMandatory(parameter)) {
+                    throw new IllegalStateException("Missing action argument " + (index + 1) + " (1-based)" + requiredBy());
+                }
+                return null;
+            }
+            return deserializeParameter(arguments.get(index), request, parameter, postProcessingResults);
         }
-        var paramValue = request.getActionParameters().get(key);
-        return deserializeParameter(paramValue, request, parameter, postProcessingResults);
+        if (isMandatory(parameter) && !request.getActionParameters().containsKey(name)) {
+            throw new IllegalStateException("No action parameter found for key " + name + requiredBy()
+                    + " Check the m:parameter name on the action. Opening a frontlet or modal does not supply action parameters.");
+        }
+        return deserializeParameter(request.getActionParameters().get(name), request, parameter, postProcessingResults);
     }
 
     private Object deserializeComponentParameter(Parameter parameter, ClientRequest request, PostProcessingResults postProcessingResults, String key, Map<String, String> parameters, String source) throws IOException {

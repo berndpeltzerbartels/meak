@@ -23,11 +23,9 @@ class FormHandler extends TagHandler {
 
     submit(action, actionParameters = {}) {
         var resolvedUrl = app.pageController.resolvedURL;
-        var formBindingParameters = urlParameters(this.binding);
-        var formBindingKey = stripQuery(this.binding);
-        var parameters = mergeObjects(this.frontletParameters || {}, formBindingParameters);
         this.resetMessageHandlers();
-        return this.client.formAction(resolvedUrl, this.frontletId(), this.formData(), action, formBindingKey, parameters, this.modalParameters || {}, actionParameters, this.uploads())
+        return this.client.formAction(resolvedUrl, this.frontletId(), this.formData(), action, this.binding,
+            this.frontletParameters || {}, this.modalParameters || {}, actionParameters, this.uploads())
             .then(response => this.handleActionResponse(response, this.targetContainerHandler()));
     }
 
@@ -113,10 +111,14 @@ class FormHandler extends TagHandler {
     refresh(data) {
         this.data = data;
         this.binding = this.bindingExpression.evaluate(data);
+        if (this.binding.includes('?')) {
+            throw new Error('Invalid form binding "' + this.binding + '". Use the @FormData name alone. '
+                + 'Pass action inputs with <m:parameter> on the submit button or frontlet inputs on the opener.');
+        }
         var frontletParameters = data.getValue(['frontletParameters']) || {};
         this.frontletParameters = frontletParameters;
         this.modalParameters = data.getValue(['modalParameters']) || {};
-        var formBindingKey = stripQuery(this.binding);
+        const formBindingKey = this.binding;
         this.formElementHandlers = {};
         this.fileInputHandlers = [];
         data.validationPath = '/' + formBindingKey;

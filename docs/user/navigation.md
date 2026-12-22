@@ -125,12 +125,24 @@ void deleteProduct(@ActionParameter("productId") long productId) {
 
 `void` means: stay on the current page or frontlet and refresh the relevant model data.
 
-When an action refreshes the same controller, MEAK resolves each model key in this order.
+An action name selects a method. An `@ActionParameter` supplies input for that invocation only.
+To display a value after the action, return it explicitly from an action annotated with `@ModelData`
+or provide a regular `@ModelData` method. For example, this action returns the trimmed search term.
 
-1. An action annotated with `@ModelData("productId")` supplies the result directly and skips the matching model method.
-2. Otherwise, a matching `@ModelData("productId")` method scheduled for the refresh supplies the current value.
-3. If neither supplies a value, a named `@ActionParameter("productId")` provides the submitted value.
+```java
+import dev.meak.Action;
+import dev.meak.ActionParameter;
+import dev.meak.ModelData;
 
+@Action("search")
+@ModelData("term")
+String search(@ActionParameter("term") String submitted) {
+    return submitted.strip();
+}
+```
+
+When refreshing the same controller, an explicit action result skips the matching model method.
+Otherwise, the model method runs according to its load setting, even if an input has the same name.
 An explicit `null` clears the value. Zero and `false` are ordinary values. For example, after creating a product,
 return a `PageResponse` with its new ID and read that ID with `@QueryParameter` in the model method.
 Use an absent optional ID for a new product when zero is a valid ID.

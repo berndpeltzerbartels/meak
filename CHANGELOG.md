@@ -2,9 +2,16 @@
 
 ## Unreleased
 
+### Migration
+
+- Action parameters are input only. Use `@ModelData` to return a value to the template, including values formerly echoed automatically.
+- Update the browser runtime and server together. Drag-and-drop sends positional arguments as an ordered list, separate from named parameters. The Java annotation and template syntax stay the same.
+- Use only the form name in `m:binding`. Move any query arguments to the submit button or the frontlet opener.
+
 ### Fixed
 
-- A named action parameter no longer blocks a same-name model refresh. Explicit action results keep priority. If a template relied on the submitted value winning, give the input a distinct name.
+- A named action parameter no longer blocks a same-name model refresh. Explicit action results keep priority.
+- Application values that share a name with framework context are accessible through `${_meak.model.name}`.
 - An omitted optional query parameter stays absent when an action refreshes the page.
 
 ## 0.5.0

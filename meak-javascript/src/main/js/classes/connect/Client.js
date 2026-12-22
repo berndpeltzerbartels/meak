@@ -81,9 +81,9 @@ class Client {
      * @param {ResolvedURL} resolvedURL
      * @param {String} frontletId
      * @param {String} formBindingKey
-     * @param {any} formBindingParameters
+     * @param {any} frontletParameters
      */
-    loadFormData(resolvedURL, frontletId, formBindingKey, formBindingParameters, modalParameters, load) {
+    loadFormData(resolvedURL, frontletId, formBindingKey, frontletParameters, modalParameters, load) {
         throw new Error('Not implemented');
     }
 
@@ -92,9 +92,10 @@ class Client {
      * @param {FrontletInstance} frontletInstance
      * @param {string} action
      * @param {string} actionParameters
+     * @param {any[]} [actionArguments] Positional arguments in expression order.
      * @returns {Promise<ServerReponse>}
      */
-    frontletLinkAction(frontletInstance, frontletState, action, actionParameters) {
+    frontletLinkAction(frontletInstance, frontletState, action, actionParameters, actionArguments) {
         throw new Error('Not implemented');
     }
 
@@ -103,9 +104,10 @@ class Client {
      * @param {ResolvedURL} resolvedURL 
      * @param {string} action
      * @param {any} actionParameters
+     * @param {any[]} [actionArguments] Positional arguments in expression order.
      * @returns {Promise<ServerReponse>}
      */
-    pageLinkAction(resolvedURL, action, actionParameters) {
+    pageLinkAction(resolvedURL, action, actionParameters, actionArguments) {
         throw new Error('Not implemented');
     }
 
@@ -119,7 +121,7 @@ class Client {
      * @param {string} binding
      * @returns {Promise<ServerReponse>}
      */
-    formAction(resolvedURL, frontletId, formData, action, formBindigKey, formBindingParameters, modalParameters, actionParameters, uploads) {
+    formAction(resolvedURL, frontletId, formData, action, formBindingKey, frontletParameters, modalParameters, actionParameters, uploads) {
         throw new Error('Not implemented');
     }
 
@@ -237,9 +239,10 @@ class Client {
      * @param {string} action (nullable)
      * @param {Data} formData (nullable)
      * @param {any} actionParameters (nullable)
+     * @param {any[]} [actionArguments] Positional arguments in expression order.
      * @returns {ClientRequest}
      */
-    createPageRequest(resolvedURL, formData, action, actionParameters) {
+    createPageRequest(resolvedURL, formData, action, actionParameters, actionArguments) {
         var normalizedPath = resolvedURL.normalizedPath;
         var request = new ClientRequest();
         request.clientId = this.clientId;
@@ -250,6 +253,7 @@ class Client {
         request.urlParameters = resolvedURL.urlParameters;
         request.pathVariables = resolvedURL.pathVariablesAsMap();
         request.actionParameters = this.serializeParameterMap(actionParameters);
+        request.actionArguments = (actionArguments || []).map(value => JSON.stringify(value));
         request.zoneId = this.zoneId;
         request.sessionStorageData = this.sessionStorageDataPage(normalizedPath);
         request.localStorageData = this.localStorageDataPage(normalizedPath);
@@ -312,9 +316,10 @@ class Client {
     * @param {string} action (nullable)
     * @param {Data} formData (nullable)
     * @param {string} actionParameters (nullable)
+    * @param {any[]} [actionArguments] Positional arguments in expression order.
     * @returns {ClientRequest}
     */
-    createFrontletRequest(frontletInstance, frontletState, action, formData, actionParameters) {
+    createFrontletRequest(frontletInstance, frontletState, action, formData, actionParameters, actionArguments) {
         var request = new ClientRequest();
         var normalizedPath = frontletState.resolvedURL.normalizedPath;
         request.clientId = this.clientId;
@@ -328,6 +333,7 @@ class Client {
         request.frontletParameters = this.serializeParameterMap(frontletState.frontletParameters);
         request.modalParameters = this.serializeParameterMap(frontletState.modalParameters);
         request.actionParameters = this.serializeParameterMap(actionParameters);
+        request.actionArguments = (actionArguments || []).map(value => JSON.stringify(value));
         request.zoneId = this.zoneId;         // TODO locale ?
         request.sessionStorageData = this.sessionStorageDataFrontlet(frontletInstance.frontlet.id);
         request.localStorageData = this.localStorageDataFrontlet(frontletInstance.frontlet.id);
@@ -491,18 +497,18 @@ class Client {
         serverResponse.annotatedAddress = obj.annotatedAddress;
         serverResponse.defaultFrontlets = obj.defaultFrontlets ? obj.defaultFrontlets : (obj.defaultFrontlets || []);
         const validatorMessages = obj.validatorMessages || {};
-        data.setValue(['sessionStorage'], app.sessionStorage);
-        data.setValue(['localStorage'], app.localStorage);
-        data.setValue(['clientState'], serverResponse.clientStateData);
-        data.setValue(['global'], serverResponse.globalVariableData);
-        data.setValue(['messages'], app.messages || {});
-        data.setValue(['validation'], validatorMessages);
-        data.setValue(['validation','globalMessages'], Array.isArray(validatorMessages.globalMessages) ? validatorMessages.globalMessages : []);
-        data.setValue(['_meak', 'authenticated'], serverResponse.authenticated);
-        data.setValue(['_meak', 'roles'], serverResponse.userRoles);
-        data.setValue(['origin'], window.location.origin);
-        data.setValue(['frontletParameters'], serverResponse.frontletParameters);
-        data.setValue(['modalParameters'], serverResponse.modalParameters);
+        data.setContextValue(['sessionStorage'], app.sessionStorage);
+        data.setContextValue(['localStorage'], app.localStorage);
+        data.setContextValue(['clientState'], serverResponse.clientStateData);
+        data.setContextValue(['global'], serverResponse.globalVariableData);
+        data.setContextValue(['messages'], app.messages || {});
+        data.setContextValue(['validation'], validatorMessages);
+        data.setContextValue(['validation','globalMessages'], Array.isArray(validatorMessages.globalMessages) ? validatorMessages.globalMessages : []);
+        data.setContextValue(['_meak', 'authenticated'], serverResponse.authenticated);
+        data.setContextValue(['_meak', 'roles'], serverResponse.userRoles);
+        data.setContextValue(['origin'], window.location.origin);
+        data.setContextValue(['frontletParameters'], serverResponse.frontletParameters);
+        data.setContextValue(['modalParameters'], serverResponse.modalParameters);
        // this.storeData(serverResponse);
         this.setTitle(serverResponse);
         app.currentResponse = serverResponse;

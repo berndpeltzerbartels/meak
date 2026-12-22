@@ -23,10 +23,15 @@ class Data {
         if (path == undefined || path.length == 0) {
             throw new Error('Path is undefined or empty (1)');
         } 
-       var dataNode = this.values;
+        // Resolve a framework namespace as a whole. A missing child must not fall
+        // through to a same-named property of the application's model.
+        if (this.context && Object.prototype.hasOwnProperty.call(this.context.values, path[0])) {
+            return this.context.getValue(path);
+        }
+        var dataNode = this.values;
         for (var i = 0; i < path.length; i++) {
             var key = path[i];
-            if (dataNode[key] != undefined) {  // false failes for 0
+            if (dataNode[key] != undefined) {
                 dataNode = dataNode[key];
                 
                 // Special handling for Store objects (localStorage, sessionStorage, etc.)
@@ -56,6 +61,13 @@ class Data {
      */
     getKeys() {
         return Object.keys(this.values);
+    }
+
+    setContextValue(path, value) {
+        if (!this.context) {
+            this.context = new Data({_meak: {model: this.values}});
+        }
+        this.context.setValue(path, value);
     }
 
     setValueByPath(pathStr, value) {

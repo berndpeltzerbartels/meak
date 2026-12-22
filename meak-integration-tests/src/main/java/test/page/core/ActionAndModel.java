@@ -46,4 +46,9 @@ public class ActionAndModel {
     @Action("refresh")
     void refresh(@QueryParameter("id") @NullAllowed Long id) {
     }
+
+    @ModelData("queryParams")
+    String businessValue() {
+        return "business value";
+    }
 }

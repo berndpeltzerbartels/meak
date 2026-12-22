@@ -38,4 +38,9 @@ class DragDropPage {
               @ActionParameter("gameId") long gameId) {
         service.play(gameId, from, target);
     }
+
+    @Action
+    void mixed(@ActionParameter(index = 1) String first, @ActionParameter("$0") String named) {
+        service.move(first, named);
+    }
 }

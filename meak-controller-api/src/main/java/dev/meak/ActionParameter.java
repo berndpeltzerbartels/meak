@@ -13,10 +13,9 @@ import java.lang.annotation.Target;
  * child {@code <m:parameter>} tags inside action links or buttons, drag and
  * drop action arguments, and form submitter parameters.</p>
  *
- * <p>When the same controller refreshes after an action, a named parameter
- * supplies a fallback model value. An explicit {@link ModelData} return value
- * from the action takes precedence, followed by a model method loaded after
- * the action. This order also applies to {@code null}, zero and false.</p>
+ * <p>The parameter belongs to this invocation only. To display the value,
+ * explicitly expose it with {@link ModelData}. A matching parameter name
+ * never suppresses a model refresh.</p>
  *
  * <p>Set {@link #value()} for a named action parameter. For positional action
  * arguments, either leave the annotation unnamed and let MEAK assign the

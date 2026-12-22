@@ -56,7 +56,7 @@ class ClientRequestSerializationTest {
                     },
                     frontletParameters: {}
                 };
-                var request = client.createFrontletRequest(frontletInstance, frontletState, null, null, null);
+                var request = client.createFrontletRequest(frontletInstance, frontletState, 'move', null, { '$0': 7 }, [42]);
                 JSON.stringify(request);
                 """;
 
@@ -65,6 +65,7 @@ class ClientRequestSerializationTest {
         assertThat(json).contains("\"pageId\":\"/customers.html\"");
         assertThat(json).contains("\"pageUrl\":\"/customers.html?selected=42\"");
         assertThat(json).contains("\"frontletId\":\"ReminderFrontlet\"");
+        assertThat(json).contains("\"action\":\"move\"", "\"actionParameters\":{\"$0\":\"7\"}", "\"actionArguments\":[\"42\"]");
     }
 
     @Test

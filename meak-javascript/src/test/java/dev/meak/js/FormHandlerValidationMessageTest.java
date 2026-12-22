@@ -13,6 +13,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FormHandlerValidationMessageTest {
 
     @Test
+    void formBindingCannotInjectFrontletParameters() throws ScriptException {
+        var script = Javascript.getScript(CLASSES, FUNCTIONS) + """
+                var handler = Object.create(FormHandler.prototype);
+                handler.bindingExpression = {evaluate: () => 'customer?id=99'};
+                var diagnostic = '';
+                try {
+                    handler.refresh(new Data({}));
+                } catch (error) {
+                    diagnostic = error.message;
+                }
+                diagnostic;
+                """;
+        assertThat(JSUtil.execute(script).asString()).contains("customer?id=99", "@FormData", "m:parameter");
+    }
+
+
+    @Test
     void submitClearsPreviousValidationMessagesBeforeSendingAction() throws ScriptException {
         var script = Javascript.getScript(CLASSES, FUNCTIONS) + """
                 var events = [];

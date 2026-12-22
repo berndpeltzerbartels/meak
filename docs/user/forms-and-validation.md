@@ -64,7 +64,9 @@ class NewUserPage {
 </html>
 ```
 
-The form binding name and `@FormData` name must match.
+The form binding name and `@FormData` name must match. Use the name alone, for example `m:binding="customer"`.
+Pass action inputs with `<m:parameter>` on the submit button. Pass frontlet parameters on the element that opens the frontlet.
+A query string in the form binding is invalid.
 
 `@FormData` methods can use the same lifecycle `load` attribute as `@ModelData`. This only affects methods that
 initialize a form, not action parameters that receive submitted form data. `@FormData` on a parameter is only valid on
