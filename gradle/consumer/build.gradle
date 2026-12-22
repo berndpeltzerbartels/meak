@@ -1,0 +1,53 @@
+plugins { id 'java' }
+
+// One published MEAK dependency per consumer. No plugin or local project substitutions.
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = uri(project.property('smokeRepo'))
+                metadataSources {
+                    if (project.property('format') == 'pom') {
+                        mavenPom()
+                        ignoreGradleMetadataRedirection()
+                    } else {
+                        gradleMetadata()
+                    }
+                }
+            }
+        }
+        filter { includeGroup 'dev.meak' }
+    }
+    mavenCentral()
+}
+
+def verify = tasks.register('verifyConsumers')
+def entries = file('modules.txt').readLines().findAll { it && !it.startsWith('#') }
+if (!entries) throw new GradleException('No consumer contracts defined')
+entries.each { line ->
+    def (entry, api, runtime) = line.split('\\|', -1)*.trim()
+    def consumer = sourceSets.create('consumer' + entry.tokenize('-').collect { it.capitalize() }.join(''))
+    dependencies.add(consumer.implementationConfigurationName, "dev.meak:meak-$entry:$meakVersion")
+
+    if (entry in ['boot', 'boot-native', 'boot-http', 'spring']) consumer.java.srcDir('pages')
+    if (entry in ['boot', 'boot-native', 'boot-http']) consumer.java.srcDir('boot')
+    if (entry in ['http-controller', 'http-controller-native', 'spring', 'boot-http']) consumer.java.srcDir('http')
+    if (entry in ['test', 'boot-starter-test']) consumer.java.srcDir('testApi')
+    if (entry == 'boot-starter-test') consumer.java.srcDir('starter')
+
+    verify.configure {
+        dependsOn consumer.compileJavaTaskName
+        doLast {
+            ['compile', 'runtime'].each { scope ->
+                def configuration = configurations[consumer."${scope}ClasspathConfigurationName"]
+                def artifacts = configuration.incoming.artifactView {
+                    componentFilter { it.group == 'dev.meak' }
+                }.artifacts.artifacts
+                def present = artifacts.collect { it.id.componentIdentifier.module }
+                def expected = [entry] + api.tokenize() + (scope == 'runtime' ? runtime.tokenize() : [])
+                def missing = expected.collect { "meak-$it".toString() } - present
+                if (missing) throw new GradleException("meak-$entry ($format, $scope) lost ${missing.join(', ')}")
+            }
+        }
+    }
+}

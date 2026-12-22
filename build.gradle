@@ -517,6 +517,29 @@ task prepareReleaseSmokeRepository {
     }
 }
 
+tasks.register('checkConsumerDependencies') {
+    group = 'verification'
+    description = 'Checks published MEAK entry points against their compile and runtime contracts.'
+    dependsOn prepareReleaseSmokeRepository
+    doLast {
+        def repo = layout.buildDirectory.dir('release-smoke-repository').get().asFile
+        def consumer = layout.buildDirectory.dir('dependency-consumer').get().asFile
+        project.sync { spec ->
+            spec.from 'gradle/consumer'
+            spec.exclude 'build/**', '.gradle/**'
+            spec.into consumer
+        }
+        ['gradle', 'pom'].each { format ->
+            exec {
+                workingDir consumer
+                commandLine new File(gradle.gradleHomeDir, 'bin/gradle'), '--no-daemon',
+                        "-PsmokeRepo=$repo", "-PmeakVersion=$projectVersion",
+                        "-Pformat=$format", 'clean', 'verifyConsumers'
+            }
+        }
+    }
+}
+
 task releaseConsumerSmokeTest {
     group = 'verification'
     description = 'Verifies that an external Gradle consumer can resolve MEAK artifacts without mavenLocal().'
@@ -628,6 +651,7 @@ task createReleaseZip(type: JavaExec) {
     dependsOn systemTest
     dependsOn validateReleaseArtifacts
     dependsOn releaseConsumerSmokeTest
+    dependsOn "checkConsumerDependencies"
 
     dependsOn {
         subprojects.collect { it.tasks.named('check') }

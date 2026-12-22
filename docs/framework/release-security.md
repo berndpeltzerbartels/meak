@@ -17,10 +17,27 @@ different versions through dependency management. Check the application's own cl
 as well, including dependencies it supplies such as Spring Boot. Build-only dependencies,
 test-only classpaths, JavaScript packages and application source code are outside this check.
 
+## Verifying consumer dependencies
+
+Run `./gradlew checkConsumerDependencies` to publish locally and test the staged
+artifacts in an isolated Gradle project. The check runs once with Gradle module
+metadata and once using Maven POMs. Each classpath starts with a single MEAK dependency.
+The examples compile representative page, Boot, HTTP and testing APIs without adding
+internal modules. The check does not start applications or run native builds.
+
+[The consumer baseline](../../gradle/consumer/modules.txt) records the current transitive
+MEAK modules for each entry point. The middle column is required at compile time and
+runtime. The last column is required only at runtime. Both direct and indirect paths
+count. Additions are allowed. A lost module or a compilation failure blocks
+`createReleaseZip`. Check the impact on existing consumers before accepting a change
+to the baseline. Its internal module names are not application setup instructions.
+
 ## Reviewing dependency usage
 
-Run `./gradlew checkDependencyUsage` for an advisory review of the main dependencies
-across all modules. `createReleaseZip` also generates
+Run `./gradlew checkDependencyUsage` for a shortlist of external `implementation`
+dependencies with a suggested test, compile-only or runtime-only scope. MEAK modules,
+public exports and findings based solely on a lack of direct references stay in the
+full report. `createReleaseZip` also generates
 `build/reports/dependency-analysis/library-review.txt`. Findings do not block
 packaging or change declarations. The OSV check remains independent.
 

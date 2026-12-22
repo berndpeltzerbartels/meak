@@ -13,35 +13,26 @@ tasks.register('checkDependencyUsage') {
     doLast {
         def projects = new JsonSlurper().parse(health.get().asFile).projectAdvice
         def missing = modules - projects*.projectPath
-        def sections = [
-            scope: 'Possible narrower scopes. Verify who supplies the dependency at runtime.',
-            unused: 'No direct use detected. Check reflection, generated code and service loading.',
-            exports: 'Consumer API. Preserve intentional exports even without internal use.',
-            exposed: 'Types exposed in public signatures. Review intended visibility.'
-        ]
-        def rows = sections.collectEntries { key, title -> [(key): []] }
+        def candidates = []
         projects.each { module ->
             module.dependencyAdvice.each { advice ->
-                def from = advice.fromConfiguration
-                def to = advice.toConfiguration
-                if (!(from in ['api', 'compileOnlyApi', 'implementation', 'compileOnly', 'runtimeOnly'])) return
-                def section = from in ['api', 'compileOnlyApi'] ? 'exports' :
-                    !to ? 'unused' : to in ['api', 'compileOnlyApi'] ? 'exposed' : 'scope'
-                def change = to ? "$from -> $to" : "$from, no direct use detected"
-                rows[section] << "${module.projectPath}  ${advice.coordinates.identifier}  ($change)"
+                def id = advice.coordinates.identifier
+                if (advice.coordinates.type != 'module' || id.startsWith('dev.meak:')) return
+                if (advice.fromConfiguration != 'implementation') return
+                if (advice.toConfiguration in ['testImplementation', 'testRuntimeOnly', 'compileOnly', 'runtimeOnly']) {
+                    candidates << "${module.projectPath}  $id  (implementation -> ${advice.toConfiguration})"
+                }
             }
         }
         def file = report.get().asFile
         file.parentFile.mkdirs()
         file.withWriter('UTF-8') { writer ->
-            writer.println("Dependency review for ${projects.size()} projects. Advisory only.")
+            writer.println("External scope suggestions for ${projects.size()} projects. Advisory only.")
             if (missing) writer.println("Missing projects: ${missing.join(', ')}")
-            sections.each { key, title ->
-                writer.println("\n$title (${rows[key].size()})")
-                rows[key].sort().each { writer.println("  $it") }
-            }
+            candidates.sort().each { writer.println("  $it") }
+            writer.println("Full analysis including unreferenced dependencies: ./gradlew buildHealth")
         }
         if (missing) logger.warn("Dependency analysis skipped ${missing.join(', ')}")
-        logger.lifecycle("Dependency review: ${rows.scope.size()} scope suggestions, ${rows.unused.size()} without direct use. See $file")
+        logger.lifecycle("Dependency review: ${candidates.size()} external scope suggestions. See $file")
     }
 }
