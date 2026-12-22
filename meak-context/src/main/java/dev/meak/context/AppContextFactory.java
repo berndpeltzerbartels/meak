@@ -412,13 +412,6 @@ class AppContextFactory implements SingletonCreationListener {
         if (isSingletonMethod(method)) {
             throw new IllegalStateException("Scheduled method must not be combined with other MEAK method annotations: " + method);
         }
-
-        var scheduled = method.getAnnotation(Scheduled.class);
-        boolean hasFixedRate = scheduled.fixedRate() > 0;
-        boolean hasFixedDelay = scheduled.fixedDelay() > 0;
-        if (hasFixedRate == hasFixedDelay) {
-            throw new IllegalStateException("Scheduled method must define exactly one positive interval: " + method);
-        }
     }
 
     private boolean isEventListenerMethod(Method method) {

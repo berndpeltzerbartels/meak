@@ -5,11 +5,14 @@ import dev.meak.utils.lang.MethodUtils;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
@@ -23,7 +26,6 @@ import java.util.concurrent.TimeUnit;
 public class Scheduler {
 
     private final List<ScheduledMethod> methods = new ArrayList<>();
-    private final List<ScheduledFuture<?>> futures = new ArrayList<>();
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(new SchedulerThreadFactory());
     private boolean started;
 
@@ -37,7 +39,7 @@ public class Scheduler {
         }
         started = true;
         for (ScheduledMethod method : methods) {
-            futures.add(method.schedule(executor));
+            method.schedule(executor);
         }
     }
 
@@ -49,7 +51,6 @@ public class Scheduler {
      * Stops all scheduled invocations and interrupts currently running scheduled work.
      */
     public void shutdown() {
-        futures.forEach(future -> future.cancel(true));
         executor.shutdownNow();
     }
 
@@ -57,19 +58,61 @@ public class Scheduler {
         private final SingletonWrapper singleton;
         private final Method method;
         private final Scheduled scheduled;
+        private final CronSchedule cron;
 
         private ScheduledMethod(SingletonWrapper singleton, Method method) {
             this.singleton = singleton;
             this.method = method;
             this.scheduled = method.getAnnotation(Scheduled.class);
+            if (scheduled.cron().isEmpty() && scheduled.at().isEmpty()) {
+                cron = null;
+                if ((scheduled.fixedRate() > 0) == (scheduled.fixedDelay() > 0)) {
+                    throw new IllegalStateException("Scheduled method must define exactly one positive interval, at or cron: " + method);
+                }
+                if (!scheduled.zone().isEmpty()) {
+                    throw new IllegalStateException("A zone requires at or cron: " + method);
+                }
+            } else {
+                if (!scheduled.at().isEmpty() && !scheduled.cron().isEmpty()) {
+                    throw new IllegalStateException("Cannot combine at and cron: " + method);
+                }
+                if (scheduled.fixedRate() != -1 || scheduled.fixedDelay() != -1 || scheduled.initialDelay() != 0) {
+                    throw new IllegalStateException("Cannot combine at or cron with an interval or initialDelay: " + method);
+                }
+                try {
+                    cron = scheduled.at().isEmpty()
+                            ? new CronSchedule(scheduled.cron(), scheduled.zone())
+                            : CronSchedule.at(scheduled.at(), scheduled.zone());
+                    cron.nextAfter(Instant.now()); // Reject impossible dates before starting any jobs.
+                } catch (IllegalArgumentException | DateTimeException e) {
+                    throw new IllegalStateException("Invalid calendar schedule on " + method + ": " + e.getMessage(), e);
+                }
+            }
         }
 
-        private ScheduledFuture<?> schedule(ScheduledExecutorService executor) {
+        private void schedule(ScheduledExecutorService executor) {
             long initialDelay = Math.max(0, scheduled.initialDelay());
-            if (scheduled.fixedRate() > 0) {
-                return executor.scheduleAtFixedRate(this::invoke, initialDelay, scheduled.fixedRate(), scheduled.timeUnit());
+            if (cron != null) {
+                scheduleNext(executor);
+            } else if (scheduled.fixedRate() > 0) {
+                executor.scheduleAtFixedRate(this::invoke, initialDelay, scheduled.fixedRate(), scheduled.timeUnit());
+            } else {
+                executor.scheduleWithFixedDelay(this::invoke, initialDelay, scheduled.fixedDelay(), scheduled.timeUnit());
             }
-            return executor.scheduleWithFixedDelay(this::invoke, initialDelay, scheduled.fixedDelay(), scheduled.timeUnit());
+        }
+
+        private void scheduleNext(ScheduledExecutorService executor) {
+            if (executor.isShutdown()) return;
+            Instant now = Instant.now();
+            long delay = Duration.between(now, cron.nextAfter(now)).toNanos();
+            try {
+                executor.schedule(() -> {
+                    invoke();
+                    scheduleNext(executor);
+                }, delay, TimeUnit.NANOSECONDS);
+            } catch (RejectedExecutionException e) {
+                if (!executor.isShutdown()) throw e;
+            }
         }
 
         private void invoke() {

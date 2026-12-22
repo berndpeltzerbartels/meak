@@ -75,6 +75,62 @@ class ScheduledTest {
         assertTrue(exception.getMessage().contains("must not have parameters"));
     }
 
+    @Test
+    void cronRepeatsAfterAnInvocationFails() throws InterruptedException {
+        CronComponent.latch = new CountDownLatch(2);
+        var context = AppContext.builder().withSingletonClass(CronComponent.class).build();
+        var scheduler = context.getSingleton(Scheduler.class);
+        try {
+            assertTrue(CronComponent.latch.await(5, TimeUnit.SECONDS));
+        } finally {
+            scheduler.shutdown();
+        }
+    }
+
+    @Test
+    void invalidSchedulesFailDuringContextCreation() {
+        for (Class<?> type : new Class<?>[]{MixedSchedule.class, MixedCalendar.class, InvalidDate.class, InvalidZone.class, IntervalZone.class}) {
+            var error = assertThrows(IllegalStateException.class,
+                    () -> AppContext.builder().withSingletonClass(type).build());
+            assertTrue(error.getMessage().contains(type.getSimpleName()), error::getMessage);
+        }
+    }
+
+    static class CronComponent {
+        static CountDownLatch latch;
+
+        @Scheduled(cron = "* * * * * *", zone = "UTC")
+        void tick() {
+            latch.countDown();
+            if (latch.getCount() == 1) throw new IllegalStateException("First invocation fails intentionally");
+        }
+    }
+
+    static class MixedSchedule {
+        @Scheduled(cron = "0 9 * * *", fixedRate = 10)
+        void tick() {}
+    }
+
+    static class MixedCalendar {
+        @Scheduled(at = "*:15", cron = "0 9 * * *")
+        void tick() {}
+    }
+
+    static class InvalidDate {
+        @Scheduled(cron = "0 9 31 FEB *")
+        void tick() {}
+    }
+
+    static class InvalidZone {
+        @Scheduled(cron = "0 9 * * *", zone = "Unknown/Zone")
+        void tick() {}
+    }
+
+    static class IntervalZone {
+        @Scheduled(fixedRate = 10, zone = "UTC")
+        void tick() {}
+    }
+
     static class InvokedComponent {
         static CountDownLatch latch;
 

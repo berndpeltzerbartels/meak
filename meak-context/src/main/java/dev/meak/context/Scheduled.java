@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Marks a no-argument component method for scheduled execution by the MEAK context.
  * <p>
- * Exactly one of {@link #fixedRate()} and {@link #fixedDelay()} must be greater than {@code 0}.
+ * Choose one positive interval or a calendar schedule using {@link #at()} or {@link #cron()}.
  * Fixed rate measures the interval between method starts. Fixed delay measures the interval from the end of one
  * invocation to the start of the next.
  */
@@ -36,5 +36,22 @@ public @interface Scheduled {
     /**
      * Unit used for {@link #initialDelay()}, {@link #fixedRate()}, and {@link #fixedDelay()}.
      */
-    TimeUnit timeUnit();
+    TimeUnit timeUnit() default TimeUnit.MILLISECONDS;
+
+    /**
+     * Calendar expression with optional leading seconds, followed by minutes, hours,
+     * day of month, month and day of week. For example, {@code 0 9 * * MON-FRI}.
+     * Cannot be combined with intervals or an initial delay.
+     */
+    String cron() default "";
+
+    /**
+     * Daily time pattern in hour:minute or hour:minute:second order.
+     * For example, {@code *:15} runs at fifteen minutes past each hour.
+     * Cannot be combined with cron, intervals or an initial delay.
+     */
+    String at() default "";
+
+    /** Time zone for calendar schedules, for example {@code Europe/Berlin}. Defaults to the JVM zone. */
+    String zone() default "";
 }
