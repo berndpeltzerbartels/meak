@@ -16,6 +16,8 @@ First decide who checks passwords. If the portal handles login, follow the two-p
 
 Use two independent MEAK Boot projects. The shell serves the page at `http://localhost:8080/index.html`. The second application serves a protected frontlet on port 8081. The browser discovers the second application and sends its frontlet requests directly there. No application REST client, iframe or shared controller class is needed.
 
+[Isolate a portal test from remote discovery](../troubleshooting.md#integrationtestcontext-cannot-load-remote-meak-configuration) when using `IntegrationTestContext`. Verify cross-process behavior in a browser.
+
 **Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. The fix is pending release. With the fix, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
 
 **Both projects** · Start from the [local login example](../security.md#provision-the-first-local-admin). For this demo both runtimes use matching account IDs and roles, independent H2 files and these dependencies in addition to the MEAK Gradle plugin.

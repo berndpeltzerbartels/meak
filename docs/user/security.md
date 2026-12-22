@@ -71,6 +71,8 @@ WHERE id = {id} AND owner_id = {ownerId}
 
 Use the equivalent predicate for reads. Require exactly one updated row for success. When no accessible record matches, return the application's access failure without disclosing whether the record exists. Do not copy an owner field from the form.
 
+Filter **every** `@ModelData` result on the server, including dropdown choices, counters and secondary lists. A support-only form hidden with `m:if` can still receive its options in a customer's model response. For example, return an empty list for the support ticket selector unless the authenticated user has the support role. In a browser test, inspect the model response as well as the rendered page. Neither should contain another customer's records.
+
 Test three cases with isolated accounts. A user without the required role must be denied even when the action is invoked directly. A user with the role who submits another user's ID must leave that record unchanged. The owner with the role should be able to save. Reload through the repository after each attempt. A hidden button only tests visibility.
 
 ## Page And Action Roles

@@ -29,6 +29,12 @@ public class BackendBridge {
     }
 
     public JavascriptResponse invokeBackend(String httpMethod, String uri, Map<String, String> headers, String body) {
+        if ("GET".equals(httpMethod) && uri.endsWith("/meak/config")
+                && (uri.startsWith("http://") || uri.startsWith("https://"))) {
+            throw new IllegalStateException("IntegrationTestContext cannot load remote MEAK configuration from " + uri
+                    + ". For a local test, supply a MeakDistributedConfig with an empty host list."
+                    + " Test distributed applications in a browser with both services running.");
+        }
         var response = new HttpTestResponse();
         invoke(new HttpTestRequest(HttpMethod.fromString(httpMethod), uri, body, headers), response);
         return JavascriptResponse.builder()

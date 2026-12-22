@@ -20,6 +20,8 @@
 
 ### Fixed
 
+- Report the remote configuration URL and test setup when an in-process test attempts distributed discovery.
+
 - Prevent a replaced default component from being created when its dependencies become available. This also keeps test refresh events on the test publisher.
 
 - Identify the missing form binding and action when a required form is absent from a request.

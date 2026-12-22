@@ -619,6 +619,43 @@ For the path `/registration/passwordRepeat`, use the following markup.
 
 **Verify** · Submit a mismatched password and check the message beside the field. Correct the value and submit again. See the [field and summary example](forms-and-validation.md#show-an-error-next-to-a-field).
 
+## IntegrationTestContext cannot load remote MEAK configuration
+
+**What it means** · The in-process test client tried to discover a remote frontlet at a URL such as `http://localhost:18703/meak/config`. It dispatches requests to the local test context. Starting the other service will not connect it to this client. Earlier versions may report `Unexpected token F in JSON at position 0` in `HttpClient.loadDistributedConfigs`.
+
+**How to fix it** · For a local test, supply a test-only `MeakDistributedConfig` with no hosts. For the actual login redirect across processes, frontlet rendering and live updates, run the applications and use a browser.
+
+**Example**
+
+This guest test uses the portal's `HomePage` and `DemoUsers` account service. It deliberately omits the external provider and checks only the local login redirect. Keep the nested configuration in the test sources.
+
+```java
+package example.portal;
+
+import dev.meak.boot.test.MeakTest;
+import dev.meak.context.IntegrationTestContext;
+import dev.meak.distributed.MeakDistributedConfig;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@MeakTest({HomePage.class, DemoUsers.class, HomePageTest.LocalOnly.class})
+class HomePageTest {
+    static class LocalOnly implements MeakDistributedConfig {
+        @Override public List<String> getHosts() { return List.of(); }
+    }
+
+    @Test
+    void guestIsSentToLogin(IntegrationTestContext context) {
+        var page = context.openPage("/index.html");
+        assertTrue(page.getWindow().location.href.contains("/login.html"));
+    }
+}
+```
+
+**Verify** · Stop the remote service and run the guest test. It should reach the local login page without contacting a remote host. Then start all services and verify the actual sign-in and ticket list in a browser.
+
 ## GET /meak/distributed/hosts returns 404
 
 **What it means** · A standalone 0.3.0 browser can probe this optional discovery endpoint when no distributed controller is configured. In that case the missing endpoint means there are no remote hosts.
