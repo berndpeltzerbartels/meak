@@ -1,0 +1,47 @@
+import groovy.json.JsonSlurper
+
+tasks.register('checkDependencyUsage') {
+    group = 'verification'
+    description = 'Reports possible dependency scope changes for manual review.'
+    def health = tasks.named('generateBuildHealth').flatMap { it.output }
+    def report = layout.buildDirectory.file('reports/dependency-analysis/library-review.txt')
+    def modules = subprojects*.path.sort()
+    inputs.file(health)
+    inputs.property('modules', modules)
+    outputs.file(report)
+
+    doLast {
+        def projects = new JsonSlurper().parse(health.get().asFile).projectAdvice
+        def missing = modules - projects*.projectPath
+        def sections = [
+            scope: 'Possible narrower scopes. Verify who supplies the dependency at runtime.',
+            unused: 'No direct use detected. Check reflection, generated code and service loading.',
+            exports: 'Consumer API. Preserve intentional exports even without internal use.',
+            exposed: 'Types exposed in public signatures. Review intended visibility.'
+        ]
+        def rows = sections.collectEntries { key, title -> [(key): []] }
+        projects.each { module ->
+            module.dependencyAdvice.each { advice ->
+                def from = advice.fromConfiguration
+                def to = advice.toConfiguration
+                if (!(from in ['api', 'compileOnlyApi', 'implementation', 'compileOnly', 'runtimeOnly'])) return
+                def section = from in ['api', 'compileOnlyApi'] ? 'exports' :
+                    !to ? 'unused' : to in ['api', 'compileOnlyApi'] ? 'exposed' : 'scope'
+                def change = to ? "$from -> $to" : "$from, no direct use detected"
+                rows[section] << "${module.projectPath}  ${advice.coordinates.identifier}  ($change)"
+            }
+        }
+        def file = report.get().asFile
+        file.parentFile.mkdirs()
+        file.withWriter('UTF-8') { writer ->
+            writer.println("Dependency review for ${projects.size()} projects. Advisory only.")
+            if (missing) writer.println("Missing projects: ${missing.join(', ')}")
+            sections.each { key, title ->
+                writer.println("\n$title (${rows[key].size()})")
+                rows[key].sort().each { writer.println("  $it") }
+            }
+        }
+        if (missing) logger.warn("Dependency analysis skipped ${missing.join(', ')}")
+        logger.lifecycle("Dependency review: ${rows.scope.size()} scope suggestions, ${rows.unused.size()} without direct use. See $file")
+    }
+}

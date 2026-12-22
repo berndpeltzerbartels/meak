@@ -16,3 +16,23 @@ including transitive libraries and published test helpers. An application can re
 different versions through dependency management. Check the application's own classpath
 as well, including dependencies it supplies such as Spring Boot. Build-only dependencies,
 test-only classpaths, JavaScript packages and application source code are outside this check.
+
+## Reviewing dependency usage
+
+Run `./gradlew checkDependencyUsage` for an advisory review of the main dependencies
+across all modules. `createReleaseZip` also generates
+`build/reports/dependency-analysis/library-review.txt`. Findings do not block
+packaging or change declarations. The OSV check remains independent.
+
+Use `./gradlew :meak-test:reason --id org.jsoup:jsoup` to investigate one dependency.
+`./gradlew buildHealth` includes the full analysis, including test configurations
+and undeclared dependencies.
+
+- Check reflection, service providers and generated code before removing a dependency.
+- Use `compileOnly` only if the library can run without the dependency or the host
+  supplies it. Test a consumer against the published artifact before narrowing a scope.
+- Review public signatures and intentional exports separately. A starter supplies
+  dependencies to consumers even when its own classes never reference them.
+  The unused-dependency rule explicitly exempts JUnit Jupiter and
+  `meak-boot-test-jupiter` in `meak-boot-starter-test`. Both remain in the OSV scan
+  through their resolved external runtime dependencies.

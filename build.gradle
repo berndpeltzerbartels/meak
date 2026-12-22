@@ -1,6 +1,7 @@
 plugins {
     id "java"
     id "maven-publish"
+    id "com.autonomousapps.dependency-analysis" version "3.21.0"
 }
 
 ext {
@@ -48,8 +49,33 @@ allprojects {
     }
 }
 
+dependencyAnalysis {
+    structure {
+        bundle("netty") {
+            primary("io.netty:netty-all")
+            includeGroup("io.netty")
+        }
+    }
+    issues {
+        project(":meak-boot-starter-test") {
+            // These are the starter's public contract for consumer tests.
+            onUnusedDependencies {
+                exclude("org.junit.jupiter:junit-jupiter", ":meak-boot-test-jupiter")
+            }
+        }
+        all {
+            onAny { severity("warn") }
+        }
+    }
+}
+
 subprojects {
-    apply plugin: "java"
+    apply plugin: "java-library"
+    apply plugin: "com.autonomousapps.dependency-analysis"
+    // Include generated component and native catalogs in the source analysis.
+    tasks.matching { it.name == "explodeCodeSourceMain" }.configureEach {
+        dependsOn tasks.named("compileJava")
+    }
 
     tasks.withType(Jar).matching { it.name in ["jar", "sourcesJar", "javadocJar"] }.configureEach {
         from(rootProject.file("LICENSE")) {
@@ -590,9 +616,10 @@ public class ReleaseSmokeApp {
 }
 
 apply from: "gradle/release-security.gradle"
+apply from: "gradle/dependency-usage.gradle"
 
 task createReleaseZip(type: JavaExec) {
-    dependsOn "checkReleaseDependencies"
+    dependsOn "checkReleaseDependencies", "checkDependencyUsage"
     group = 'distribution'
     description = 'Creates a zip file with all release artifacts for Maven Central.'
 
