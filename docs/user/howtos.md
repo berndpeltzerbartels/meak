@@ -120,15 +120,62 @@ Add `meak-distributed` to both applications. Configure `meak.distributed.hosts` 
 
 ## Link to a record by ID
 
-Use a path variable for a shareable detail URL. For a temporary selection in a dialog, pass a modal parameter.
+Prefer a path variable for a record ID on a detail page, such as `/orders/42/details.html`. Use `@QueryParameter` for optional filters such as `/orders.html?status=OPEN`.
 
-Map the controller with `@Page("/products/{id}.html")`. Inside a repeated product row use `<a m:page="/products/${product.id}.html">View</a>`. Receive `@PathVariable("id") long id` on the model method. Check access before returning the record.
+Inside a list row where `order` is the current item, link directly to the page. No action is needed.
 
-**Java imports** · `dev.meak.Page`, `dev.meak.PathVariable`
+```html
+<a m:page="/orders/${order.id}/details.html">View order</a>
+```
 
-**Watch for** · A user can edit the URL. Authorize the requested record independently of the link.
+In `OrderDetailsPage.java`, match the name in `{id}` with `@PathVariable("id")`. For pages, import `dev.meak.PathVariable`. The annotation in `dev.meak.http` belongs to HTTP controllers.
 
-**Check** · Bookmark two different rows and reopen each URL. [Details and example](navigation.md#page-urls-and-path-variables)
+```java
+package example.orders;
+
+import dev.meak.ModelData;
+import dev.meak.Page;
+import dev.meak.PathVariable;
+
+@Page("/orders/{id}/details.html")
+class OrderDetailsPage {
+    @ModelData("orderId")
+    long orderId(@PathVariable("id") long id) {
+        return id;
+    }
+}
+```
+
+Place `OrderDetailsPage.html` beside the controller.
+
+```html
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Order details</title></head>
+<body><h1 id="order-heading">Order ${orderId}</h1></body>
+</html>
+```
+
+**Read the page URL inside a frontlet or modal.** Both can read the current page’s path and query parameters directly. For `/orders/42/details.html?tab=history`, the following method returns `42/history`. Put it in either an `@Frontlet` or an `@Modal` controller. No forwarding through the page model or `m:parameter` is needed.
+
+```java
+import dev.meak.ModelData;
+import dev.meak.NullAllowed;
+import dev.meak.PathVariable;
+import dev.meak.QueryParameter;
+
+@ModelData("summary")
+String summary(@PathVariable("id") long id,
+               @QueryParameter("tab") @NullAllowed String tab) {
+    return id + "/" + (tab == null ? "overview" : tab);
+}
+```
+
+Use `@FrontletParameter` or `@ModalParameter` for values supplied to that component, such as a selected line item within the order.
+
+**Watch for** · A user can edit the URL. When loading order data, check access to the requested ID in the service. For a temporary selection in a dialog, use a modal parameter.
+
+**Check** · Follow the link for order 42, then open `/orders/42/details.html` directly. Both should show “Order 42”. Try another ID and verify the heading changes. [Page navigation](navigation.md#page-urls-and-path-variables)
 
 ## Reuse a header
 

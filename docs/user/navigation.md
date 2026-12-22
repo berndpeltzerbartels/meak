@@ -52,7 +52,7 @@ Buttons can link to pages too:
 
 ## Page URLs and Path Variables
 
-A page declares its URL with `@Page`.
+A page declares its URL with `@Page`. Prefer a path variable for a record ID and query parameters for optional filters. See [Link to a record by ID](howtos.md#link-to-a-record-by-id).
 
 ```java
 package example.products;
@@ -631,31 +631,19 @@ Every `@Page` URL is a deep link. Users can bookmark it, open it directly, and u
 Frontlet state is not automatically part of the URL. If a specific frontlet state must be shareable, model it through
 page path variables, query parameters, or frontlet URL metadata.
 
-Example: a product page controls which frontlet loads and passes the product ID to it.
-
-```java
-import dev.meak.ModelData;
-import dev.meak.Page;
-import dev.meak.PathVariable;
-
-@Page("/products/{id}.html")
-class ProductPage {
-
-    @ModelData
-    String detailsFrontlet() {
-        return "ProductDetailsFrontlet";
-    }
-
-    @ModelData
-    long productId(@PathVariable("id") long id) {
-        return id;
-    }
-}
-```
+A frontlet and a modal opened from it can both read the current page URL. On
+`/orders/42/details.html?tab=history`, each can bind `@PathVariable("id")` and `@QueryParameter("tab")`
+[directly in its model method](howtos.md#link-to-a-record-by-id). The page template can embed the frontlet
+without copying the ID into a frontlet parameter.
 
 ```html
-<main m:frontlet-container="main"
-      m:default-frontlet="${detailsFrontlet}?productId=${productId}"></main>
+<m:frontlet name="OrderInfoFrontlet"/>
+```
+
+In `OrderInfoFrontlet.html`, the same applies to the dialog trigger.
+
+```html
+<button m:modal="OrderNoteModal">Note</button>
 ```
 
 ## Choosing the Right Tool
