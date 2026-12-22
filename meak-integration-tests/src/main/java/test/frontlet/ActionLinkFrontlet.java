@@ -26,6 +26,11 @@ class ActionLinkFrontlet {
         return "test-action3";
     }
 
+    @ModelData("param")
+    String currentValue() {
+        return "from model";
+    }
+
     @Action("test-action1")
     void action1(@ActionParameter("param") String value) {
         service.action(value);

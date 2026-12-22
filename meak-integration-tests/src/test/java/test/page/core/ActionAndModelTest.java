@@ -27,4 +27,41 @@ class ActionAndModelTest {
         String modelData = client.getDocument().getElementById("result").getInnerText();
         assertThat(modelData).isEqualTo("Processed: input");
     }
+
+    @Test
+    void refreshedModelBeatsSubmittedParameterEvenWhenTheNewIdIsZero() {
+        var client = testContext.openPage("/actionAndModel.html?id=0");
+        client.getDocument().getElementById("select").click();
+        assertThat(client.getDocument().getElementById("company").getInnerText()).isEqualTo("42");
+        client.getDocument().getElementById("zero").click();
+        assertThat(client.getDocument().getElementById("company").getInnerText()).isEqualTo("0");
+    }
+
+    @Test
+    void namedParameterWithoutModelProviderRemainsAvailable() {
+        var client = testContext.openPage("/actionAndModel.html?id=7");
+        client.getDocument().getElementById("select").click();
+        assertThat(client.getDocument().getElementById("target").getInnerText()).isEqualTo("42");
+    }
+
+    @Test
+    void explicitActionResultBeatsBothSubmittedParameterAndModelProvider() {
+        var client = testContext.openPage("/actionAndModel.html?id=3");
+        client.getDocument().getElementById("override").click();
+        assertThat(client.getDocument().getElementById("company").getInnerText()).isEqualTo("8");
+    }
+
+    @Test
+    void explicitNullClearsTheValueRatherThanRestoringTheParameterOrModel() {
+        var client = testContext.openPage("/actionAndModel.html?id=3");
+        client.getDocument().getElementById("clear").click();
+        assertThat(client.getDocument().getElementById("company").getInnerText()).isEmpty();
+    }
+
+    @Test
+    void optionalQueryParameterCanBeAbsentWhenRefreshingTheSamePage() {
+        var client = testContext.openPage("/actionAndModel.html");
+        client.getDocument().getElementById("refresh").click();
+        assertThat(client.getDocument().getElementById("company").getInnerText()).isEmpty();
+    }
 }

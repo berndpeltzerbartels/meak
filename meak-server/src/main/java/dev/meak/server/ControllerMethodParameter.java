@@ -110,7 +110,9 @@ class ControllerMethodParameter {
         } else if (parameter.isAnnotationPresent(FormData.class)) {
             controllerMethodResult.getFormData().put(parameter.getAnnotation(FormData.class).value(), parameterValue);
         } else if (parameter.isAnnotationPresent(QueryParameter.class)) {
-            controllerMethodResult.getUrlParameters().put(parameter.getAnnotation(QueryParameter.class).value(), parameterValue);
+            if (parameterValue != null) {
+                controllerMethodResult.getUrlParameters().put(parameter.getAnnotation(QueryParameter.class).value(), parameterValue);
+            }
         } else if (parameter.isAnnotationPresent(PathVariable.class)) {
             controllerMethodResult.getPathVariables().put(parameter.getAnnotation(PathVariable.class).value(), parameterValue);
         } else if (parameter.isAnnotationPresent(SessionStorage.class)) {
@@ -127,7 +129,7 @@ class ControllerMethodParameter {
     private void addActionParameterValueToResult(ControllerMethodResult controllerMethodResult, Object parameterValue) {
         var key = parameter.getAnnotation(ActionParameter.class).value();
         if (!key.isEmpty()) {
-            controllerMethodResult.getModelData().put(key, parameterValue);
+            controllerMethodResult.getActionParameterDefaults().put(key, parameterValue);
         }
     }
 

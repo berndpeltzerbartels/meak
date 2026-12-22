@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A named action parameter no longer blocks a same-name model refresh. Explicit action results keep priority. If a template relied on the submitted value winning, give the input a distinct name.
+- An omitted optional query parameter stays absent when an action refreshes the page.
+
 ## 0.5.0
 
 ### Migration

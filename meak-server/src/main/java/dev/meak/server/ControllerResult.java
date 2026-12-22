@@ -29,6 +29,7 @@ class ControllerResult {
     private final Map<String, Object> pathVariables = new HashMap<>();
     private final Map<String, Object> modelData = new HashMap<>();
     private final Map<String, Object> formData = new HashMap<>();
+    private final Map<String, Object> actionParameterDefaults = new HashMap<>();
     private final Collection<String> returnedFormDataKeys = new HashSet<>();
     private boolean validationFailed;
     private final ValidatorMessages validatorMessages = new ValidatorMessages();
@@ -41,6 +42,17 @@ class ControllerResult {
     private String redirectUrl;
     private final Map<String, String> tagVariables = new HashMap<>();
     private final Map<String, String> idVariables = new HashMap<>();
+
+    // Rendering may use a named input as a fallback. Keep it out of the model used
+    // to decide which methods to invoke, even when a response is mapped twice.
+    Map<String, Object> modelForRendering() {
+        if (actionParameterDefaults.isEmpty()) {
+            return modelData;
+        }
+        var values = new HashMap<>(actionParameterDefaults);
+        values.putAll(modelData);
+        return values;
+    }
 
     void clearSharedValues() {
         sharedValues.clear();

@@ -24,7 +24,11 @@ Expressions use `${...}`.
 <span>${count > 0 ? count + " items" : "No items"}</span>
 ```
 
-Expressions can access model data, loop variables, action parameters, and selected framework context values.
+Expressions can access model data, loop variables, named action parameters, and selected framework context values.
+For example, `m:action="save"` selects the method, and `<m:parameter name="status" value="draft"/>` supplies its input.
+After the action, `${status}` shows the value supplied by the model. The submitted value is a fallback only when
+the model has no such key. To display both values, use distinct names such as `submittedStatus` and `status`.
+See [Actions and navigation](navigation.md) for the precedence rules.
 They can be used in text content and in ordinary HTML attributes. MEAK does not give HTML attributes such as `data-id`
 special meaning; it only replaces the `${...}` expression in the attribute value.
 

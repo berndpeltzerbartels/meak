@@ -10,5 +10,26 @@
 </a>
 
 <div id="result">${modelActionData}</div>
+<div id="company">${companyId}</div>
+<div id="target">${target}</div>
+<button id="select" m:action="select">
+    <m:parameter name="companyId" value="${companyId}"/>
+    <m:parameter name="target" value="42"/>
+    Select
+</button>
+<button id="zero" m:action="select">
+    <m:parameter name="companyId" value="${companyId}"/>
+    <m:parameter name="target" value="0"/>
+    Select zero
+</button>
+<button id="override" m:action="override">
+    <m:parameter name="companyId" value="7"/>
+    Override
+</button>
+<button id="clear" m:action="clear">
+    <m:parameter name="companyId" value="7"/>
+    Clear
+</button>
+<button id="refresh" m:action="refresh">Refresh</button>
 </body>
 </html>

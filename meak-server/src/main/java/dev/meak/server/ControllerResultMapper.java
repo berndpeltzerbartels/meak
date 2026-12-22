@@ -49,6 +49,7 @@ class ControllerResultMapper {
         controllerResult.getUpdateEventKeys().addAll(controllerMethodResult.getUpdateEventKeys());
         controllerResult.getModelData().putAll(controllerMethodResult.getModelData());
         controllerResult.getFormData().putAll(controllerMethodResult.getFormData());
+        controllerResult.getActionParameterDefaults().putAll(controllerMethodResult.getActionParameterDefaults());
         controllerResult.getReturnedFormDataKeys().addAll(controllerMethodResult.getReturnedFormDataKeys());
         controllerResult.getFrontletParameters().putAll(controllerMethodResult.getFrontletParameters());
         controllerResult.getModalParameters().putAll(controllerMethodResult.getModalParameters());

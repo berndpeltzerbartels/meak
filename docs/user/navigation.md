@@ -125,6 +125,16 @@ void deleteProduct(@ActionParameter("productId") long productId) {
 
 `void` means: stay on the current page or frontlet and refresh the relevant model data.
 
+When an action refreshes the same controller, MEAK resolves each model key in this order.
+
+1. An action annotated with `@ModelData("productId")` supplies the result directly and skips the matching model method.
+2. Otherwise, a matching `@ModelData("productId")` method scheduled for the refresh supplies the current value.
+3. If neither supplies a value, a named `@ActionParameter("productId")` provides the submitted value.
+
+An explicit `null` clears the value. Zero and `false` are ordinary values. For example, after creating a product,
+return a `PageResponse` with its new ID and read that ID with `@QueryParameter` in the model method.
+Use an absent optional ID for a new product when zero is a valid ID.
+
 Return types such as `PageResponse` and `FrontletResponse` are only evaluated after a server-side action invocation.
 They are not used by plain page links or frontlet links.
 

@@ -16,7 +16,7 @@ class ControllerResponseMapper {
         }
         response.setUpdateEventKeys(result.getUpdateEventKeys());
         response.setNextURL(result.getNextURL());
-        response.setData(result.getModelData());
+        response.setData(result.modelForRendering());
         response.setFormData(result.getFormData());
         response.setReturnedFormDataKeys(result.getReturnedFormDataKeys());
         response.setNextFrontletId(result.getNextFrontletId());
