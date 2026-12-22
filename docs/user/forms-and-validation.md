@@ -7,6 +7,10 @@ request parameters.
 
 ## Basic Form Binding
 
+To save and keep working on this page, use a `void` action. Here the form provider creates a blank form
+for the next user after a successful save. For an edit screen, read the saved record in that provider instead.
+See [save and stay](howtos.md#save-and-stay-on-the-same-page).
+
 ```java
 package example.users;
 
@@ -29,9 +33,8 @@ class NewUserPage {
     }
 
     @Action
-    Class<?> saveUser(@FormData("user") User user) {
+    void saveUser(@FormData("user") User user) {
         userService.save(user);
-        return UserListPage.class;
     }
 
     record User(String firstName, String email) {
@@ -66,7 +69,9 @@ class NewUserPage {
 
 The form binding name and `@FormData` name must match. Use the name alone, for example `m:binding="customer"`.
 Pass action inputs with `<m:parameter>` on the submit button. Pass frontlet parameters on the element that opens the frontlet.
+<!-- since:0.5.1 -->
 A query string in the form binding is invalid.
+<!-- end-since -->
 
 `@FormData` methods can use the same lifecycle `load` attribute as `@ModelData`. This only affects methods that
 initialize a form, not action parameters that receive submitted form data. `@FormData` on a parameter is only valid on

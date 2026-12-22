@@ -27,9 +27,11 @@ Expressions use `${...}`.
 Expressions can access model data, loop variables, and selected framework context values.
 For example, `m:action="save"` selects the method and `<m:parameter name="status" value="draft"/>` supplies its input.
 To display `${status}` after saving, expose it through [model data](navigation.md).
+<!-- since:0.5.1 -->
 Framework names such as `queryParams` have their own scope. If the application also declares
 `@ModelData("queryParams")`, use `${_meak.model.queryParams}` for the application value
 and `${queryParams.id}` for the URL parameter.
+<!-- end-since -->
 
 Expressions can be used in text content and in ordinary HTML attributes. MEAK does not give HTML attributes such as `data-id`
 special meaning; it only replaces the `${...}` expression in the attribute value.

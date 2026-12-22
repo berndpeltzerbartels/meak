@@ -123,9 +123,9 @@ void deleteProduct(@ActionParameter("productId") long productId) {
 }
 ```
 
-`void` means: stay on the current page or frontlet and refresh the relevant model data.
+To stay here after saving, use `void`. MEAK normally reads the form and model data again from their providers.
 
-An action name selects a method. An `@ActionParameter` supplies input for that invocation only.
+An action name selects a method. Use `@ActionParameter` for input to that method.
 To display a value after the action, return it explicitly from an action annotated with `@ModelData`
 or provide a regular `@ModelData` method. For example, this action returns the trimmed search term.
 
@@ -141,9 +141,13 @@ String search(@ActionParameter("term") String submitted) {
 }
 ```
 
+<!-- since:0.5.1 -->
 When refreshing the same controller, an explicit action result skips the matching model method.
 Otherwise, the model method runs according to its load setting, even if an input has the same name.
-An explicit `null` clears the value. Zero and `false` are ordinary values. For example, after creating a product,
+An explicit `null` clears the value. Zero and `false` are ordinary values.
+<!-- end-since -->
+
+For example, after creating a product,
 return a `PageResponse` with its new ID and read that ID with `@QueryParameter` in the model method.
 Use an absent optional ID for a new product when zero is a valid ID.
 
@@ -191,7 +195,11 @@ difference: MEAK validates the submitted `@FormData` object before the action me
 method is not called, the user stays in the current page or frontlet, and the submitted values plus validation messages
 remain available in the form.
 
-After a valid submit, a page form can navigate to a detail page:
+**To save and stay here, use `void`.** Save through the service that the model and form providers read.
+The [timesheet example](howtos.md#save-and-stay-on-the-same-page) shows how the form, list and total update together.
+To fill in a draft without saving it, [return the form for this render](howtos.md#form-changes-disappear-after-an-action).
+
+Choose a navigation response when the user should go somewhere else. For example, open a detail page after saving.
 
 ```java
 import dev.meak.Action;

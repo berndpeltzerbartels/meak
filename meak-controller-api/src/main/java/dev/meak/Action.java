@@ -12,9 +12,11 @@ import java.lang.annotation.Target;
  * submit. Parameters can come from the current page URL, query string, form
  * data, or child {@code <m:parameter>} elements.</p>
  *
- * <p>The return value controls navigation or frontlet replacement. A
- * {@code void} action stays on the current page or frontlet and refreshes the
- * model data.</p>
+ * <p>Use {@code void} by default to stay on this page or frontlet. Save changes
+ * through the service that the controller reads. After success, MEAK normally
+ * calls its {@link ModelData} and {@link FormData} providers again. To show an
+ * unsaved draft, annotate the action with {@link FormData} and return the form.
+ * Use a navigation result to change the destination.</p>
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

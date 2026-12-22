@@ -7,20 +7,24 @@ import java.lang.annotation.*;
  *
  * <p>When used on a method, the non-null return value is used to pre-fill the form.
  * When used on a method parameter, the submitted form data is injected into
- * the argument.</p>
+ * the argument. This is a snapshot of the submitted values. Changing the
+ * argument alone does not save it.</p>
+ *
+ * <p>To save and stay here, use a {@code void} action. MEAK normally calls
+ * the form provider again. To display an unsaved draft instead, return a form
+ * from an {@link Action} annotated with {@code @FormData} for the same key.</p>
  *
  * <p>Example:</p>
  *
  * <pre>{@code
  * @FormData("product")
  * Product initForm() {
- *     return new Product();
+ *     return service.currentProduct();
  * }
  *
  * @Action("save")
- * PageResponse save(@FormData("product") Product product) {
- *     repository.save(product);
- *     return PageResponse.of(SuccessPage.class);
+ * void save(@FormData("product") Product product) {
+ *     service.save(product);
  * }
  * }</pre>
  * <p>

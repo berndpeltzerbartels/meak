@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- A tested timesheet shows when to save with a `void` action and when to return an unsaved draft with `@FormData`.
+
 ### Migration
 
 - Action parameters are input only. Use `@ModelData` to return a value to the template, including values formerly echoed automatically.

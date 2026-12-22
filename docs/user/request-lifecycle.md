@@ -51,6 +51,10 @@ Use navigation links when no server-side business method needs to run.
 
 An action is a user-triggered call to a Java method annotated with `@Action`.
 
+**Staying on the same page or frontlet? Use a void action by default.** Change the state the controller reads.
+After success, MEAK normally calls its model and form providers again. Deleting a row can update the list,
+the count and the total even though the action returns nothing. An unchanged child frontlet has its own lifecycle.
+
 ```html
 <button m:action="delete">
     <m:parameter name="productId" value="${product.id}"/>
@@ -61,12 +65,10 @@ An action is a user-triggered call to a Java method annotated with `@Action`.
 ```java
 import dev.meak.Action;
 import dev.meak.ActionParameter;
-import dev.meak.PageResponse;
 
 @Action
-PageResponse delete(@ActionParameter("productId") long productId) {
+void delete(@ActionParameter("productId") long productId) {
     productService.delete(productId);
-    return new PageResponse(ProductListPage.class);
 }
 ```
 
@@ -74,12 +76,16 @@ The action return type decides what happens next:
 
 | Return type | Result |
 | --- | --- |
-| `void` | Stay on the current page or frontlet and refresh its data. |
+| `void` | Stay here. Re-read the current controller's data according to its load settings. |
 | `Class<?>` | Navigate to that page, or replace the current frontlet when the class is a frontlet. |
 | `String` | Navigate to the URL string. |
 | `PageResponse` / `PageUrlResponse` | Navigate to a page with explicit path variables, query parameters, or URL details. |
 | `FrontletResponse` | Replace a frontlet, optionally in a specific container. |
 | `ModalResponse` | Open or close a modal dialog. |
+
+A submitted `@FormData` object holds the values from this request. Editing that object alone does not save it.
+For a draft that should remain visible without saving, return the form from an `@Action` annotated with
+`@FormData` for the same binding. See [save and stay or preview a draft](howtos.md#save-and-stay-on-the-same-page).
 
 For the full matrix, including container rules, frontlet-to-frontlet replacement, and modal responses, see
 [Navigation and responses](navigation.md).

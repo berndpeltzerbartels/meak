@@ -13,6 +13,8 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 **Forms and validation**
 
 - [Submit a form](howtos.md#submit-a-form)
+- [Save and stay on the same page](howtos.md#save-and-stay-on-the-same-page)
+- [Form changes disappear after an action](howtos.md#form-changes-disappear-after-an-action)
 - [Add two submit buttons](howtos.md#add-two-submit-buttons)
 - [Validate an email address](howtos.md#validate-an-email-address)
 - [Add a custom validator](howtos.md#add-a-custom-validator)
@@ -184,6 +186,56 @@ Use the property name on the input. The button names the action.
 **Watch for** · Keep the form key consistent across the template, the provider and the action.
 
 **Check** · Submit a changed address and verify the service receives the new value once. [Details and example](forms-and-validation.md#basic-form-binding)
+
+## Save and stay on the same page
+
+**Use a void action by default when staying on the same page or frontlet.** Save through the service
+your providers read. After success, MEAK normally calls that controller's `@FormData` and `@ModelData`
+providers again. No navigation or manual reload is needed.
+
+In the [tested timesheet example](https://meak.dev/ai/examples/timesheet.md), change today's six hours to seven.
+The service trims the ticket text. The form shows the cleaned text, the row shows seven hours and the total
+changes from eight to nine. The total was never part of the submitted form.
+
+```java
+import dev.meak.Action;
+import dev.meak.FormData;
+
+@Action("save")
+void save(@FormData("entry") Timesheet.Entry entry) {
+    sheet.save(entry);
+}
+```
+
+**Watch for** · A separate frontlet has its own lifecycle. Use [update events](events.md) when other components need to refresh.
+Use a navigation response only when changing the destination. For a temporary edit, [return the draft](howtos.md#form-changes-disappear-after-an-action).
+
+**Check** · Verify the form, list and total immediately after Save. Open the page again to verify storage independently.
+
+## Form changes disappear after an action
+
+A submitted `@FormData` parameter is a snapshot. Mutating it alone does not save anything.
+After a successful `void` action, the usual form provider reads the saved state again.
+[Save through the service](howtos.md#save-and-stay-on-the-same-page) if the change should last.
+
+For a button that **only fills in a draft**, return the form explicitly. In the
+[timesheet example](https://meak.dev/ai/examples/timesheet.md) the user can keep editing before saving.
+
+```java
+import dev.meak.Action;
+import dev.meak.FormData;
+
+@Action("standardDay")
+@FormData("entry")
+Timesheet.Entry standardDay(@FormData("entry") Timesheet.Entry entry) {
+    return new Timesheet.Entry(entry.ticket(), 8);
+}
+```
+
+**Watch for** · The returned form supplies this binding for the next render. Other eligible model methods still run.
+Validation of submitted fields happens before the action. If validation fails, the action does not run.
+
+**Check** · The typed ticket stays visible. Hours change to eight, the saved total stays unchanged and reopening restores the saved values.
 
 ## Add two submit buttons
 

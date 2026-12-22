@@ -142,21 +142,25 @@ only affects methods that initialize forms; action parameters still receive subm
 
 ## Actions
 
-`@Action` marks methods that can be called from the template.
+`@Action` marks methods that can be called from the template. Use `void` by default to stay here.
+For example, after a deletion MEAK can refresh both a list and a separately calculated total.
+[See how a single action refreshes several values](howtos.md#save-and-stay-on-the-same-page).
 
 ```java
 import dev.meak.Action;
-import dev.meak.PathVariable;
+import dev.meak.ActionParameter;
 
 @Action
-Class<?> delete(@PathVariable("id") long id) {
+void delete(@ActionParameter("id") long id) {
     productService.delete(id);
-    return ProductListPage.class;
 }
 ```
 
 ```html
-<button m:action="delete">Delete</button>
+<button m:action="delete">
+    <m:parameter name="id" value="${product.id}"/>
+    Delete
+</button>
 ```
 
 Common return behavior:
