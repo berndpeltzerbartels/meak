@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.4.1
+
+### Security
+
+- Update Netty from 4.2.13.Final to 4.2.22.Final and Jackson from 2.18.8 to 2.18.13 to address published security advisories.
+- Align `meak-deserializer` with the framework's Jackson version. Its published dependency previously requested 2.14.1.
+- Update Guava to 33.8.0-jre, jsoup to 1.24.1, the PostgreSQL driver to 42.7.15 and the MariaDB driver to 3.5.11.
+- Remove unused Nimbus JOSE + JWT, AutoService and Guava dependencies from the IDP client, processor and token modules respectively.
+- Check external runtime dependencies of all published modules against OSV before building the release ZIP.
+
+Applications that manage dependency versions separately should check their own runtime classpath, including Spring Boot dependencies.
+
+## 0.4.0
+
+### Migration
+
+- Use serialized fields or record components in DTO template expressions. A computed getter alone does not provide a browser value. Run `meakValidate` to check existing templates.
+- Use full paths such as `/registration/passwordRepeat` for field errors when several forms participate in an action. Invalid paths now produce a diagnostic.
+
+### Added
+
+- Sign out of the current browser with `m:logout`. This clears local authentication cookies. External identity provider sessions and other devices remain signed in.
+- Test several users in one integration context with `createClient(account)`. Use `withLoggedInUser(account)` for authorization checks without writing credentials.
+- Configure standalone servers through environment variables, including `PORT` and `MEAK_SERVER_PORT`. Enable optional liveness and readiness endpoints with `MEAK_HEALTH_ENABLED=true`.
+- Read generated SQL identities from the record returned by `repository.save(record)`. Mutable entities still receive the generated ID in place.
+
+### Fixed
+
+- Preserve body attributes and calendar dates, keep modal parameters after failed validation and associate short field paths with the submitted form.
+- Keep form validation separate from connection errors. Preserve action notifications during background refreshes.
+- Serialize SPA navigation and refreshes, skip distributed host discovery in standalone applications and ignore test refresh events before a page opens.
+- Recognize Groovy properties in joint compilation and distinguish generated accessors from standalone computed getters.
+
 ## 0.3.0
 
 ### Migration
