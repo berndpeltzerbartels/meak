@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Build
+
+- Release packaging now checks each staged Maven publication’s resolved runtime libraries
+  against OSV in addition to the Gradle project classpaths. Both checks must pass.
+
 ## 0.5.1
 
 ### Documentation

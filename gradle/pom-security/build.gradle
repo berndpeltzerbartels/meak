@@ -1,0 +1,42 @@
+import groovy.json.JsonOutput
+
+// Resolve like an external consumer, without the framework's constraints or project substitutions.
+def publications = file('publications.txt').readLines('UTF-8')
+if (!publications) throw new GradleException('No release publications to check')
+def groups = publications.collect { it.split(':')[0] }.toSet()
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = uri(project.property('smokeRepo'))
+                metadataSources { mavenPom(); ignoreGradleMetadataRedirection() }
+            }
+        }
+        filter { groups.each { includeGroup(it) } }
+    }
+    mavenCentral {
+        metadataSources { mavenPom(); ignoreGradleMetadataRedirection() }
+    }
+}
+
+// A single combined classpath could evict an older version used by one entry point.
+def consumers = publications.collectEntries { coordinate ->
+    [(coordinate): configurations.detachedConfiguration(dependencies.create(coordinate))]
+}
+tasks.register('resolveReleasePoms') {
+    doLast {
+        def owners = new TreeMap<String, Set<String>>()
+        consumers.each { publication, configuration ->
+            configuration.incoming.artifacts.artifacts.each { artifact ->
+                def id = artifact.id.componentIdentifier
+                if (!groups.contains(id.group)) {
+                    owners.computeIfAbsent("${id.group}:${id.module}:${id.version}".toString()) {
+                        new TreeSet<String>()
+                    }.add(publication)
+                }
+            }
+        }
+        file('owners.json').setText(JsonOutput.toJson(owners), 'UTF-8')
+        logger.lifecycle("Resolved ${consumers.size()} release POMs independently.")
+    }
+}

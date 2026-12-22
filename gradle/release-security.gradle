@@ -2,17 +2,37 @@ import dev.meak.gradle.OsvCheck
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.publish.maven.MavenPublication
 
-tasks.register('checkReleaseDependencies') {
-    group = 'verification'
-    description = 'Checks published modules’ external runtime dependencies against OSV.'
-    def report = layout.buildDirectory.file('reports/security/release-dependencies.txt')
-    outputs.file(report)
-    outputs.upToDateWhen { false } // Advisories can change without changes to the build.
-    doLast {
+import groovy.json.JsonSlurper
+
+def configureScan = { task, String name, Closure resolveOwners ->
+    task.group = 'verification'
+    def report = layout.buildDirectory.file("reports/security/${name}.txt")
+    task.outputs.file(report)
+    task.outputs.upToDateWhen { false } // Advisories can change without changes to the build.
+    task.doLast {
         def file = report.get().asFile
         file.parentFile.mkdirs()
         file.text = 'OSV scan incomplete.\n'
         if (gradle.startParameter.offline) throw new GradleException('Release security checks require online access to OSV.')
+        def owners = resolveOwners()
+        def findings = new OsvCheck().scan(owners.keySet().toList())
+        def summary = "OSV (${name}): ${owners.size()} external runtime versions, ${findings.values().flatten().unique().size()} distinct advisories."
+        file.withWriter('UTF-8') { writer ->
+            writer.println(summary)
+            owners.each { coordinate, modules ->
+                writer.println("${coordinate} [${modules.join(', ')}]")
+                findings[coordinate]?.each { id -> writer.println("  https://osv.dev/vulnerability/${id}") }
+            }
+        }
+        logger.lifecycle(summary)
+        findings.each { coordinate, ids -> logger.error("${coordinate}: ${ids.join(', ')}") }
+        if (findings) throw new GradleException("Release blocked by OSV advisories. See ${file}")
+    }
+}
+
+tasks.register('checkReleaseDependencies') { task ->
+    description = 'Checks published modules’ external runtime dependencies against OSV.'
+    configureScan(task, 'release-dependencies') {
         def owners = new TreeMap<String, Set<String>>()
         subprojects.each { module ->
             if (!module.plugins.hasPlugin('maven-publish') ||
@@ -26,17 +46,28 @@ tasks.register('checkReleaseDependencies') {
                 owners.computeIfAbsent(coordinate) { new TreeSet<String>() }.add(module.name)
             }
         }
-        def findings = new OsvCheck().scan(owners.keySet().toList())
-        def summary = "OSV: ${owners.size()} external runtime versions, ${findings.values().flatten().unique().size()} distinct advisories."
-        file.withWriter('UTF-8') { writer ->
-            writer.println(summary)
-            owners.each { coordinate, modules ->
-                writer.println("${coordinate} [${modules.join(', ')}]")
-                findings[coordinate]?.each { id -> writer.println("  https://osv.dev/vulnerability/${id}") }
-            }
+        owners
+    }
+}
+
+tasks.register('checkReleasePomDependencies') { task ->
+    description = 'Checks each staged publication’s POM runtime dependencies against OSV.'
+    dependsOn 'prepareReleaseSmokeRepository'
+    configureScan(task, 'release-pom-dependencies') {
+        def repo = layout.buildDirectory.dir('release-smoke-repository').get().asFile
+        def consumer = layout.buildDirectory.dir('pom-security-consumer').get().asFile
+        project.sync { spec ->
+            spec.from 'gradle/pom-security'
+            spec.include '*.gradle'
+            spec.into consumer
         }
-        logger.lifecycle(summary)
-        findings.each { coordinate, ids -> logger.error("${coordinate}: ${ids.join(', ')}") }
-        if (findings) throw new GradleException("Release blocked by OSV advisories. See ${file}")
+        def publications = task.publicationCoordinates().collect { "${it}:${project.projectVersion}" }
+        new File(consumer, 'publications.txt').setText(publications.join('\n'), 'UTF-8')
+        project.exec {
+            workingDir consumer
+            commandLine new File(gradle.gradleHomeDir, 'bin/gradle'), '--no-daemon',
+                    "-PsmokeRepo=$repo", 'resolveReleasePoms'
+        }
+        new JsonSlurper().parse(new File(consumer, 'owners.json'), 'UTF-8')
     }
 }
