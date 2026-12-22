@@ -68,6 +68,8 @@ Create `EditCustomerModal.html` beside the controller. Write this fragment by ha
 
 ## Open From HTML
 
+If the ID is already in the current page URL, the modal can [read it directly](howtos.md#link-to-a-record-by-id) with `@PathVariable` or `@QueryParameter`, even when opened from a frontlet. Use `@ModalParameter` when the trigger supplies a value, such as a row ID on a list page.
+
 In the repeated list row, `item` represents the current customer. The modal ID defaults to its class name. With `@ModelData("items")`, wrap the button in `<li m:repeat="item:items">...</li>` inside a list. See [iteration](tags-and-attributes.md#iteration).
 
 ```html
