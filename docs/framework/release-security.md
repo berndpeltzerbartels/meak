@@ -1,18 +1,24 @@
 # Release dependency checks
 
-Run `./gradlew checkReleaseDependencies` to check the release before packaging. The
-`createReleaseZip` task runs this check on every build. The check requires network access.
-It sends the Maven group, artifact name and exact resolved version of each external
-runtime dependency to the [OSV batch API](https://google.github.io/osv.dev/post-v1-querybatch/).
+Every `createReleaseZip` runs two independent OSV checks. To run both without creating
+a ZIP, use `./gradlew checkReleaseDependencies checkReleasePomDependencies`.
 
-The report at `build/reports/security/release-dependencies.txt` lists the versions, the MEAK
-modules that use them and links to matching advisories. A match blocks packaging even if
-only one published module uses the affected version. Update or remove the dependency and
-run the check again. If OSV is unreachable or returns incomplete data, resolve the network
-or service issue and rerun the check.
+- `checkReleaseDependencies` checks Gradle runtime classpaths of projects with Maven
+  publications. Its report is `build/reports/security/release-dependencies.txt`.
+- `checkReleasePomDependencies` stages the publications locally and resolves each one
+  separately in an isolated Gradle build using only Maven POM metadata. This preserves
+  different transitive versions selected for different entry points. Its report is
+  `build/reports/security/release-pom-dependencies.txt`.
 
-The check covers the Gradle runtime classpaths of projects with Maven publications,
-including transitive libraries and published test helpers. An application can resolve
+Both checks require network access. Each sends the Maven group, artifact name and exact
+resolved version of each external runtime library to the
+[OSV batch API](https://google.github.io/osv.dev/post-v1-querybatch/).
+Each report lists the versions, the MEAK publications that use them and links to matching
+advisories. A match in either report blocks packaging. Update or remove the dependency and
+run the checks again. Failed dependency resolution, unavailable OSV or incomplete results
+also block packaging.
+
+Both checks include transitive libraries and published test helpers. An application can resolve
 different versions through dependency management. Check the application's own classpath
 as well, including dependencies it supplies such as Spring Boot. Build-only dependencies,
 test-only classpaths, JavaScript packages and application source code are outside this check.

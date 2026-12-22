@@ -639,10 +639,13 @@ public class ReleaseSmokeApp {
 }
 
 apply from: "gradle/release-security.gradle"
+tasks.named('checkReleasePomDependencies') {
+    ext.publicationCoordinates = releaseCoordinates
+}
 apply from: "gradle/dependency-usage.gradle"
 
 task createReleaseZip(type: JavaExec) {
-    dependsOn "checkReleaseDependencies", "checkDependencyUsage"
+    dependsOn "checkReleaseDependencies", "checkReleasePomDependencies", "checkDependencyUsage"
     group = 'distribution'
     description = 'Creates a zip file with all release artifacts for Maven Central.'
 
