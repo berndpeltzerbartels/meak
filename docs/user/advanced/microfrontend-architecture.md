@@ -30,6 +30,8 @@ dependencies {
 }
 ```
 
+For local login, provision passwords where the login form is submitted (the shell in this setup). Both applications must resolve the same user IDs and roles. The remote does not need a second password seed to verify the cookie. To delegate login to a third process, see [Separate authentication with a MEAK IDP](../security.md#separate-authentication-with-a-meak-idp).
+
 **Discovery and CORS** · Append to the shell's `src/main/resources/application.properties`:
 
 ```properties
@@ -102,6 +104,8 @@ Place `LeaveFrontlet.html` beside it.
 ```
 
 **Verify** · Run `./gradlew meakValidate test` in each project. Start the remote with `./gradlew meakRun --port=8081` and the shell with `./gradlew meakRun --port=8080`. Open the shell in a real browser. Check both `/meak/config` responses, sign in once and verify the remote user ID. The login request belongs to the shell. Frontlet HTML, model and actions belong to port 8081. A page test in one JVM cannot verify cross-origin cookies or CORS.
+
+**If login fails** · Inspect the destination of `POST /meak/form/action` before changing credentials. It must be the portal for local login. If port 8080 is busy, start the portal with `./gradlew meakRun --port=8090`, change the remote host list and any explicit allowed origins to match, then restart the remote. Check the Java toolchain in both builds against the installed JDKs with `./gradlew -q javaToolchains`.
 
 For [live updates](../events.md), publish from the runtime that owns the changing data. Verify its `/meak/events` stream in a second browser and change the record in the first. Each runtime has its own event publisher and server state.
 

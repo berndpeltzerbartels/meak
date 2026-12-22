@@ -1193,8 +1193,7 @@ class AppIDPService implements IDPService {
 }
 ```
 
-`IDPUserInfo` connects the authenticated user to the client application. `IDPClientInfo` registers a client id, client
-id and the exact callback URLs that may receive authorization codes. User passwords and client secrets are owned by
+`IDPUserInfo` connects the authenticated user to the client application. `IDPClientInfo` registers a client ID and the exact callback URLs that may receive authorization codes. User passwords and client secrets are owned by
 `IDPCredentialService`; the default implementation stores Password4j Argon2id hashes through `IDPCredentialRepository`.
 The consuming MEAK application uses the matching client id, client secret, and callback URL in its `ExternalIDPConfig`.
 
@@ -1213,26 +1212,68 @@ before it reaches the repository.
 ```java
 package example.idp;
 
+import dev.meak.auth.IDPCredentialRepository;
 import dev.meak.auth.IDPCredentialService;
+import dev.meak.context.AppContextInitializedEvent;
 import dev.meak.context.Component;
-import dev.meak.context.Init;
+import dev.meak.context.EventListener;
+import java.util.Objects;
 
 @Component
 class IDPBootstrapCredentials {
-
+    private final IDPCredentialRepository records;
     private final IDPCredentialService credentials;
 
-    IDPBootstrapCredentials(IDPCredentialService credentials) {
+    IDPBootstrapCredentials(IDPCredentialRepository records, IDPCredentialService credentials) {
+        this.records = records;
         this.credentials = credentials;
     }
 
-    @Init
-    void init() {
-        credentials.setUserPassword("alice", "secret");
-        credentials.setClientSecret("orders-app", "orders-secret");
+    @EventListener
+    void provision(AppContextInitializedEvent event) {
+        if (records.findUserById("alice").isEmpty()) {
+            credentials.setUserPassword("alice", Objects.requireNonNull(System.getenv("DEMO_USER_PASSWORD"), "DEMO_USER_PASSWORD"));
+        }
+        if (records.findClientById("orders-app").isEmpty()) {
+            credentials.setClientSecret("orders-app", Objects.requireNonNull(System.getenv("DEMO_CLIENT_SECRET"), "DEMO_CLIENT_SECRET"));
+        }
     }
 }
 ```
+
+Set the two demo variables on the first IDP start. The checks above preserve existing credentials across restarts. The client secret also belongs in the configuration of the registered client.
+
+## Separate authentication with a MEAK IDP
+
+Use three processes when credentials should belong to a separate application. Start the IDP first, then the remote application, then the shell. Use the same hostname throughout this local example.
+
+| Process | Local address | Responsibility |
+| --- | --- | --- |
+| [MEAK IDP](security.md#meak-as-an-openid-connect-provider) | `http://localhost:8082` | Own the user password and registered clients. Allow the exact callback `http://localhost:8080/meak/auth/callback/meak-idp` for `orders-app`. |
+| Portal | `http://localhost:8080` | Start login, handle the callback and issue local MEAK cookies. Discover the remote at port 8081. |
+| Remote application | `http://localhost:8081` | Verify the portal cookies, enforce roles and serve the frontlet and its event stream. Allow the portal origin. |
+
+Follow [the two-process configuration](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) for discovery and shared local signing keys. The IDP is a separate issuer. Do not list it in `meak.distributed.hosts` just for authentication. In the portal and remote, keep `meak-authentication`, add `meak-idp-client`, and omit the local password service and its seeding code for automatic redirection to one provider. Provide the following component in both MEAK Boot applications, adjusting the package.
+
+```java
+package example;
+
+import dev.meak.auth.idp.ExternalIDPConfig;
+import dev.meak.context.Component;
+import java.util.Objects;
+
+@Component
+class PortalIdentityProvider implements ExternalIDPConfig {
+    @Override public String getIdpId() { return "meak-idp"; }
+    @Override public String getIdpServerUrl() { return "http://localhost:8082"; }
+    @Override public String getClientId() { return "orders-app"; }
+    @Override public String getClientSecret() {
+        return Objects.requireNonNull(System.getenv("DEMO_CLIENT_SECRET"), "DEMO_CLIENT_SECRET");
+    }
+}
+```
+
+Open a protected portal page. Sign in at the IDP, check the redirect back to the portal and verify the embedded remote frontlet sees the same user. Repeat in a second browser profile. Trigger a user-specific refresh from the remote frontlet and verify the other profile updates. If the remote initiates its own login, register its exact callback too. Changing the portal port also changes the registered callback and the allowed origin.
 
 ## SSO In Distributed MEAK Applications
 

@@ -244,6 +244,7 @@ file:
 
 ```java
 import dev.meak.context.Component;
+import dev.meak.context.Init;
 import dev.meak.context.Value;
 
 @Component
@@ -254,11 +255,16 @@ class MailSettings {
 
     @Value(value = "mail.sender", mandatory = false)
     String sender;
+
+    @Init
+    void checkHost() {
+        if (host.isBlank()) throw new IllegalStateException("mail.host cannot be blank");
+    }
 }
 ```
 
 By default, a missing property is an error. Set `mandatory = false` when the value is genuinely optional; the field then
-keeps its Java default value when the property is absent.
+keeps its Java default value when the property is absent. The no-argument `@Init` method checks the value after injection.
 
 ### Browser Storage Parameters
 
