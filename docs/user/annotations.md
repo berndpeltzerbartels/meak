@@ -59,7 +59,7 @@ Java pages, frontlets and modals can use package-private classes, constructors a
 | `@Bean` | Creates a MEAK context bean from a method. |
 | `@Init` | Runs initialization code after dependency injection. |
 | `@EventListener` | Handles MEAK context events. |
-| `@Scheduled` | Runs scheduled work in the MEAK context. See [Scheduled jobs](scheduled-jobs.md). |
+| `@Scheduled` | Runs jobs at intervals, or at clock times with `at`, `cron` and `zone` (0.5.0 preview). See [Scheduled jobs](scheduled-jobs.md). |
 
 ### Shared Values
 

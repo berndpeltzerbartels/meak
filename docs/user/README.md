@@ -36,7 +36,7 @@ Read these chapters to build normal MEAK applications:
 - [MongoDB](mongodb.md)
 - [Drag and drop](drag-and-drop.md)
 - [Events](events.md)
-- [Scheduled jobs](scheduled-jobs.md)
+- [Scheduled jobs, clock times and cron](scheduled-jobs.md)
 - [Security](security.md)
 - [TOTP two-factor login](security.md#totp-two-factor-login)
 - [Troubleshooting](troubleshooting.md)

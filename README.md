@@ -95,6 +95,15 @@ Use [MEAK Boot](docs/user/runtime-and-dependencies.md) for standalone dependency
 
 Larger applications can group controllers, templates, services and repositories by feature. Use [frontlets](docs/user/core-model.md#frontlets) for independent regions, [modals](docs/user/modals.md) for dialogs and [microfrontends](docs/user/advanced/microfrontend-architecture.md) for independently served features.
 
+## Schedule background jobs
+
+In MEAK Boot, add `dev.meak.context.Scheduled` to a parameterless `void` method on a component.
+Use `fixedDelay` or `fixedRate` with an explicit `timeUnit` for intervals.
+
+**0.5.0-SNAPSHOT preview** · `@Scheduled(at = "*:15")` runs once an hour at 15 minutes past.
+`@Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Europe/Berlin")` runs Monday through Friday at 09:00 Berlin time.
+Cron requires six fields, starting with seconds. See [scheduled jobs and time zones](docs/user/scheduled-jobs.md).
+
 ## Develop with an assistant
 
 Share [llms.txt](https://meak.dev/llms.txt) with your assistant. The [AI guide](https://meak.dev/docs/ai/) covers the project generator, MCP and the optional UI skill.

@@ -26,6 +26,10 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 - [Refresh other browsers](howtos.md#refresh-other-browsers)
 - [Restrict an action to a role](howtos.md#restrict-an-action-to-a-role)
 
+**Background jobs**
+
+- [Schedule a background job](howtos.md#schedule-a-background-job)
+
 **HTTP services**
 
 - [Build an HTTP service](howtos.md#build-an-http-service)
@@ -348,6 +352,38 @@ The service must enforce any record-specific permissions before saving.
 **Watch for** · A hidden button does not protect a server action.
 
 **Check** · Verify a denied request cannot change data and an authorized request can. [Details and example](security.md#page-and-action-roles)
+
+## Schedule a background job
+
+Use `dev.meak.context.Scheduled` on a parameterless `void` method of a MEAK Boot component.
+In **0.4.x**, use `fixedRate` or `fixedDelay` with an explicit `timeUnit`.
+The clock and cron examples below require **0.5.0-SNAPSHOT**.
+
+```java
+import dev.meak.context.Component;
+import dev.meak.context.Scheduled;
+
+@Component
+class ReportJobs {
+    @Scheduled(at = "*:15")
+    void hourlySummary() {
+        // Build the summary at 00:15, 01:15, 02:15 and so on.
+    }
+
+    @Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Europe/Berlin")
+    void weekdayReport() {
+        // Send the report at 09:00 Berlin time, Monday through Friday.
+    }
+}
+```
+
+**Watch for** · `*:15` runs once an hour. Use `*:*/15` for every quarter hour.
+Cron requires six fields starting with seconds. Prepend `0` to a five-field Unix expression.
+Without `zone`, the scheduler uses the JVM time zone.
+
+**Check** · Start the application context to validate the expression. In a test, use
+`@Scheduled(cron = "* * * * * *", zone = "UTC")` with a latch to observe repeated invocations.
+[Intervals, clock patterns and daylight saving time](scheduled-jobs.md#wall-clock-schedules)
 
 ## Generate a CRUD package
 

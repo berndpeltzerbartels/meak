@@ -155,6 +155,7 @@ complete and intentionally detailed.
 - [Publishing to one client](user/events.md)
 - [Visible page and frontlet refresh behavior](user/events.md)
 - [Scheduled jobs with `@Scheduled`](user/scheduled-jobs.md)
+- [Run a job at a specific time or on a cron schedule (0.5.0 preview)](user/howtos.md#schedule-a-background-job)
 
 ### Client State
 

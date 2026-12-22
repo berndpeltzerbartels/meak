@@ -41,8 +41,8 @@ For interval scheduling, choose one of the following options.
 - `fixedDelay`: waits after one invocation has finished before starting the next one.
 - `fixedRate`: starts invocations at a regular interval measured from start to start.
 
-`initialDelay` delays only the first invocation. The default unit is milliseconds. Set `timeUnit` explicitly
-to make the interval clear at the call site.
+`initialDelay` delays only the first invocation. Set `timeUnit` explicitly. MEAK 0.4.x requires it.
+In the 0.5.0 preview the default for intervals is milliseconds.
 
 ```java
 import dev.meak.context.Scheduled;
@@ -57,7 +57,7 @@ If a scheduled invocation throws an exception, MEAK logs the error and keeps the
 
 ## Wall-clock schedules
 
-From MEAK 0.5.0, use `at` for a daily time pattern or `cron` when the date matters.
+**MEAK Boot 0.5.0-SNAPSHOT preview.** Use `at` for a daily time pattern or `cron` when the date matters.
 Both use the same calendar and require no additional library.
 
 ```java
@@ -86,7 +86,7 @@ Omitted seconds in `at` default to zero. The `cron` expression always starts wit
 
 ### Cron fields
 
-MEAK requires six fields in this order — second, minute, hour, day of month, month and day of week.
+In MEAK Boot 0.5.0-SNAPSHOT, `@Scheduled(cron = "...")` requires six fields in this order — second, minute, hour, day of month, month and day of week.
 To adapt a five-field Unix schedule, prepend `0` for seconds. For example, `30 0 9 * * MON-FRI`
 runs at 09:00:30 from Monday through Friday.
 
@@ -101,7 +101,7 @@ runs at 09:00:30 from Monday through Friday.
 
 ### Timing and validation
 
-The default zone is the JVM time zone at context startup. Set `zone` to an ID such as
+For `at` and `cron` in MEAK Boot 0.5.0-SNAPSHOT, the default zone is the JVM time zone at context startup. Set `zone` to an ID such as
 `Europe/Berlin` or `UTC` for a predictable deployment. MEAK skips local times lost during the
 spring clock change and uses only the first occurrence of a repeated local time in autumn.
 
