@@ -14,6 +14,7 @@ class PlayerClientsTest {
     @Test
     void clientsKeepTheirIdentityAndTabStateAcrossTargetedRefreshes() {
         var context = IntegrationTestContext.builder().withSingleton(PlayerPage.class).build();
+        assertThat(context.getSingletons(RefreshEventPublisher.class)).hasSize(1);
         var alice = player(context, "alice");
         var second = player(context, "alice");
         var bob = player(context, "bob");

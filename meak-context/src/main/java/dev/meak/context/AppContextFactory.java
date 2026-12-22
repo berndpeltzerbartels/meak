@@ -223,7 +223,15 @@ class AppContextFactory implements SingletonCreationListener {
             }
         }
 
-        // Entferne die DefaultProducers aus allen Listen
+        // A resolved parameter can invoke its producer directly. Detach the
+        // removed producers' own parameters before wiring any dependencies.
+        Set<SingletonConsumer> removedParameters = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (var producer : producersToRemove) {
+            if (producer instanceof SingletonProducerImpl executable) {
+                removedParameters.addAll(executable.getParameters());
+            }
+        }
+        singletonConsumers.removeIf(removedParameters::contains);
         singletonProducers.removeAll(producersToRemove);
         initialProducers.removeAll(producersToRemove);
         producersToRemove.stream()

@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- Prevent a replaced default component from being created when its dependencies become available. This also keeps test refresh events on the test publisher.
+
 - Identify the missing form binding and action when a required form is absent from a request.
 
 - Keep local pages and frontlets, including login, when another runtime declares the same ID. Allow the distributed browser client to read the Location response header.
