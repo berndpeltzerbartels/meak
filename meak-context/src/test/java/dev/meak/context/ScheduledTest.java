@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class ScheduledTest {
 
     @Test
-    void scheduledMethodIsRegisteredAndInvoked() throws InterruptedException {
-        InvokedComponent.latch = new CountDownLatch(1);
+    void fixedDelayMethodIsRegisteredAndRepeats() throws InterruptedException {
+        InvokedComponent.latch = new CountDownLatch(2);
 
         AppContext context = AppContext.builder()
                 .withSingletonClass(InvokedComponent.class)
@@ -42,8 +42,8 @@ class ScheduledTest {
     }
 
     @Test
-    void scheduledMethodCanUseExplicitTimeUnit() throws InterruptedException {
-        TimeUnitComponent.latch = new CountDownLatch(1);
+    void fixedRateMethodRepeatsWithExplicitTimeUnit() throws InterruptedException {
+        TimeUnitComponent.latch = new CountDownLatch(2);
 
         AppContext context = AppContext.builder()
                 .withSingletonClass(TimeUnitComponent.class)
@@ -92,7 +92,7 @@ class ScheduledTest {
     static class TimeUnitComponent {
         static CountDownLatch latch;
 
-        @Scheduled(initialDelay = 1, fixedDelay = 1, timeUnit = TimeUnit.MILLISECONDS)
+        @Scheduled(initialDelay = 1, fixedRate = 10, timeUnit = TimeUnit.MILLISECONDS)
         void tick() {
             latch.countDown();
         }

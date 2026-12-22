@@ -40,6 +40,20 @@ entries.each { line ->
         doLast {
             ['compile', 'runtime'].each { scope ->
                 def configuration = configurations[consumer."${scope}ClasspathConfigurationName"]
+                if (scope == 'runtime') {
+                    def testSupport = entry in ['test', 'boot-starter-test']
+                    def modules = configuration.incoming.resolutionResult.allComponents*.moduleVersion
+                            .findAll { it != null }.collect { "${it.group}:${it.name}".toString() }
+                    def unexpected = modules.findAll {
+                        it.startsWith('io.jsonwebtoken:jjwt-') ||
+                                (!testSupport && it.startsWith('org.mockito:')) ||
+                                (!testSupport && entry != 'authentication' && it == 'com.github.ben-manes.caffeine:caffeine')
+                    }
+                    if (unexpected) throw new GradleException("meak-$entry ($format) unexpectedly ships $unexpected")
+                    if (testSupport && !modules.contains('org.mockito:mockito-core')) {
+                        throw new GradleException("meak-$entry ($format) lost Mockito support")
+                    }
+                }
                 def artifacts = configuration.incoming.artifactView {
                     componentFilter { it.group == 'dev.meak' }
                 }.artifacts.artifacts

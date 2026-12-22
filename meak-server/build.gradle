@@ -51,9 +51,6 @@ dependencies {
     implementation project(":meak-resources")
     implementation project(":meak-html")
 
-
-    implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
-
     // Annotation processors
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
