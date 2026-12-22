@@ -41,6 +41,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 **Data and persistence**
 
+- [Extend generated CRUD with ownership and workflow](howtos.md#extend-generated-crud-with-ownership-and-workflow)
 - [Generate a CRUD package](howtos.md#generate-a-crud-package)
 - [Map existing SQL columns and JSON values](howtos.md#map-existing-sql-columns-and-json-values)
 - [Add a custom SQL query](howtos.md#add-a-custom-sql-query)
@@ -494,6 +495,19 @@ In a Gradle application with a main class and configured SQL or MongoDB persiste
 **Watch for** · Preview before writing. Check the target paths against existing application files.
 
 **Check** · Run the page test and open the generated URL. Verify create and edit separately. [Details and example](gradle-plugin.md#meakdomain)
+
+## Extend generated CRUD with ownership and workflow
+
+Start with the generated list, editor and page test when a user still creates and edits records. For example, an employee edits a trip until it is submitted for approval. Keep the existing binding, validation, mapping and tests that still describe that interaction. Choose a backend package for a model that has no editor of its own.
+
+1. Add owner and status to the entity and schema. Leave them out of the editable form. Take the owner from the authenticated `@UserId` and set the initial status in the service.
+2. Filter the list by owner. On every read, edit and delete by ID, load the record and check ownership again. Use the existing mapper to copy editable fields onto that record. With MapStruct, explicitly ignore ID, owner, status and decision fields in the update method.
+3. Give submit, approve and reject their own actions. Check the allowed transition in the service. Protect the approval view and actions with `@Roles`. For concurrent decisions make the status check and update atomic.
+4. Save and return `void` to refresh the current view. Return a navigation response when switching from editor to list. Publish a refresh event if another open browser needs the new state.
+
+**Watch for** · A hidden button does not prevent a request. Never accept an owner or approval status from the form.
+
+**Check** · Adapt the generated create, edit and delete test. Try another account’s ID, a rejected save followed by a correction and an edit after submission. See the [travel expense example](https://github.com/berndpeltzerbartels/meak-reisekosten) for the mapper, owner checks and page test.
 
 ## Map existing SQL columns and JSON values
 

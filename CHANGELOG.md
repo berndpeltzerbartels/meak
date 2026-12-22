@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Show how to extend generated CRUD with per-user access and approval actions.
+
 - Complete the language reference and add examples for HTTP routes, request validation, SQL mapping, test spies and extension points.
 
 - A tested timesheet shows when to save with a `void` action and when to return an unsaved draft with `@FormData`.
