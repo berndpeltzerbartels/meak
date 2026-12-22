@@ -984,7 +984,9 @@ advanced setup; continue with [Microfrontend Architecture](advanced/microfronten
 
 ## Add Authentication
 
-Add authentication when the customer screen should require a login:
+Add the authentication modules when the customer screen should require a login. Keep the PostgreSQL driver from the SQL step.
+
+**Gradle**
 
 ```groovy
 dependencies {
@@ -993,6 +995,13 @@ dependencies {
     implementation "dev.meak:meak-local-credentials-sql"
     runtimeOnly "org.postgresql:postgresql:42.7.15"
 }
+```
+
+**Maven**
+
+```xml
+<dependency><groupId>dev.meak</groupId><artifactId>meak-authentication</artifactId></dependency>
+<dependency><groupId>dev.meak</groupId><artifactId>meak-local-credentials-sql</artifactId></dependency>
 ```
 
 Provide a `UserAccountService` for the account and roles. `meak-local-credentials-sql` brings the local credential
