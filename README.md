@@ -108,6 +108,8 @@ Cron requires six fields, starting with seconds. See [scheduled jobs and time zo
 
 Share [llms.txt](https://meak.dev/llms.txt) with your assistant. The [AI guide](https://meak.dev/docs/ai/) covers the project generator, MCP and the optional UI skill.
 
+Use `meak_search` for both examples and [troubleshooting](docs/user/troubleshooting.md). Try `open a dialog` for a worked example or `No modal parameter found for key id` for a specific error. Remove secrets and personal data before sending diagnostics. Use `meak_api` for the exact `@Modal` signature.
+
 ## Work on MEAK
 
 See the [architecture](docs/architecture.md), [documentation strategy](docs/framework/documentation-strategy.md), [migration map](docs/framework/migration-map.md) and [repository instructions](AGENTS.md). Update the user guide and its executable examples when public behavior changes.

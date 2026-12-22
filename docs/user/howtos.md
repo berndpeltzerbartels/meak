@@ -249,7 +249,9 @@ Bind the fragment with `<m:form binding="customer">`. For the complete controlle
 
 **Java imports** · `dev.meak.Modal`
 
-**Watch for** · A modal already behaves as a frontlet. Annotate its controller only with `@Modal`.
+**Troubleshooting** · If you see [No modal parameter found for key {key}](troubleshooting.md#no-modal-parameter-found-for-key-key), use the same key on the button and in `@ModalParameter`. To look up another error, send the message to `meak_search` after removing secrets and personal data.
+
+**Watch for** · A modal already behaves as a frontlet. Annotate its controller only with `@Modal`. See [duplicate controller registration](troubleshooting.md#duplicate-key-name).
 
 **Check** · Open the second row and verify the dialog shows its values while the list remains visible. [Details and example](modals.md#define-a-modal)
 
