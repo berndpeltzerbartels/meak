@@ -5,6 +5,8 @@
 MEAK security is role-based. Add `meak-authentication` when pages or actions should require a login. The normal page,
 frontlet, action, form, and navigation APIs stay the same.
 
+For a **separate login application**, start with [the three-process MEAK IDP setup](#separate-authentication-with-a-meak-idp). For **one portal login shared with remote frontlets**, the [two-process setup](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) suffices when the portal owns the passwords.
+
 Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
 
 ```groovy
@@ -1245,7 +1247,7 @@ Set the two demo variables on the first IDP start. The checks above preserve exi
 
 ## Separate authentication with a MEAK IDP
 
-Use three processes when credentials should belong to a separate application. Start the IDP first, then the remote application, then the shell. Use the same hostname throughout this local example.
+Use three processes when credentials should belong to a separate application. The login application runs `meak-idp-server`. The portal is an OpenID Connect client. Sharing cookie keys alone does not turn a login page into an identity provider. Start the IDP first, then the remote application, then the shell. Use the same hostname throughout this local example.
 
 | Process | Local address | Responsibility |
 | --- | --- | --- |

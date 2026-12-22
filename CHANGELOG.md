@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- Clarify when to use a separate MEAK OpenID Connect provider and how portal and remote applications share a login.
+
 - Show how to extend generated CRUD with per-user access and approval actions.
 
 - Complete the language reference and add examples for HTTP routes, request validation, SQL mapping, test spies and extension points.

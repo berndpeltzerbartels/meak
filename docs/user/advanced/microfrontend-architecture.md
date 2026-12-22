@@ -12,6 +12,8 @@ from the same host.
 
 ## Run a remote frontlet with shared login
 
+First decide who checks passwords. If the portal handles login, follow the two-process example below. If a separate application owns authentication, start with [MEAK as a separate OpenID Connect provider](../security.md#separate-authentication-with-a-meak-idp). Only the portal and remote share local token keys. The identity provider has its own signing keys.
+
 Use two independent MEAK Boot projects. The shell serves the page at `http://localhost:8080/index.html`. The second application serves a protected frontlet on port 8081. The browser discovers the second application and sends its frontlet requests directly there. No application REST client, iframe or shared controller class is needed.
 
 **Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. The fix is pending release. With the fix, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
