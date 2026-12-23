@@ -7,6 +7,10 @@
 - Generate a dated dependency report from both release OSV checks and document browser-visible data and signing key changes.
 - Show how to link to a record by ID and read the page’s path and query parameters directly in frontlets and modals.
 
+### Tests
+
+- Restore coverage for protected model data, browser storage and page loading. Run JDBC OUT parameter tests on MariaDB and PostgreSQL only.
+
 ### Build
 
 - Release packaging now checks each staged Maven publication’s resolved runtime libraries

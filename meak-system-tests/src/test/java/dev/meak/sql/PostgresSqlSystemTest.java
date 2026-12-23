@@ -9,7 +9,7 @@ import javax.sql.DataSource;
 import java.sql.SQLException;
 
 @Testcontainers
-class PostgresSqlSystemTest extends SqlSystemTestSupport {
+class PostgresSqlSystemTest extends SqlProcedureSystemTestSupport {
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 

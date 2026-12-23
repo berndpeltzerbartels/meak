@@ -1,55 +1,32 @@
 package test.page.storage;
 
-import lombok.Getter;
-import lombok.NonNull;
 import dev.meak.Action;
 import dev.meak.FormData;
 import dev.meak.Page;
 import dev.meak.SessionStorage;
-import dev.meak.context.Init;
 
-import java.util.ArrayList;
-import java.util.List;
-
-@Getter
-@Page("/client-state.html")
+@Page("/session-storage-actions.html")
 class SessionStoragePage {
-
-    private final List<String> invokedMethods = new ArrayList<>();
-    private SessionStoragePageData sessionStoragePageData;
-
-    @Init
-    void init() {
-        this.sessionStoragePageData = new SessionStoragePageData();
-        this.sessionStoragePageData.setId(100);
-        this.sessionStoragePageData.setValue("test");
+    @SessionStorage("data")
+    SessionStoragePageData data() {
+        return new SessionStoragePageData(100, "initial");
     }
 
-
-    // @SessionStorage("data")
-    SessionStoragePageData data() {
-        invokedMethods.add("data");
-        return this.sessionStoragePageData;
+    @FormData("formData")
+    SessionStoragePageData form() {
+        return new SessionStoragePageData();
     }
 
     @Action("link-action")
-        // @SessionStorage("data")
+    @SessionStorage("data")
     SessionStoragePageData linkAction(@SessionStorage("data") SessionStoragePageData data) {
-        invokedMethods.add("linkAction");
-        this.sessionStoragePageData = new SessionStoragePageData();
-        this.sessionStoragePageData.setId(data.getId() + 100);
-        this.sessionStoragePageData.setValue("test2");
-        return this.sessionStoragePageData;
+        return new SessionStoragePageData(data.getId() + 100, "from link");
     }
 
     @Action("form-action")
-        //@SessionStorage("data")
-    SessionStoragePageData formAction(@NonNull @SessionStorage("data") SessionStoragePageData clientState, @NonNull @FormData("formData") SessionStoragePageData formData) {
-        this.sessionStoragePageData = clientState;
-        invokedMethods.add("formAction");
-        this.sessionStoragePageData.setId(300);
-        this.sessionStoragePageData.setValue("test3");
-        return this.sessionStoragePageData;
+    @SessionStorage("data")
+    SessionStoragePageData formAction(@SessionStorage("data") SessionStoragePageData data,
+                                      @FormData("formData") SessionStoragePageData form) {
+        return new SessionStoragePageData(data.getId() + 100, form.getValue());
     }
-
 }

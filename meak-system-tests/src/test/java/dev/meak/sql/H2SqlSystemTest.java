@@ -17,7 +17,6 @@ public class H2SqlSystemTest extends SqlSystemTestSupport {
     void createSchema() throws SQLException {
         try (var connection = dataSource.getConnection();
              var statement = connection.createStatement()) {
-            statement.execute("drop alias if exists ADD_FIVE");
             statement.execute("drop alias if exists DOUBLE_VALUE");
             statement.execute("drop table if exists date_rows");
             statement.execute("drop table if exists generated_memberships");
@@ -48,22 +47,12 @@ public class H2SqlSystemTest extends SqlSystemTestSupport {
                     """);
             statement.execute("insert into people (id, first_name, notes) values (1, 'Ada', 'First note from clob'), (2, 'Grace', 'Second note')");
             statement.execute("create alias DOUBLE_VALUE for \"" + H2SqlSystemTest.class.getName() + ".doubleValue\"");
-            statement.execute("create alias ADD_FIVE for \"" + H2SqlSystemTest.class.getName() + ".addFive\"");
         }
         insertDateRows();
     }
 
-    @Override
-    boolean supportsStoredProcedureOutParameters() {
-        return false;
-    }
-
     public static int doubleValue(int value) {
         return value * 2;
-    }
-
-    public static void addFive(int value, int[] result) {
-        result[0] = value + 5;
     }
 
     private static JdbcDataSource newDataSource() {

@@ -1,31 +1,26 @@
 package test.page.storage;
 
-import lombok.Getter;
 import dev.meak.Action;
+import dev.meak.LocalStorage;
 import dev.meak.Page;
 
-@Getter
 @Page("/button-action-localStorage.html")
-public class ButtonActionLocalStoragePage {
+class ButtonActionLocalStoragePage {
 
-    private int counter = 0;
-
-    //@LocalStorage("counter")
-    Integer counter() {
-        return counter; // Startwert
+    @LocalStorage("counter")
+    int counter() {
+        return 0;
     }
 
     @Action("increment-standalone")
-        // @LocalStorage("counter")
-    Integer incrementStandalone() {
-        counter += 1;
-        return counter;
+    @LocalStorage("counter")
+    int increment(@LocalStorage("counter") int current) {
+        return current + 1;
     }
 
     @Action("decrement-standalone")
-        //@LocalStorage("counter")
-    Integer decrementStandalone() {
-        counter -= 1;
-        return counter;
+    @LocalStorage("counter")
+    int decrement(@LocalStorage("counter") int current) {
+        return current - 1;
     }
 }

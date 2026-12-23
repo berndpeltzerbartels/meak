@@ -14,15 +14,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 abstract class SqlSystemTestSupport {
-    private PersonRepository repository;
+    PersonRepository repository;
 
     abstract DataSource dataSource();
 
     abstract void createSchema() throws SQLException;
-
-    boolean supportsStoredProcedureOutParameters() {
-        return true;
-    }
 
     @BeforeEach
     void setUp() throws SQLException {
@@ -189,13 +185,6 @@ abstract class SqlSystemTestSupport {
     @Test
     void callsFunction() {
         assertThat(repository.doubleValue(7)).isEqualTo(14);
-    }
-
-    @Test
-    void callsStoredProcedureWithOutParameter() {
-        org.junit.jupiter.api.Assumptions.assumeTrue(supportsStoredProcedureOutParameters());
-
-        assertThat(repository.addFive(7)).isEqualTo(12);
     }
 
     @Test

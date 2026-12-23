@@ -9,7 +9,7 @@ import javax.sql.DataSource;
 import java.sql.SQLException;
 
 @Testcontainers
-class MariaDbSqlSystemTest extends SqlSystemTestSupport {
+class MariaDbSqlSystemTest extends SqlProcedureSystemTestSupport {
     @Container
     static final MariaDBContainer<?> MARIADB = new MariaDBContainer<>("mariadb:11.4");
 
