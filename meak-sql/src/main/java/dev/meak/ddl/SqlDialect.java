@@ -2,24 +2,20 @@ package dev.meak.ddl;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import javax.sql.DataSource;
+import java.util.Locale;
 
 public enum SqlDialect {
     H2,
     MARIADB,
-    POSTGRESQL;
-
-    static SqlDialect detect(DataSource dataSource) {
-        try (Connection connection = dataSource.getConnection()) {
-            return detect(connection);
-        } catch (SQLException e) {
-            throw new IllegalStateException("Could not detect SQL dialect", e);
-        }
-    }
+    POSTGRESQL,
+    ORACLE,
+    SQL_SERVER;
 
     static SqlDialect detect(Connection connection) {
         try {
-            String productName = connection.getMetaData().getDatabaseProductName().toLowerCase();
+            String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
+            if (productName.contains("oracle")) return ORACLE;
+            if (productName.contains("microsoft sql server")) return SQL_SERVER;
             if (productName.contains("h2")) {
                 return H2;
             }

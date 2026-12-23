@@ -617,11 +617,18 @@ class ROMapper {
         if (column == null) {
             return null;
         }
-        Object value = rs.getObject(column.index());
+        Object value = jdbcValue(rs, column.index());
         if (rs.wasNull()) {
             return null;
         }
         return toValue(value, targetType, genericType);
+    }
+
+    static Object jdbcValue(ResultSet rs, int index) throws SQLException {
+        var value = rs.getObject(index);
+        // Oracle returns its own TIMESTAMP object unless JDBC compatibility mode is enabled.
+        return value != null && value.getClass().getName().equals("oracle.sql.TIMESTAMP")
+                ? rs.getTimestamp(index) : value;
     }
 
     Object toValue(Object value, Class<?> targetType) {

@@ -54,7 +54,7 @@ class DDLChangeSetRunner {
             try {
                 var dialect = SqlDialect.detect(connection);
                 ensureHistoryTable(connection, dialect);
-                var executedChanges = readExecutedChanges(connection);
+                var executedChanges = readExecutedChanges(connection, dialect);
                 validateExecutedChangesStillExist(executedChanges, plan);
                 executePendingChanges(connection, dialect, plan, executedChanges);
                 connection.commit();
@@ -81,10 +81,10 @@ class DDLChangeSetRunner {
         ddl.execute(connection, dialect);
     }
 
-    private Set<ChangeKey> readExecutedChanges(Connection connection) throws SQLException {
+    private Set<ChangeKey> readExecutedChanges(Connection connection, SqlDialect dialect) throws SQLException {
         Set<ChangeKey> changes = new HashSet<>();
         try (var statement = connection.createStatement();
-             var resultSet = statement.executeQuery("select change_set_id, change_id from " + HISTORY_TABLE)) {
+             var resultSet = statement.executeQuery("select change_set_id, change_id from " + DDL.sqlIdentifier(dialect, HISTORY_TABLE))) {
             while (resultSet.next()) {
                 changes.add(new ChangeKey(resultSet.getString(1), resultSet.getString(2)));
             }
@@ -114,7 +114,7 @@ class DDLChangeSetRunner {
                 var ddl = new DDL();
                 invokeChange(changeSet.instance(), change.method(), ddl);
                 ddl.execute(connection, dialect);
-                insertHistory(connection, changeSet, change);
+                insertHistory(connection, dialect, changeSet, change);
                 executedChanges.add(key);
             }
         }
@@ -138,8 +138,8 @@ class DDLChangeSetRunner {
         }
     }
 
-    private void insertHistory(Connection connection, ChangeSetDescriptor changeSet, ChangeDescriptor change) {
-        try (var statement = connection.prepareStatement("insert into " + HISTORY_TABLE
+    private void insertHistory(Connection connection, SqlDialect dialect, ChangeSetDescriptor changeSet, ChangeDescriptor change) {
+        try (var statement = connection.prepareStatement("insert into " + DDL.sqlIdentifier(dialect, HISTORY_TABLE)
                 + " (change_set_id, change_id, change_set_class, change_method, executed_at) values (?, ?, ?, ?, ?)")) {
             statement.setString(1, changeSet.id());
             statement.setString(2, change.id());

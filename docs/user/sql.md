@@ -36,6 +36,8 @@ When the MEAK Gradle plugin is used, omit the MEAK version as usual.
 
 ## Choosing a driver
 
+Configure the JDBC URL and credentials or supply a Spring `DataSource`. Leave out any dialect setting. When executing schema changes, MEAK reads `DatabaseMetaData.getDatabaseProductName()` from the active connection. MySQL uses the MariaDB dialect. Only an offline SQL preview with `ddl.statements(SqlDialect.POSTGRESQL)` needs an explicit dialect. MEAK passes your repository queries and raw `ddl.sql(...)` statements to the database unchanged by the DDL dialect.
+
 On the JVM add your JDBC driver as `runtimeOnly`. For [MEAK Boot Native](cloud-native.md#database-modules) use the matching H2, PostgreSQL or MariaDB module. A custom JDBC driver on the JVM does not imply a supported native build.
 
 ### Separate test database
@@ -128,7 +130,7 @@ In Spring applications, a Spring-managed `DataSource` is imported into the MEAK 
 
 `meak-sql` also contains a small DDL API in `dev.meak.ddl`. It can create and remove portable schema changes for H2,
 MariaDB, and PostgreSQL without writing dialect-specific SQL for common table, column, primary-key, index,
-unique-constraint, foreign-key, generated-identity, and raw SQL operations. The supported public package is
+unique-constraint, foreign-key, and generated-identity operations. The supported public package is
 `dev.meak.ddl`.
 
 For one-off setup code, create a `DDL` object and execute it against the configured `DataSource`:

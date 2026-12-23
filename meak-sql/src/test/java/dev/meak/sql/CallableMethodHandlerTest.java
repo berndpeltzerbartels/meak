@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.sql.CallableStatement;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -148,6 +149,10 @@ class CallableMethodHandlerTest {
         @Override
         public Connection getConnection() {
             InvocationHandler handler = (proxy, method, args) -> {
+                if (method.getName().equals("getMetaData")) {
+                    return proxy(DatabaseMetaData.class, (metadata, getter, parameters) ->
+                            getter.getName().equals("getDatabaseProductName") ? "PostgreSQL" : defaultValue(getter.getReturnType()));
+                }
                 if (method.getName().equals("prepareCall")) {
                     sql = (String) args[0];
                     return callableStatement();

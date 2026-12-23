@@ -89,9 +89,8 @@ public class DDL {
         if (dataSource == null) {
             throw new IllegalStateException("DDL execution requires a DataSource");
         }
-        SqlDialect dialect = SqlDialect.detect(dataSource);
         try (var connection = dataSource.getConnection()) {
-            execute(connection, dialect);
+            execute(connection, SqlDialect.detect(connection));
         } catch (SQLException e) {
             throw new IllegalStateException("DDL execution failed", e);
         }
@@ -119,11 +118,12 @@ public class DDL {
     }
 
     static String sqlIdentifier(SqlDialect dialect, String identifier) {
-        if (!isReservedWord(identifier)) {
+        if (!isReservedWord(identifier) && !(dialect == SqlDialect.ORACLE && identifier.startsWith("_"))) {
             return identifier;
         }
         return switch (dialect) {
-            case H2, POSTGRESQL -> "\"" + identifier + "\"";
+            case SQL_SERVER -> "[" + identifier + "]";
+            case H2, POSTGRESQL, ORACLE -> "\"" + identifier + "\"";
             case MARIADB -> "`" + identifier + "`";
         };
     }
@@ -150,6 +150,9 @@ public class DDL {
     private record RenameTableOperation(String tableName, String newTableName) implements Operation {
         @Override
         public List<String> statements(SqlDialect dialect) {
+            if (dialect == SqlDialect.SQL_SERVER) {
+                return List.of("exec sp_rename '" + tableName + "', '" + newTableName + "'");
+            }
             return List.of("alter table " + sqlIdentifier(dialect, tableName)
                     + " rename to " + sqlIdentifier(dialect, newTableName));
         }

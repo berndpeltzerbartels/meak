@@ -20,6 +20,8 @@ language.
 
 ## Gradle Setup
 
+Gradle finds the MEAK plugin on the Gradle Plugin Portal with the default settings. Keep `io.spring.dependency-management` in this Spring Boot example. It supplies versions for Spring dependencies through the Spring Boot BOM. It does not configure a plugin repository.
+
 Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper --gradle-version 8.12` once, then add `build.gradle`. If your project already includes a wrapper, use it directly. On Windows use `.\gradlew.bat` in PowerShell.
 
 `settings.gradle`
@@ -67,7 +69,7 @@ the plugin version, and adds MEAK Boot run/build tasks when you use `meak-boot`.
 
 ## Maven Setup
 
-Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. The BOM aligns MEAK versions. The plugin checks templates and the annotation processor generates the component registry.
+Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. The `<dependencyManagement>` section imports the MEAK BOM to align dependency versions. Maven resolves the MEAK plugin from Maven Central without an extra plugin repository. The plugin checks templates and the annotation processor generates the component registry.
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0">

@@ -57,6 +57,8 @@ include 'meak-boot-native-h2'
 include 'meak-boot-native-mariadb'
 include 'meak-boot-native-mongodb'
 include 'meak-boot-native-postgresql'
+include 'meak-boot-native-sqlserver'
+include 'meak-boot-native-oracle'
 include 'meak-boot-starter-test'
 
 include 'meak-http-client'

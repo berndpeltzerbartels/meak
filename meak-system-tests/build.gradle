@@ -66,6 +66,23 @@ tasks.register("systemTest", Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     exclude "**/TestcontainersInfrastructureTest.class"
+    exclude "**/VendorSqlTest*.class"
     dependsOn tasks.named("infraCheck")
     configureDockerBackedTest(delegate)
+}
+
+// Large vendor images are opt-in. SQL Server also requires explicit acceptance of its terms.
+[oracle: "com.oracle.database.jdbc:ojdbc17:${rootProject.ext.libraryVersions.oracleJdbc}",
+ sqlserver: "com.microsoft.sqlserver:mssql-jdbc:${rootProject.ext.libraryVersions.sqlServerJdbc}"].each { vendor, driver ->
+    def jdbc = configurations.create(vendor + "Driver")
+    dependencies.add(jdbc.name, driver)
+    tasks.register(vendor + "Test", Test) {
+        group = "verification"
+        description = "Run the JDBC and DDL suite against a disposable ${vendor} container."
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = sourceSets.test.runtimeClasspath + jdbc
+        include "**/VendorSqlTest*.class"
+        systemProperty "meak.vendor", vendor
+        configureDockerBackedTest(delegate)
+    }
 }

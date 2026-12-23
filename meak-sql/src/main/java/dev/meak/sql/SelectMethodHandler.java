@@ -108,7 +108,7 @@ class SelectMethodHandler implements SQLMethodHandler {
     }
 
     private Object readScalar(ResultSet resultSet) throws SQLException {
-        Object value = resultSet.getObject(1);
+        Object value = ROMapper.jdbcValue(resultSet, 1);
         if (resultSet.wasNull()) {
             return null;
         }

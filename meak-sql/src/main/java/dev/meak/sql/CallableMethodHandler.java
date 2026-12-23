@@ -40,7 +40,7 @@ class CallableMethodHandler implements SQLMethodHandler {
         ensureInitialized();
         Object[] safeArgs = args == null ? new Object[0] : args;
         try (var connection = dataSource.getConnection();
-             var statement = connection.prepareCall(callSql)) {
+             var statement = connection.prepareCall(jdbcCall(connection))) {
             registerOutParameter(statement);
             bind(statement, safeArgs);
             if (kind == CallableKind.PROCEDURE && !hasOutParameter) {
@@ -51,6 +51,15 @@ class CallableMethodHandler implements SQLMethodHandler {
         } catch (SQLException e) {
             throw new RuntimeException("Could not execute callable method " + method.getName(), e);
         }
+    }
+
+    private String jdbcCall(java.sql.Connection connection) throws SQLException {
+        // SQL Server requires the JDBC escape. PostgreSQL may translate it into SELECT.
+        if (kind == CallableKind.PROCEDURE && "Microsoft SQL Server".equalsIgnoreCase(
+                connection.getMetaData().getDatabaseProductName())) {
+            return "{ " + callSql + " }";
+        }
+        return callSql;
     }
 
     private void initFunction(Method method) {

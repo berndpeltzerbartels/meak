@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-boot-native-oracle` and `meak-boot-native-sqlserver`.
+
 ### Migration
 
 - **Local password login with default keys** requires no OIDC configuration changes.

@@ -28,6 +28,8 @@ ext {
             "jakartaInject"  : "2.0.1",
             "mongodb"        : "5.6.1",
             "testcontainers" : "1.20.6",
+            "oracleJdbc"     : "23.26.4.0.0",
+            "sqlServerJdbc"  : "13.6.3.jre11",
             "postgresql"     : "42.7.15",
             "mariadb"        : "3.5.11",
             "h2"             : "2.2.224",

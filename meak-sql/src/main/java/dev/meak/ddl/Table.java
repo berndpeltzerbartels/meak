@@ -135,12 +135,19 @@ public class Table {
                     + DDL.sqlIdentifier(dialect, foreignKey.referencedKey().table().name()) + " ("
                     + columnNames(dialect, foreignKey.referencedKey().columns()) + ")");
         }
+        if (createIfNotExists && dialect == SqlDialect.SQL_SERVER) {
+            return "if object_id(N'" + name + "', N'U') is null create table "
+                    + DDL.sqlIdentifier(dialect, name) + " (" + String.join(", ", parts) + ")";
+        }
         return "create table " + (createIfNotExists ? "if not exists " : "")
                 + DDL.sqlIdentifier(dialect, name) + " (" + String.join(", ", parts) + ")";
     }
 
     private String createIndexStatement(SqlDialect dialect, Index index) {
-        return "create index " + (index.ifNotExists() ? "if not exists " : "")
+        boolean guard = index.ifNotExists() && dialect == SqlDialect.SQL_SERVER;
+        String prefix = guard ? "if not exists (select 1 from sys.indexes where object_id = object_id(N'"
+                + name + "') and name = N'" + index.name() + "') " : "";
+        return prefix + "create index " + (index.ifNotExists() && !guard ? "if not exists " : "")
                 + DDL.sqlIdentifier(dialect, index.name())
                 + " on " + DDL.sqlIdentifier(dialect, name) + " (" + columnNames(dialect, index.columns()) + ")";
     }

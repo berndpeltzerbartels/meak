@@ -125,8 +125,7 @@ If an application must be compiled with `meak-boot-native`, write the native app
 ## Database Modules
 
 Native database support is explicit. Add the normal persistence module plus the native driver module for the DBMS used
-by
-the application.
+by the application.
 
 This is different from a normal JVM build. On the JVM, a JDBC driver can often be added as `runtimeOnly` and discovered
 later through `DriverManager` or the Java service loader. A GraalVM native image is closed at build time: the driver
@@ -137,6 +136,8 @@ even work on the JVM but fail during `native-image` or inside the native executa
 The `meak-boot-native-*` database modules make that dependency explicit. They provide tested default driver versions and
 put the driver on the native build path in the way MEAK expects. Applications may still override the driver version with
 normal Gradle dependency management, but that replacement driver then belongs to the application's native test scope.
+
+The module selects the JDBC driver for the native build. MEAK detects the [DDL dialect](sql.md#choosing-a-driver) from the connection at runtime.
 
 ### H2
 
