@@ -16,6 +16,8 @@ dependencies {
     testImplementation "org.testcontainers:junit-jupiter"
     testImplementation "org.testcontainers:postgresql"
     testImplementation "org.testcontainers:mariadb"
+    testImplementation "org.testcontainers:mysql"
+    testImplementation "com.mysql:mysql-connector-j:${rootProject.ext.libraryVersions.mysql}"
     testImplementation "org.testcontainers:mongodb"
 
     testImplementation "org.postgresql:postgresql:${rootProject.ext.libraryVersions.postgresql}"

@@ -343,9 +343,12 @@ public class MeakPlugin implements Plugin<Project> {
                     task.getOutputDirectory().set(generatedNativeResourceCatalogDir);
                 });
 
+        // A consuming native application cannot rediscover repository interfaces from library sources.
+        main.getResources().srcDir(generatedNativeProxyConfigDir);
         main.getResources().srcDir(generatedNativeReflectionConfigDir);
         main.getResources().srcDir(generatedNativeResourceCatalogDir);
         project.getTasks().named("processResources").configure(task -> {
+            task.dependsOn(generateNativeProxyConfig);
             task.dependsOn(generateNativeReflectionConfig);
             task.dependsOn(generateNativeResourceCatalog);
         });
@@ -353,6 +356,7 @@ public class MeakPlugin implements Plugin<Project> {
                 .configureEach(task -> {
                     task.dependsOn(generateApplicationComponents);
                     task.dependsOn(generateNativeRunner);
+                    task.dependsOn(generateNativeProxyConfig);
                     task.dependsOn(generateNativeReflectionConfig);
                     task.dependsOn(generateNativeResourceCatalog);
                 });

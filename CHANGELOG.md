@@ -4,7 +4,12 @@
 
 ### Added
 
+- MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-boot-native-mysql` driver module.
 - Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-boot-native-oracle` and `meak-boot-native-sqlserver`.
+
+### Fixed
+
+- The Gradle plugin packages native proxy metadata for repository interfaces declared in library modules. Rebuild the library JAR before compiling its consuming native application.
 
 ### Migration
 

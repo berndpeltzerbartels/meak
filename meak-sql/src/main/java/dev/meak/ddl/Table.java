@@ -105,7 +105,12 @@ public class Table {
         List<String> statements = new ArrayList<>();
         statements.add(createTableStatement(dialect));
         for (Index index : indexes) {
-            statements.add(createIndexStatement(dialect, index));
+            String sql = createIndexStatement(dialect, index);
+            if (dialect == SqlDialect.MYSQL && index.ifNotExists()) {
+                statements.addAll(DDL.mysqlIndexGuard(name, index.name(), true, sql));
+            } else {
+                statements.add(sql);
+            }
         }
         return statements;
     }
@@ -147,7 +152,7 @@ public class Table {
         boolean guard = index.ifNotExists() && dialect == SqlDialect.SQL_SERVER;
         String prefix = guard ? "if not exists (select 1 from sys.indexes where object_id = object_id(N'"
                 + name + "') and name = N'" + index.name() + "') " : "";
-        return prefix + "create index " + (index.ifNotExists() && !guard ? "if not exists " : "")
+        return prefix + "create index " + (index.ifNotExists() && !guard && dialect != SqlDialect.MYSQL ? "if not exists " : "")
                 + DDL.sqlIdentifier(dialect, index.name())
                 + " on " + DDL.sqlIdentifier(dialect, name) + " (" + columnNames(dialect, index.columns()) + ")";
     }

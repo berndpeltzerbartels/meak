@@ -7,6 +7,7 @@ import java.util.Locale;
 public enum SqlDialect {
     H2,
     MARIADB,
+    MYSQL,
     POSTGRESQL,
     ORACLE,
     SQL_SERVER;
@@ -19,7 +20,8 @@ public enum SqlDialect {
             if (productName.contains("h2")) {
                 return H2;
             }
-            if (productName.contains("mariadb") || productName.contains("mysql")) {
+            if (productName.contains("mysql")) return MYSQL;
+            if (productName.contains("mariadb")) {
                 return MARIADB;
             }
             if (productName.contains("postgres")) {

@@ -8,9 +8,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.jar.JarFile;
 
 import static org.gradle.testkit.runner.TaskOutcome.SUCCESS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MeakGenerateFrameworkComponentsTaskTest {
@@ -20,6 +22,45 @@ class MeakGenerateFrameworkComponentsTaskTest {
 
     @TempDir
     Path projectDir;
+
+    @Test
+    void libraryJarIncludesRepositoryProxyMetadata() throws IOException {
+        write("settings.gradle", "rootProject.name = 'orders'\n");
+        write("build.gradle", """
+                plugins {
+                    id 'java-library'
+                    id 'dev.meak.plugin'
+                }
+                repositories {
+                    mavenLocal()
+                    mavenCentral()
+                }
+                dependencies {
+                    api 'dev.meak:meak-boot-native:%s'
+                    api 'dev.meak:meak-sql:%s'
+                }
+                """.formatted(MEAK_VERSION, MEAK_VERSION));
+        write("src/main/java/example/OrderRepository.java", """
+                package example;
+
+                import dev.meak.sql.Repository;
+
+                @Repository
+                interface OrderRepository {}
+                """);
+
+        GradleRunner.create().withProjectDir(projectDir.toFile()).withPluginClasspath()
+                .withArguments(LOCAL_REPO, "jar").build();
+
+        try (var jar = new JarFile(projectDir.resolve("build/libs/orders.jar").toFile())) {
+            var entry = jar.getJarEntry("META-INF/native-image/dev.meak/orders/proxy-config.json");
+            assertNotNull(entry);
+            try (var content = jar.getInputStream(entry)) {
+                assertTrue(new String(content.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                        .contains("\"example.OrderRepository\""));
+            }
+        }
+    }
 
     @Test
     void generatedNativeComponentRegistryIncludesServices() throws IOException {

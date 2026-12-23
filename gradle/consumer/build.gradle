@@ -44,6 +44,18 @@ entries.each { line ->
                     def testSupport = entry in ['test', 'boot-starter-test']
                     def modules = configuration.incoming.resolutionResult.allComponents*.moduleVersion
                             .findAll { it != null }.collect { "${it.group}:${it.name}".toString() }
+                    def driver = [
+                        'boot-native-h2': 'com.h2database:h2',
+                        'boot-native-postgresql': 'org.postgresql:postgresql',
+                        'boot-native-mariadb': 'org.mariadb.jdbc:mariadb-java-client',
+                        'boot-native-mongodb': 'org.mongodb:mongodb-driver-sync',
+                        'boot-native-mysql': 'com.mysql:mysql-connector-j',
+                        'boot-native-oracle': 'com.oracle.database.jdbc:ojdbc17',
+                        'boot-native-sqlserver': 'com.microsoft.sqlserver:mssql-jdbc'
+                    ][entry]
+                    if (driver && !modules.contains(driver)) {
+                        throw new GradleException("meak-$entry ($format) lost its runtime driver $driver")
+                    }
                     def unexpected = modules.findAll {
                         it.startsWith('io.jsonwebtoken:jjwt-') ||
                                 (!testSupport && it.startsWith('org.mockito:')) ||

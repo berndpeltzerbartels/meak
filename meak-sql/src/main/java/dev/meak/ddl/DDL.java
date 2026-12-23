@@ -124,8 +124,20 @@ public class DDL {
         return switch (dialect) {
             case SQL_SERVER -> "[" + identifier + "]";
             case H2, POSTGRESQL, ORACLE -> "\"" + identifier + "\"";
-            case MARIADB -> "`" + identifier + "`";
+            case MYSQL, MARIADB -> "`" + identifier + "`";
         };
+    }
+
+    // MySQL lacks conditional index DDL. Keep offline scripts and JDBC execution identical.
+    // Only validated identifiers and generated index DDL enter these statements.
+    static List<String> mysqlIndexGuard(String table, String index, boolean create, String sql) {
+        String exists = "exists (select 1 from information_schema.statistics where table_schema = database()"
+                + " and table_name = '" + table + "' and index_name = '" + index + "')";
+        return List.of("set @meak_index_sql = if(" + (create ? "not " : "") + exists + ", '" + sql + "', 'do 0')",
+                "prepare meak_index_stmt from @meak_index_sql",
+                "execute meak_index_stmt",
+                "deallocate prepare meak_index_stmt",
+                "set @meak_index_sql = null");
     }
 
     private static boolean isReservedWord(String identifier) {

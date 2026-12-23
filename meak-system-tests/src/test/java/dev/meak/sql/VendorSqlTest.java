@@ -40,7 +40,11 @@ class VendorSqlTest {
                     .withEnv("MSSQL_PID", "Developer")
                     .withEnv("MSSQL_SA_PASSWORD", password)
                     .withExposedPorts(1433)
-                    .waitingFor(Wait.forLogMessage(".*SQL Server is now ready for client connections.*", 1));
+                    // The initial readiness log can precede SA password setup.
+                    .waitingFor(Wait.forSuccessfulCommand("""
+                            SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd \
+                            -S localhost -U sa -C -d tempdb -l 3 -b -Q "select 1"
+                            """));
         }
         server.withStartupTimeout(Duration.ofMinutes(4)).start();
         String address = server.getHost() + ":" + server.getFirstMappedPort();

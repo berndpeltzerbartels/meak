@@ -31,6 +31,7 @@ ext {
             "oracleJdbc"     : "23.26.4.0.0",
             "sqlServerJdbc"  : "13.6.3.jre11",
             "postgresql"     : "42.7.15",
+            "mysql"          : "26.10.0",
             "mariadb"        : "3.5.11",
             "h2"             : "2.2.224",
             "hikariCP"       : "5.1.0",

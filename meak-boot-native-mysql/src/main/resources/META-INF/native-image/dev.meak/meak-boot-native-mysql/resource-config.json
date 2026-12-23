@@ -1,0 +1,4 @@
+{
+  "resources": { "includes": [{ "pattern": "com/mysql/cj/.*[.]properties" }] },
+  "bundles": [{ "name": "com.mysql.cj.LocalizedErrorMessages" }]
+}

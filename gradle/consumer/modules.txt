@@ -23,4 +23,7 @@ validation |  | adapter-spi context controller-api deserializer gson http-contro
 boot-native-h2 |  |
 boot-native-mariadb |  |
 boot-native-mongodb | mongodb | context util
+boot-native-mysql |  |
+boot-native-oracle |  |
 boot-native-postgresql |  |
+boot-native-sqlserver |  |

@@ -264,7 +264,7 @@ public class AlterTable {
                 case ORACLE -> " modify (" + columnName + " " + type + ")";
                 case SQL_SERVER -> " alter column " + columnName + " " + type;
                 case H2, POSTGRESQL -> " alter column " + columnName + " type " + type;
-                case MARIADB -> " modify column " + columnName + " " + type;
+                case MYSQL, MARIADB -> " modify column " + columnName + " " + type;
             };
         }
     }
@@ -283,7 +283,7 @@ public class AlterTable {
             return switch (dialect) {
                 case H2, POSTGRESQL, ORACLE, SQL_SERVER -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
                         + " drop constraint " + DDL.sqlIdentifier(dialect, constraintName));
-                case MARIADB -> List.of("drop index " + DDL.sqlIdentifier(dialect, constraintName)
+                case MYSQL, MARIADB -> List.of("drop index " + DDL.sqlIdentifier(dialect, constraintName)
                         + " on " + DDL.sqlIdentifier(dialect, tableName));
             };
         }
@@ -295,7 +295,7 @@ public class AlterTable {
             return switch (dialect) {
                 case H2, POSTGRESQL, ORACLE, SQL_SERVER -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
                         + " drop constraint " + DDL.sqlIdentifier(dialect, constraintName));
-                case MARIADB -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
+                case MYSQL, MARIADB -> List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
                         + " drop foreign key " + DDL.sqlIdentifier(dialect, constraintName));
             };
         }
@@ -306,7 +306,7 @@ public class AlterTable {
         public List<String> statements(SqlDialect dialect) {
             return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName) + switch (dialect) {
                 case H2, POSTGRESQL, ORACLE, SQL_SERVER -> " drop constraint " + DDL.sqlIdentifier(dialect, constraintName);
-                case MARIADB -> " drop primary key";
+                case MYSQL, MARIADB -> " drop primary key";
             });
         }
     }
@@ -319,8 +319,12 @@ public class AlterTable {
                         + DDL.sqlIdentifier(dialect, indexName) + " on " + DDL.sqlIdentifier(dialect, tableName));
                 case H2, POSTGRESQL, ORACLE -> List.of("drop index " + (ifExists ? "if exists " : "")
                         + DDL.sqlIdentifier(dialect, indexName));
-                case MARIADB -> List.of("drop index " + DDL.sqlIdentifier(dialect, indexName)
-                        + " on " + DDL.sqlIdentifier(dialect, tableName));
+                case MYSQL, MARIADB -> {
+                    String sql = "drop index " + (ifExists && dialect == SqlDialect.MARIADB ? "if exists " : "")
+                            + DDL.sqlIdentifier(dialect, indexName) + " on " + DDL.sqlIdentifier(dialect, tableName);
+                    yield ifExists && dialect == SqlDialect.MYSQL
+                            ? DDL.mysqlIndexGuard(tableName, indexName, false, sql) : List.of(sql);
+                }
             };
         }
     }
