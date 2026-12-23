@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Keep automatically included stylesheets active during SPA navigation.
+
 - Expose persistent token key providers through `meak-authentication` for both Gradle and Maven consumers.
 - Honor excluded packages during integration test discovery and serialize access to each simulated browser during background refreshes.
 

@@ -1,5 +1,6 @@
 package dev.meak.server;
 
+import dev.meak.html.HtmlParser;
 import dev.meak.resource.Resources;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,7 +41,7 @@ class RootPageServiceTest {
     }
 
     @Test
-    void addsReplaceableDefaultMainCssOnlyOnce() throws Exception {
+    void addsPersistentPublicStylesheetsOnlyOnce() throws Exception {
         var artifactRoot = resourceRoot("default-css-artifact");
         Files.writeString(artifactRoot.resolve("index.html"), """
                 <!DOCTYPE html>
@@ -49,6 +50,7 @@ class RootPageServiceTest {
                 <body></body>
                 </html>
                 """);
+        write(artifactRoot, "public/css/app.css", "body { color: red; }\n");
         write(artifactRoot, "public/default-main.css", "body { color: black; }\n");
 
         try (var classLoader = new URLClassLoader(new java.net.URL[]{artifactRoot.toUri().toURL()},
@@ -59,19 +61,15 @@ class RootPageServiceTest {
                 return service.getRootPageHtml();
             });
 
-            assertThat(rootPageHtml).contains("href=\"/default-main.css\"");
-            assertThat(countOccurrences(rootPageHtml, "href=\"/default-main.css\"")).isEqualTo(1);
+            var links = new HtmlParser().parse(rootPageHtml).getElementsByTagName("link");
+            var persistentStyles = links.stream()
+                    .filter(link -> "stylesheet".equals(link.getAttributes().get("rel")))
+                    .filter(link -> "true".equals(link.getAttributes().get("ignore")))
+                    .map(link -> link.getAttributes().get("href"))
+                    .toList();
+            assertThat(persistentStyles).containsOnlyOnce("/default-main.css", "/css/app.css");
+            assertThat(persistentStyles).containsSubsequence("/default-main.css", "/css/app.css");
         }
-    }
-
-    private int countOccurrences(String value, String needle) {
-        var count = 0;
-        var index = value.indexOf(needle);
-        while (index >= 0) {
-            count++;
-            index = value.indexOf(needle, index + needle.length());
-        }
-        return count;
     }
 
     private Path resourceRoot(String directory) throws Exception {
