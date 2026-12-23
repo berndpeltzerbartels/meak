@@ -7,9 +7,12 @@ import dev.meak.Roles;
 @Page("/page2.html")
 public class ProtectedModelDataPage2 {
 
+    int invocations;
+
     @Roles("admin")
     @ModelData("adminData")
     String value2() {
-        return "xyz";
+        invocations++;
+        return "Admin report";
     }
 }

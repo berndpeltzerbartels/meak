@@ -3,6 +3,9 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.publish.maven.MavenPublication
 
 import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 def configureScan = { task, String name, Closure resolveOwners ->
     task.group = 'verification'
@@ -27,6 +30,7 @@ def configureScan = { task, String name, Closure resolveOwners ->
         logger.lifecycle(summary)
         findings.each { coordinate, ids -> logger.error("${coordinate}: ${ids.join(', ')}") }
         if (findings) throw new GradleException("Release blocked by OSV advisories. See ${file}")
+        task.ext.scannedVersions = owners.keySet().toList().sort()
     }
 }
 
@@ -69,5 +73,29 @@ tasks.register('checkReleasePomDependencies') { task ->
                     "-PsmokeRepo=$repo", 'resolveReleasePoms'
         }
         new JsonSlurper().parse(new File(consumer, 'owners.json'), 'UTF-8')
+    }
+}
+
+// Only publish evidence from two successful scans in this invocation. Never reuse build reports.
+tasks.register('releaseSecurityReport') {
+    group = 'verification'
+    description = 'Records a versioned OSV snapshot for the public release documentation.'
+    dependsOn 'checkReleaseDependencies', 'checkReleasePomDependencies'
+    doLast {
+        def version = project.projectVersion.toString()
+        def scans = [gradle: tasks.checkReleaseDependencies, pom: tasks.checkReleasePomDependencies]
+        def versions = scans.collectEntries { name, scan ->
+            if (!scan.ext.has('scannedVersions') || !scan.ext.scannedVersions) {
+                throw new GradleException("Missing completed OSV scan: ${name}")
+            }
+            [(name): scan.ext.scannedVersions]
+        }
+        def report = [version: version, checked: LocalDate.now(ZoneOffset.UTC).toString(),
+                      advisories: 0, runtimeVersions: versions]
+        def target = version ==~ /[0-9]+[.][0-9]+[.][0-9]+/ ?
+                project.file("docs/framework/security-reports/${version}.json") :
+                project.layout.buildDirectory.file('reports/security/snapshot.json').get().asFile
+        target.parentFile.mkdirs()
+        target.setText(JsonOutput.prettyPrint(JsonOutput.toJson(report)) + '\n', 'UTF-8')
     }
 }

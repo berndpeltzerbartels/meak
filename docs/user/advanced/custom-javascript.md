@@ -7,6 +7,8 @@ browsers do not execute script tags that are inserted into the DOM later as part
 
 Use a JavaScript extension when project code needs browser-side behavior that is not covered by normal MEAK templates.
 
+Treat extension scripts as trusted application code. Keep untrusted values in data, use `textContent` for text and validate URL destinations before binding them. Never turn user input into script source, inline event handlers or HTML. Keep secrets and permission checks on the server.
+
 Integration tests do not run this JavaScript in a real browser. They use GraalVM JavaScript plus MEAK' small Java
 implementation of common browser objects. This is good for fast tests of MEAK DOM behavior, custom EL functions, and
 simple DOM manipulation, but it is not a full Web Platform implementation. See

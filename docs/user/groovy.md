@@ -15,18 +15,6 @@ Java or Kotlin; Groovy is supported on the JVM path.
 
 Use Groovy 4 or newer:
 
-Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
-
-```groovy
-// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-```
-
 `build.gradle`
 
 ```groovy

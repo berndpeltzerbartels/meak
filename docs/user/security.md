@@ -5,19 +5,11 @@
 MEAK security is role-based. Add `meak-authentication` when pages or actions should require a login. The normal page,
 frontlet, action, form, and navigation APIs stay the same.
 
+Check the [release dependency report](https://meak.dev/docs/security/dependencies.html) for the version, date and coverage of the OSV checks.
+
+**The browser can read every field sent to it.** A hidden element does not remove data from a response. For example, return a member summary with a display name and status instead of sending the account entity with private notes or password hashes. This applies to nested objects, form defaults and data returned by actions. [Protect individual records](#protect-individual-records) on the server.
+
 For a **separate login application**, start with [the three-process MEAK IDP setup](#separate-authentication-with-a-meak-idp). For **one portal login shared with remote frontlets**, the [two-process setup](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) suffices when the portal owns the passwords.
-
-Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
-
-```groovy
-// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-```
 
 `build.gradle` for MEAK Boot:
 
@@ -315,6 +307,10 @@ where the stable resource id and operation are known.
 The default local token keys are temporary. Restarting the server can require another login even when the SQL
 accounts and password hashes are still present. Use a persistent `LocalKeyProvider` when sessions must survive
 restarts. All replicas that accept the same tokens must use matching verification keys.
+
+**Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. In MEAK 0.5.1 the built-in keystore and Kubernetes providers read key material at initialization. Replacing a file alone does not reload it. MEAK may sign with any configured key ID. Adding a key does not retire the previous signing key. Coordinate changes across replicas and plan for reauthentication when removing keys.
+
+The external OpenID Connect client loads the provider's public keys when it initializes. In 0.5.1 restart the client application after the provider publishes a replacement key set. Verify sign-in after the change. Plan the transition with the provider before the old key is retired.
 
 
 For a single application with local users, use `meak-local-credentials` for password validation and provide a

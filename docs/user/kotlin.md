@@ -14,18 +14,6 @@ a runnable JVM jar or compiled to a GraalVM native executable with the MEAK Grad
 
 Use the Kotlin JVM plugin together with the MEAK Gradle plugin:
 
-Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
-
-```groovy
-// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-```
-
 `build.gradle`
 
 ```groovy

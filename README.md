@@ -2,26 +2,18 @@
 
 Build single-page applications in Java, Kotlin or Groovy with server-side controllers and HTML templates. MEAK handles navigation, form submission, validation feedback and partial updates. You can build the application with Gradle or Maven without npm, a separate frontend build or handwritten JavaScript.
 
+## Security
+
+The [release dependency report](https://meak.dev/docs/security/dependencies.html) identifies the MEAK version, scan date and exact external runtime libraries checked against OSV. The release build checks transitive dependencies through both Gradle and Maven POM metadata. A matching advisory or incomplete check blocks packaging.
+
+Check your application's resolved dependencies too. Only send fields the signed-in user may see. Enforce permissions on the server for every read and change. See the [security guide](docs/user/security.md).
+
 ## Try it
 
 - [Build a workshop price calculator](https://meak.dev/docs/getting-started/quickstart.html) with the language and runtime of your choice. The tutorial includes a Gradle wrapper download and a MEAK integration test.
 - [Follow the Spring Boot walkthrough](docs/user/quickstart.md) for forms, SQL and access control.
 - [Troubleshoot common errors](docs/user/troubleshooting.md).
 - [Read the user guide](docs/user/README.md) or look up a [task, tag or annotation](docs/reference-map.md).
-
-### Gradle plugin setup
-
-Put this block first in `settings.gradle`. If `pluginManagement` already exists, add `mavenCentral()` to its repositories and keep the existing entries.
-
-```groovy
-// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-```
 
 For a standalone Java application, add `build.gradle`. The plugin supplies the test starter and annotation processor.
 

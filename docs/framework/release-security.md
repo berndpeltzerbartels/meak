@@ -23,6 +23,17 @@ different versions through dependency management. Check the application's own cl
 as well, including dependencies it supplies such as Spring Boot. Build-only dependencies,
 test-only classpaths, JavaScript packages and application source code are outside this check.
 
+## Publishing the check result
+
+`createReleaseZip` depends on `releaseSecurityReport`. The latter runs both checks and writes
+`docs/framework/security-reports/<version>.json` for a numbered release. Snapshot builds write only to
+`build/reports/security/snapshot.json`. Commit the numbered result with the release after the build succeeds.
+Use `./gradlew releaseSecurityReport` from the matching release sources to repeat both checks.
+
+The website guide build reads the file matching its version and generates the dependency page, public JSON,
+LLM summary and MCP entry. A missing or mismatched report stops the build. Regenerate the guide, search
+index and MCP export together. Publish only after verifying the release on Maven Central.
+
 ## Verifying consumer dependencies
 
 Run `./gradlew checkConsumerDependencies` to publish locally and test the staged

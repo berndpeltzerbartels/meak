@@ -25,14 +25,6 @@ Start in an empty directory. Create `settings.gradle` below, run `gradle wrapper
 `settings.gradle`
 
 ```groovy
-// Temporary: remove this block once the MEAK plugin version is available on the Gradle Plugin Portal.
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-
 rootProject.name = "my-meak-app"
 ```
 

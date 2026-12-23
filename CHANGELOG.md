@@ -4,6 +4,7 @@
 
 ### Documentation
 
+- Generate a dated dependency report from both release OSV checks and document browser-visible data and signing key changes.
 - Show how to link to a record by ID and read the page’s path and query parameters directly in frontlets and modals.
 
 ### Build

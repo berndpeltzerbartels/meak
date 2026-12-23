@@ -645,7 +645,7 @@ tasks.named('checkReleasePomDependencies') {
 apply from: "gradle/dependency-usage.gradle"
 
 task createReleaseZip(type: JavaExec) {
-    dependsOn "checkReleaseDependencies", "checkReleasePomDependencies", "checkDependencyUsage"
+    dependsOn "releaseSecurityReport", "checkDependencyUsage"
     group = 'distribution'
     description = 'Creates a zip file with all release artifacts for Maven Central.'
 
