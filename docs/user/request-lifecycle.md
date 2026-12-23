@@ -34,6 +34,17 @@ The initial load runs the page data methods, evaluates template expressions, pro
 renders the HTML document. If the page contains frontlet containers, the configured frontlets are loaded as part of that
 rendering flow.
 
+## Handle a missing record
+
+If a lookup can return `null`, check for the missing value before rendering the details.
+`@NullAllowed` applies to input parameters. It does not annotate a `@ModelData` method or its return value.
+For the product page above, put the details inside the guarded block so a missing product has its own view.
+
+```html
+<p m:if="isEmpty(product)">Product not found.</p>
+<div m:if="notEmpty(product)">Product details</div>
+```
+
 ## Navigation Without Actions
 
 Normal page and frontlet links do not call an action method. They only tell MEAK what should be displayed next.

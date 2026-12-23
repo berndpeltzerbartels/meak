@@ -26,7 +26,7 @@ public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEve
         }
     }
 
-    private final java.util.List<Recipient> simulators = new java.util.ArrayList<>();
+    private final java.util.List<Recipient> simulators = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @Override
     public void setPushEventSimulator(PushEventSimulator simulator) {
@@ -34,21 +34,17 @@ public class TestRefreshEventPublisher implements RefreshEventPublisher, PushEve
     }
 
     void register(PushEventSimulator simulator, UserAccount account, Supplier<String> clientId) {
-        synchronized (IntegrationTestContext.SYNC_LOCK) {
-            simulators.add(new Recipient(simulator, account, clientId));
-        }
+        simulators.add(new Recipient(simulator, account, clientId));
     }
 
     @Override
     public void publish(RefreshEvent refreshEvent) {
-        synchronized (IntegrationTestContext.SYNC_LOCK) {
-            assertSimulatorPresent();
-            // A controller called by JavaScript must return before the refresh can reenter it.
-            simulators.stream()
-                    .filter(recipient -> refreshEvent.getTargets().stream().anyMatch(recipient::matches))
-                    .forEach(recipient -> PolyglotPromises.afterJavascript(
-                            () -> recipient.simulator().simulatePushEvent(refreshEvent.getEventKey())));
-        }
+        assertSimulatorPresent();
+        // A controller called by JavaScript must return before the refresh can reenter it.
+        simulators.stream()
+                .filter(recipient -> refreshEvent.getTargets().stream().anyMatch(recipient::matches))
+                .forEach(recipient -> PolyglotPromises.afterJavascript(
+                        () -> recipient.simulator().simulatePushEvent(refreshEvent.getEventKey())));
     }
 
     private void assertSimulatorPresent() {

@@ -38,12 +38,12 @@ public class IntegrationTestContext {
         return new Builder();
     }
 
-    IntegrationTestContext(Collection<String> packages, UserAccount userAccount, String userPassword, Collection<Object> singletons,
+    IntegrationTestContext(Collection<String> packages, Collection<String> ignored, UserAccount userAccount, String userPassword, Collection<Object> singletons,
                            Collection<Class<? extends Annotation>> componentAnnotations,
                            Collection<Class<? extends Annotation>> beanMethodAnnotations,
                            Collection<Class<? extends Annotation>> beanInitAnnotations,
                            Collection<Class<? extends Annotation>> dependencyFieldAnnotations, Map<Class<?>, Object> mocks) {
-        this.appContext = internalContext(packages, singletons, componentAnnotations, beanMethodAnnotations,
+        this.appContext = internalContext(packages, ignored, singletons, componentAnnotations, beanMethodAnnotations,
                 beanInitAnnotations, dependencyFieldAnnotations, mocks);
         this.userAccount = userAccount;
         this.userPassword = userPassword;
@@ -185,12 +185,28 @@ public class IntegrationTestContext {
         return appContext.getSingletons().stream().filter(type::isInstance).toList();
     }
 
-    private AppContext internalContext(Collection<String> packages, Collection<Object> singletons,
+    private AppContext internalContext(Collection<String> packages, Collection<String> ignored, Collection<Object> singletons,
                                        Collection<Class<? extends Annotation>> componentAnnotations,
                                        Collection<Class<? extends Annotation>> beanMethodAnnotations,
                                        Collection<Class<? extends Annotation>> beanInitAnnotations,
                                        Collection<Class<? extends Annotation>> dependencyFieldAnnotations, Map<Class<?>, Object> mocks) {
-        var builder = new AppContextBuilderImpl().withStrictFields();
+        var builder = new AppContextBuilderImpl() {
+            @Override
+            protected PackageScanResult scanResult(Annotations annotations) {
+                var result = super.scanResult(annotations);
+                if (!ignored.isEmpty()) {
+                    result.getAnnotatedComponentClasses().removeIf(this::excluded);
+                    result.getProxyInterfacesByFactory().values().forEach(types -> types.removeIf(this::excluded));
+                    result.getProxyInterfacesByFactory().values().removeIf(Collection::isEmpty);
+                }
+                return result;
+            }
+
+            private boolean excluded(Class<?> type) {
+                String name = type.getPackageName();
+                return ignored.stream().anyMatch(pkg -> name.equals(pkg) || name.startsWith(pkg + "."));
+            }
+        }.withStrictFields();
         mocks.forEach(builder::withOverride);
         builder.withMeak()
                 .withSingleton(new UserContextFaker());
@@ -293,7 +309,7 @@ public class IntegrationTestContext {
         }
 
         public IntegrationTestContext build() {
-            return new IntegrationTestContext(packages, userAccount, userPassword, singletons, componentAnnotations,
+            return new IntegrationTestContext(packages, ignorePackages, userAccount, userPassword, singletons, componentAnnotations,
                     beanMethodAnnotations, beanInitAnnotations, dependencyFieldAnnotations, mocks);
         }
 
@@ -307,6 +323,7 @@ public class IntegrationTestContext {
             return this;
         }
 
+        /** Excludes the package and its subpackages from discovery. Explicit singletons are retained. */
         public Builder withoutPackage(String packageName) {
             ignorePackages.add(packageName);
             return this;

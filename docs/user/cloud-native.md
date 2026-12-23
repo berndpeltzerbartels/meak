@@ -16,7 +16,7 @@ Use `meak-boot-native` instead of `meak-boot`:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -306,6 +306,17 @@ logs without requiring every application to add a logging backend first. The def
 and writes to the process output, which fits container platforms and local native executables.
 
 Applications that need another logging backend can replace the default through normal Gradle dependency management.
+
+## Bind the server to localhost
+
+For a standalone MEAK Boot or HTTP service **from 0.6.0**, set `meak.server.host=127.0.0.1` in
+`application.properties` or set `MEAK_SERVER_HOST=127.0.0.1`. Omit the setting to listen on all interfaces.
+A blank or unresolvable value fails startup. For a service on a remote machine, use
+`ssh -NT -L 127.0.0.1:8080:127.0.0.1:8080 user@host` and open `http://127.0.0.1:8080/`.
+
+In a bridged Docker container leave the process listening on the container interface and publish
+`-p 127.0.0.1:8080:8080` on the host. Binding to loopback inside the container would prevent port forwarding.
+In 0.5.1 the standalone server has no bind-host setting. Spring Boot applications use Spring's `server.address`.
 
 ## Standalone HTTP services
 

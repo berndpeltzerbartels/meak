@@ -14,6 +14,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class IntegrationTestContextBuilderTest {
 
     @Test
+    void ignoredPackageSkipsDiscoveredConfigurationButKeepsExplicitFixture() {
+        var replacement = new SpringLikeProductCatalog("fixture");
+        var context = IntegrationTestContext.builder()
+                .withBasePackageClass(IntegrationTestContextBuilderTest.class)
+                .withComponentAnnotation(SpringLikeConfiguration.class)
+                .withBeanMethodAnnotation(SpringLikeBean.class)
+                .withoutPackage(SpringLikeProductConfig.class.getPackageName())
+                .withSingleton(replacement)
+                .build();
+        assertThat(context.getSingleton(SpringLikeProductCatalog.class)).isSameAs(replacement);
+    }
+
+    @Test
     void principalOnlyDoesNotSeedAccountsOrCredentials() {
         var user = new UserAccountImpl();
         user.setUserId("alice");

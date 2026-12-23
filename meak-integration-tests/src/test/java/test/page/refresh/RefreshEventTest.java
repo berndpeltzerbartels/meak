@@ -23,6 +23,28 @@ class RefreshEventTest {
 
     private IntegrationTestContext context;
 
+    @Test
+    void backgroundRefreshAndDirectClientNavigationShareOneJavascriptContext() throws Exception {
+        var client = context.openPage(MatchPage.class);
+        var publisher = context.getSingleton(TestRefreshEventPublisher.class);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var updates = pool.submit(() -> {
+                start.await();
+                for (int i = 0; i < 10; i++) publisher.publishToAll("score-updated");
+                return true;
+            });
+            start.countDown();
+            for (int i = 0; i < 10; i++) client.openPage("/matchPage.html");
+            assertThat(updates.get(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThat(client.getDocument().getElementById("match-title").getInnerText())
+                    .isEqualTo("Home FC vs. Away United");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     @BeforeEach
     void init() {
         context = IntegrationTestContext.builder()

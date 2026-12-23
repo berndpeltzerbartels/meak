@@ -17,6 +17,7 @@ For a new build, start with the [Gradle settings](gradle-plugin.md) or the [Mave
 Read these chapters to build normal MEAK applications:
 
 - [Runtime and dependency model](runtime-and-dependencies.md)
+- [Dependency matrix](dependency-matrix.md)
 - [MEAK Boot Native and cloud-native native-image builds](cloud-native.md)
 - [Gradle plugin and tools](gradle-plugin.md)
 - [Groovy support](groovy.md)

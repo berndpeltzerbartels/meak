@@ -33,7 +33,13 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 - [Schedule a background job](howtos.md#schedule-a-background-job)
 
+**Authentication**
+
+- [Keep users signed in across restarts](howtos.md#keep-users-signed-in-across-restarts)
+
 **HTTP services**
+
+- [Download a file](howtos.md#download-a-file)
 
 - [Validate a postal code and recipient list](howtos.md#validate-a-postal-code-and-recipient-list)
 - [Read HTTP parameters and set a response header](howtos.md#read-http-parameters-and-set-a-response-header)
@@ -90,6 +96,94 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 - [Notify one signed-in user](howtos.md#notify-one-signed-in-user)
 - [Test that a failed save sends no event](howtos.md#test-that-a-failed-save-sends-no-event)
 - [Move business rules into a service](howtos.md#move-business-rules-into-a-service)
+
+## Keep users signed in across restarts
+
+**MEAK Boot 0.6.0 or later, JDK 21.** Start with [local authentication](security.md#local-authentication).
+The runtime and `meak-authentication` provide the types below. Keep your existing credential store.
+SQL passwords can survive a restart while cookies become invalid because the default signing keys are temporary.
+
+Run this once in a private directory outside the project and Docker build context. Keep the files across deployments.
+
+```sh
+umask 077
+mkdir token-keys
+openssl rand -hex 32 > token-keys/password
+keytool -genkeypair -alias login-1 -keyalg RSA -keysize 3072 -validity 365 \
+  -dname "CN=MEAK token signing" -storetype PKCS12 -keystore token-keys/tokens.p12 \
+  -storepass:file token-keys/password -keypass:file token-keys/password
+```
+
+Mount the directory read-only in the application container, for example with
+`--mount type=bind,src="$PWD/token-keys",dst=/run/secrets/meak,readonly`. Only the application user
+should be able to read both files. Never copy them into the image. Put `TokenKeys.java` under the scanned
+application package and adjust the package declaration.
+
+```java
+package example.security;
+
+import dev.meak.auth.LocalJavaKeyStoreKeyProvider;
+import dev.meak.auth.LocalKeyProvider;
+import dev.meak.context.Bean;
+import dev.meak.context.Component;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+@Component
+public class TokenKeys {
+    @Bean
+    public LocalKeyProvider tokenKeys() throws IOException {
+        Path dir = Path.of("/run/secrets/meak");
+        String password = Files.readString(dir.resolve("password")).stripTrailing();
+        return new LocalJavaKeyStoreKeyProvider(
+                dir.resolve("tokens.p12").toString(), password, password);
+    }
+}
+```
+
+**Watch for** · Mount the same key store on each restart. A replacement key invalidates existing tokens.
+
+**Check** · Sign in, restart the application with the same files, and open a protected URL in a new tab in the same browser.
+An unexpired session should still work. Existing tokens issued with earlier temporary keys require a fresh login once.
+These keys sign application tokens. They are separate from TLS certificates.
+
+## Download a file
+
+For a public text download in a MEAK Boot JVM app use `meak-boot-http` as the runtime.
+Put this controller in the application package. Use fixed file names and check authorization server-side
+before returning any private content.
+
+```java
+package example;
+
+import dev.meak.http.ContentType;
+import dev.meak.http.Controller;
+import dev.meak.http.Get;
+import dev.meak.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+
+@Controller
+public class DownloadController {
+    @Get("/downloads/example.txt")
+    public void download(HttpResponse response) {
+        response.setStatusCode(200);
+        response.setContentType(ContentType.TEXT_PLAIN);
+        response.addHeader("Content-Disposition", "attachment; filename=example.txt");
+        response.setBody("Example".getBytes(StandardCharsets.UTF_8));
+    }
+}
+```
+
+Use a normal link in the page template.
+
+```html
+<a href="/downloads/example.txt" download="example.txt">Download example</a>
+```
+
+**Watch for** · A file download needs an HTTP response with an attachment header. A page navigation returns HTML.
+
+**Check** · Open the link. Verify the filename and the content of the downloaded file.
 
 ## Add a page
 

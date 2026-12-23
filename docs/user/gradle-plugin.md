@@ -11,7 +11,7 @@ Use the plugin when you want the usual MEAK layout:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 ```
 
@@ -354,7 +354,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.5.1"
+    testImplementation "dev.meak:meak-boot-starter-test:0.6.0"
 }
 ```
 
@@ -397,7 +397,7 @@ For an existing application, import the BOM to align MEAK versions. Declare the 
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.5.1</meak.version>
+    <meak.version>0.6.0</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

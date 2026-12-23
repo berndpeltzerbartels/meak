@@ -4,12 +4,17 @@
 
 ### Added
 
+- Bind the standalone server to a specific interface with `meak.server.host` or `MEAK_SERVER_HOST`.
+
 - Schema migrations can depend on several change-set IDs. Use `foreignKey("customers", "id")` to reference a column created in another migration.
 
 - MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-boot-native-mysql` driver module.
 - Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-boot-native-oracle` and `meak-boot-native-sqlserver`.
 
 ### Fixed
+
+- Expose persistent token key providers through `meak-authentication` for both Gradle and Maven consumers.
+- Honor excluded packages during integration test discovery and serialize access to each simulated browser during background refreshes.
 
 - The Gradle plugin packages native proxy metadata for repository interfaces declared in library modules. Rebuild the library JAR before compiling its consuming native application.
 
@@ -36,6 +41,8 @@
 - Show how to link to a record by ID and read the page’s path and query parameters directly in frontlets and modals.
 
 ### Tests
+
+- Match the case of the checkbox template on Linux and fix locale-dependent test results. Allow for cold JVM startup on slower build hosts.
 
 - Restore coverage for protected model data, browser storage and page loading. Run JDBC OUT parameter tests on MariaDB and PostgreSQL only.
 

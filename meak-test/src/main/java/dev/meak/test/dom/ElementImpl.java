@@ -181,14 +181,14 @@ public class ElementImpl extends NodeImpl implements Element {
     }
 
     void addEventListener(String event, Function<Object, Object> listener) {
-        eventListeners.computeIfAbsent(event, k -> new ArrayList<>()).add(listener);
+        eventListeners.computeIfAbsent(event, k -> new ArrayList<>()).add(PolyglotPromises.domListener(listener));
     }
 
     Object fireEvent(String event, Object data) {
         Object result = null;
         if (eventListeners.containsKey(event)) {
             for (var listener : eventListeners.get(event)) {
-                result = PolyglotPromises.execute(() -> listener.apply(data));
+                result = listener.apply(data);
             }
         }
         return result;

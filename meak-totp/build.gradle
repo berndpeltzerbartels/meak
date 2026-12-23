@@ -80,3 +80,9 @@ publishing {
         }
     }
 }
+
+// These fixtures assert German validation messages and date formats on every host.
+tasks.named('test', Test) {
+    systemProperty 'user.language', 'de'
+    systemProperty 'user.country', 'DE'
+}

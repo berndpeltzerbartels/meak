@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.Function;
 
 public final class PolyglotPromises {
 
@@ -18,13 +19,24 @@ public final class PolyglotPromises {
     }
 
     public static Object execute(Supplier<Object> invocation) {
-        if (current.get() != null) {
-            return await(invocation.get());
-        }
+        return execute(null, invocation);
+    }
+
+    // DOM listeners run later on the test thread. Capture the owning JS context
+    // while JS registers the listener so clicks and background pushes share its gate.
+    public static Function<Object, Object> domListener(Function<Object, Object> listener) {
+        var state = current.get();
+        Object gate = state == null ? null : state.gate;
+        return event -> execute(gate, () -> listener.apply(event));
+    }
+
+    static Object execute(Object gate, Supplier<Object> invocation) {
+        var outer = current.get();
+        if (outer != null) return invoke(outer, gate, invocation);
         var state = new Invocation();
         current.set(state);
         try {
-            var result = await(invocation.get());
+            var result = invoke(state, gate, invocation);
             while (state.failure == null && !state.callbacks.isEmpty()) {
                 state.callbacks.removeFirst().run();
             }
@@ -67,7 +79,23 @@ public final class PolyglotPromises {
         }
     }
 
+    private static Object invoke(Invocation state, Object gate, Supplier<Object> invocation) {
+        if (gate == null) return await(invocation.get());
+        // Settle the promise inside the gate, but deliver follow-up events outside
+        // it. Holding two browser locks during a broadcast could deadlock clients.
+        synchronized (gate) {
+            var previous = state.gate;
+            state.gate = gate;
+            try {
+                return await(invocation.get());
+            } finally {
+                state.gate = previous;
+            }
+        }
+    }
+
     private static final class Invocation {
+        private Object gate;
         private final ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
         private RuntimeException failure;
     }

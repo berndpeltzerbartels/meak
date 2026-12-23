@@ -7,7 +7,7 @@ http-controller | context controller-api resources | gson util
 http-controller-native | context controller-api deserializer gson http-controller resources security-common util | adapter-spi
 test | html security-common validation | adapter-spi authentication authentication-api context controller-api deserializer gson http-client http-controller idp-client javascript resources server token util
 boot-starter-test | boot-test-jupiter context html security-common test validation | adapter-spi authentication authentication-api controller-api deserializer gson http-client http-controller idp-client javascript resources server token util
-authentication | authentication-api idp-client | context controller-api gson http-client security-common token util
+authentication | authentication-api idp-client token | context controller-api gson http-client security-common util
 local-credentials | authentication-api | context util
 local-credentials-sql | authentication-api local-credentials sql | context controller-api gson http-controller resources util
 idp-server | authentication-api idp-credentials security-common token | context controller-api util

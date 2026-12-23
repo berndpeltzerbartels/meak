@@ -38,6 +38,23 @@ class NettyServerTest {
     }
 
     @Test
+    void configuredHostBindsLoopbackAndNeverFallsBackForInvalidInput() {
+        String old = System.getProperty("meak.server.host");
+        try {
+            System.setProperty("meak.server.host", "127.0.0.1");
+            assertThat(NettyServer.bindAddress(8081)).isEqualTo(new java.net.InetSocketAddress("127.0.0.1", 8081));
+            for (String invalid : java.util.List.of(" ", "https://localhost:8080")) {
+                System.setProperty("meak.server.host", invalid);
+                org.assertj.core.api.Assertions.assertThatThrownBy(() -> NettyServer.bindAddress(80))
+                        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("meak.server.host");
+            }
+        } finally {
+            if (old == null) System.clearProperty("meak.server.host");
+            else System.setProperty("meak.server.host", old);
+        }
+    }
+
+    @Test
     void stopClosesStartedServerPromptly() throws Exception {
         NettyServer server = new NettyServer(mock(NettyHttpServerHandler.class), uploadConfiguration());
         server.setPort(0);

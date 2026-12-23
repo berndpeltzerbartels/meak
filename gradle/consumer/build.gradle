@@ -33,6 +33,10 @@ entries.each { line ->
     if (entry in ['boot', 'boot-native', 'boot-http']) consumer.java.srcDir('boot')
     if (entry in ['http-controller', 'http-controller-native', 'spring', 'boot-http']) consumer.java.srcDir('http')
     if (entry in ['test', 'boot-starter-test']) consumer.java.srcDir('testApi')
+    if (entry == 'authentication') consumer.java.srcDir('authentication')
+    if (entry == 'idp-server') consumer.java.srcDir('issuer')
+    if (entry == 'local-credentials-sql') consumer.java.srcDir('localLogin')
+    if (entry == 'idp-credentials-sql') consumer.java.srcDir('issuerLogin')
     if (entry == 'boot-starter-test') consumer.java.srcDir('starter')
 
     verify.configure {
@@ -70,6 +74,17 @@ entries.each { line ->
                     componentFilter { it.group == 'dev.meak' }
                 }.artifacts.artifacts
                 def present = artifacts.collect { it.id.componentIdentifier.module }
+                // Test helpers ship a login implementation. Production runtimes must
+                // stay optional for apps with no login or a non-SQL account store.
+                def forbidden = []
+                if (entry in ['boot', 'boot-native', 'spring', 'boot-http', 'http-controller', 'http-controller-native']) {
+                    forbidden += ['meak-authentication', 'meak-test', 'meak-idp-server']
+                }
+                if (entry in ['authentication', 'idp-server']) {
+                    forbidden += ['meak-local-credentials-sql', 'meak-idp-credentials-sql', 'meak-sql']
+                }
+                def leaked = present.intersect(forbidden)
+                if (leaked) throw new GradleException("meak-$entry ($format, $scope) unexpectedly pulls in $leaked")
                 def expected = [entry] + api.tokenize() + (scope == 'runtime' ? runtime.tokenize() : [])
                 def missing = expected.collect { "meak-$it".toString() } - present
                 if (missing) throw new GradleException("meak-$entry ($format, $scope) lost ${missing.join(', ')}")

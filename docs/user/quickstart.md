@@ -37,7 +37,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 group = "example"
@@ -84,7 +84,7 @@ Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. Th
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.5.1</meak.version>
+    <meak.version>0.6.0</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

@@ -63,7 +63,17 @@ public class NettyServer {
         throw new IllegalArgumentException("Invalid port number: " + value + ". Use --port=8080 or set meak.server.port to 0..65535.");
     }
 
+    static java.net.InetSocketAddress bindAddress(int port) {
+        String host = dev.meak.context.ApplicationProperties.getProperty("meak.server.host");
+        if (host == null) return new java.net.InetSocketAddress(port);
+        if (host.isBlank()) throw new IllegalArgumentException("meak.server.host must not be blank");
+        var address = new java.net.InetSocketAddress(host.trim(), port);
+        if (address.isUnresolved()) throw new IllegalArgumentException("Cannot resolve meak.server.host: " + host);
+        return address;
+    }
+
     public void start() throws InterruptedException {
+        var address = bindAddress(port);
         if (org.slf4j.LoggerFactory.getILoggerFactory() instanceof org.slf4j.helpers.NOPLoggerFactory) {
             System.err.println("MEAK: SLF4J logging is disabled. Add a runtime provider such as slf4j-simple for server diagnostics.");
         }
@@ -91,7 +101,7 @@ public class NettyServer {
                     .childOption(ChannelOption.WRITE_BUFFER_WATER_MARK, new WriteBufferWaterMark(32 * 1024, 64 * 1024))
                     .childHandler(newChannelInitializer());
 
-            ChannelFuture bindFuture = bootstrap.bind(port).sync();
+            ChannelFuture bindFuture = bootstrap.bind(address).sync();
             serverChannelRef.set(bindFuture.channel());
             port = ((java.net.InetSocketAddress) bindFuture.channel().localAddress()).getPort();
             System.out.println("Server started on port " + port);

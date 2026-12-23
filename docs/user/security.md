@@ -16,7 +16,7 @@ For a **separate login application**, start with [the three-process MEAK IDP set
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -36,7 +36,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -306,7 +306,7 @@ where the stable resource id and operation are known.
 
 The default local token keys are temporary. Restarting the server can require another login even when the SQL
 accounts and password hashes are still present. Use a persistent `LocalKeyProvider` when sessions must survive
-restarts. All replicas that accept the same tokens must use matching verification keys.
+restarts. See [Keep users signed in across restarts](howtos.md#keep-users-signed-in-across-restarts) for a tested Docker setup. All replicas that accept the same tokens must use matching verification keys.
 
 **Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. In MEAK 0.5.1 the built-in keystore and Kubernetes providers read key material at initialization. Replacing a file alone does not reload it. MEAK may sign with any configured key ID. Adding a key does not retire the previous signing key. Coordinate changes across replicas and plan for reauthentication when removing keys.
 
@@ -1132,8 +1132,8 @@ Add one repository implementation to validate user passwords and client secrets.
 For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:0.5.1"
-implementation "dev.meak:meak-idp-credentials-sql:0.5.1"
+implementation "dev.meak:meak-idp-server:0.6.0"
+implementation "dev.meak:meak-idp-credentials-sql:0.6.0"
 ```
 
 In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.
@@ -1253,7 +1253,7 @@ Use three processes when credentials should belong to a separate application. Th
 | Portal | `http://localhost:8080` | Start login, handle the callback and issue local MEAK cookies. Discover the remote at port 8081. |
 | Remote application | `http://localhost:8081` | Verify the portal cookies, enforce roles and serve the frontlet and its event stream. Allow the portal origin. |
 
-Follow [the two-process configuration](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) for discovery and shared local signing keys. The IDP is a separate issuer. Do not list it in `meak.distributed.hosts` just for authentication. In the portal and remote, keep `meak-authentication`, add `meak-idp-client`, and omit the local password service and its seeding code for automatic redirection to one provider. Provide the following component in both MEAK Boot applications, adjusting the package.
+Follow [the two-process configuration](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) for discovery and shared local signing keys. The IDP is a separate issuer. Do not list it in `meak.distributed.hosts` just for authentication. In the portal and remote, keep `meak-authentication` (which includes `meak-idp-client`) and omit the local password service and its seeding code for automatic redirection to one provider. Provide the following component in both MEAK Boot applications, adjusting the package.
 
 ```java
 package example;
@@ -1292,7 +1292,7 @@ in-memory development keys.
 
 For MEAK as an IDP, this is the intended setup:
 
-- the shell application uses `meak-authentication` and `meak-idp-client`
+- the shell application uses `meak-authentication` with its included IDP client
 - each remote MEAK application also uses `meak-authentication` and configures the same MEAK IDP issuer
 - distributed routing comes from `meak-distributed`
 - remote hosts are listed in the distributed configuration so MEAK opens remote MEAK requests and remote SSE connections
