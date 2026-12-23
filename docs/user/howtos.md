@@ -15,6 +15,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 
 - [Submit a form](howtos.md#submit-a-form)
 - [Save and stay on the same page](howtos.md#save-and-stay-on-the-same-page)
+- [Navigate to another page after an action](howtos.md#navigate-to-another-page-after-an-action)
 - [Form changes disappear after an action](howtos.md#form-changes-disappear-after-an-action)
 - [Add two submit buttons](howtos.md#add-two-submit-buttons)
 - [Validate an email address](howtos.md#validate-an-email-address)
@@ -364,9 +365,59 @@ void save(@FormData("entry") Timesheet.Entry entry) {
 ```
 
 **Watch for** · A separate frontlet has its own lifecycle. Use [update events](events.md) when other components need to refresh.
-Use a navigation response only when changing the destination. For a temporary edit, [return the draft](howtos.md#form-changes-disappear-after-an-action).
+Use a [navigation response](howtos.md#navigate-to-another-page-after-an-action) only when changing the destination. For a temporary edit, [return the draft](howtos.md#form-changes-disappear-after-an-action).
 
 **Check** · Verify the form, list and total immediately after Save. Open the page again to verify storage independently.
+
+## Navigate to another page after an action
+
+**The return type of the action decides where the browser goes.** To open the detail page of a record you just
+created, return a `PageResponse` with its path variable. A `void` action stays on the current page.
+
+The form submits to the `create` action as in [Submit a form](howtos.md#submit-a-form).
+
+```html
+<form m:binding="order">
+    <input id="customer" m:binding="customer"/>
+    <m:message message-for="customer"/>
+    <button id="create" type="submit" m:action="create">Create order</button>
+</form>
+```
+
+The action saves through the service and names the target page and its `{id}`. `OrderDetailsPage` is the page from
+[Link to a record by ID](howtos.md#link-to-a-record-by-id) with `@Page("/orders/{id}/details.html")`.
+
+```java
+import dev.meak.Action;
+import dev.meak.FormData;
+import dev.meak.PageResponse;
+
+@Action("create")
+PageResponse create(@FormData("order") OrderForm form) {
+    long id = orders.create(form);
+    return PageResponse.of(OrderDetailsPage.class, "id", id);
+}
+```
+
+Choose the return value by destination.
+
+| After the action | Return |
+| --- | --- |
+| Stay and refresh the current page or frontlet | `void` |
+| Open a page without parameters | the page class, for example `OrderListPage.class` |
+| Open a page with path variables or query parameters | `PageResponse.of(...)`, `.queryParameter(...)` |
+| Replace a frontlet | the frontlet class or a `FrontletResponse` |
+| Close the dialog and reload its opener | `ModalResponse.close().reloadParent()` |
+
+If the link needs no server work, skip the action and use `m:page`, for example `<a m:page="/orders.html">Orders</a>`.
+
+**Watch for** · Return types are evaluated only after an `m:action` call, not for `m:page` links. Prefer `PageResponse`
+over building a URL string: the compiler finds the page class and the parameter name must match `{id}`. When validation
+fails or the action throws a `ValidationFailedException`, no navigation happens and the form keeps its values.
+
+**Check** · Create an order. The address changes to `/orders/<id>/details.html` and the heading shows that order.
+Browser back returns to the form. Submit an invalid value and verify the form stays with its message.
+[All navigation responses](navigation.md#choosing-the-right-tool)
 
 ## Form changes disappear after an action
 
