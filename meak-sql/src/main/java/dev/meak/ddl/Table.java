@@ -82,7 +82,18 @@ public class Table {
                         + " is not compatible with " + referencedKey.table().name() + "." + referencedColumn.name());
             }
         }
-        foreignKeys.add(new ForeignKey(referencedKey, validatedLocalColumns));
+        foreignKeys.add(new ForeignKey(referencedKey.table().name(),
+                referencedColumns.stream().map(Column::name).toList(), validatedLocalColumns));
+    }
+
+    void addForeignKey(String referencedTable, String referencedColumn, Column localColumn) {
+        DDL.validateIdentifier(referencedTable, "referenced table name");
+        DDL.validateIdentifier(referencedColumn, "referenced column name");
+        if (name.equalsIgnoreCase(referencedTable)) {
+            throw new IllegalArgumentException("Foreign key on " + name + " must not reference the same table");
+        }
+        foreignKeys.add(new ForeignKey(referencedTable, List.of(referencedColumn),
+                validateColumns("foreign key", localColumn)));
     }
 
     PrimaryKey primaryKeyForSingleReferencedColumn(Column referencedColumn) {
@@ -135,10 +146,11 @@ public class Table {
                     + " unique (" + columnNames(dialect, uniqueConstraint) + ")");
         }
         for (ForeignKey foreignKey : foreignKeys) {
-            parts.add("constraint " + DDL.sqlIdentifier(dialect, constraintName("fk_" + foreignKey.referencedKey().table().name(), foreignKey.localColumns()))
+            parts.add("constraint " + DDL.sqlIdentifier(dialect, constraintName("fk_" + foreignKey.referencedTable(), foreignKey.localColumns()))
                     + " foreign key (" + columnNames(dialect, foreignKey.localColumns()) + ") references "
-                    + DDL.sqlIdentifier(dialect, foreignKey.referencedKey().table().name()) + " ("
-                    + columnNames(dialect, foreignKey.referencedKey().columns()) + ")");
+                    + DDL.sqlIdentifier(dialect, foreignKey.referencedTable()) + " ("
+                    + foreignKey.referencedColumns().stream().map(column -> DDL.sqlIdentifier(dialect, column))
+                            .collect(Collectors.joining(", ")) + ")");
         }
         if (createIfNotExists && dialect == SqlDialect.SQL_SERVER) {
             return "if object_id(N'" + name + "', N'U') is null create table "
@@ -208,7 +220,7 @@ public class Table {
         return constraintName(name, prefix, columns.stream().map(Column::name).toList());
     }
 
-    private record ForeignKey(PrimaryKey referencedKey, List<Column> localColumns) {
+    private record ForeignKey(String referencedTable, List<String> referencedColumns, List<Column> localColumns) {
     }
 
     private record Index(String name, List<Column> columns, boolean ifNotExists) {

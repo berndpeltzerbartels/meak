@@ -644,6 +644,35 @@ List<Customer> findByLastName(String lastName);
 
 **Check** · Use an isolated MongoDB test database with matching and nonmatching documents. [Details and example](mongodb.md#repositories)
 
+<!-- since:0.6.0 -->
+## Add a foreign key across change sets
+
+When a new table references a table created in another package, use the other set's stable ID in
+`dependsOn`. For example, assume `@ChangeSet("customers")` already creates `customers.id` as a BIGINT primary key.
+
+```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
+
+@ChangeSet(value = "invoices", dependsOn = "customers")
+class InvoiceSchema {
+    @Change("001-create")
+    void create(DDL ddl) {
+        var invoices = ddl.createTable("invoices");
+        invoices.addColumn("id").bigint().generatedIdentity().primaryKey();
+        invoices.addColumn("customer_id").bigint().notNull().foreignKey("customers", "id");
+    }
+}
+```
+
+**Watch for** · Use database names in `foreignKey`. Keep the old migration unchanged. For multiple
+prerequisites see [foreign keys across change sets](sql.md#foreign-keys-across-change-sets).
+
+**Check** · Verify that a missing customer ID fails, a valid one succeeds and restarting leaves the data intact.
+
+<!-- end-since -->
+
 ## Add a database column
 
 Add a migration when a table may already exist. For a new, unapplied schema, define the column in the creation step.

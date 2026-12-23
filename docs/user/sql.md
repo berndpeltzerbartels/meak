@@ -189,50 +189,81 @@ class BaseSchema {
 }
 ```
 
-`CustomerStatusSchema.java`
+MEAK discovers these classes at startup. Within a set it runs methods alphabetically by `@Change` ID.
+Use zero-padded prefixes such as `001-create` and `002-add-status`. The table `__meak_schema_change` records
+each pair of change-set ID and change ID. Set IDs are unique across the application. Different sets can reuse
+the same change ID. MEAK skips recorded pairs and fails startup if an executed pair disappears from the application.
+Keep both IDs stable and add new changes to migrate existing installations.
+
+<!-- since:0.6.0 -->
+### Foreign keys across change sets
+
+MEAK 0.6.0 and later use `dependsOn` with change-set IDs. Classes can stay package-private in separate packages.
+For example, the `base` set above creates customers. The following independent set creates products.
+
+`ProductSchema.java`
 
 ```java
 import dev.meak.ddl.Change;
 import dev.meak.ddl.ChangeSet;
 import dev.meak.ddl.DDL;
 
-@ChangeSet(value = "customer-status", previous = BaseSchema.class)
-class CustomerStatusSchema {
+@ChangeSet("products")
+class ProductSchema {
+    @Change("001-create")
+    void create(DDL ddl) {
+        ddl.createTable("products").addColumn("id").bigint().primaryKey();
+    }
+}
+```
 
+`OrderSchema.java`
+
+```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
+
+@ChangeSet(value = "orders", dependsOn = {"base", "products"})
+class OrderSchema {
+    @Change("001-create")
+    void create(DDL ddl) {
+        var orders = ddl.createTable("orders");
+        orders.addColumn("id").bigint().generatedIdentity().primaryKey();
+        orders.addColumn("customer_id").bigint().notNull().foreignKey("customers", "id");
+        orders.addColumn("product_id").bigint().notNull().foreignKey("products", "id");
+    }
+}
+```
+
+Use the **set ID** in `dependsOn` and the **physical database names** in `foreignKey(table, column)`.
+Here `base` creates `customers`. MEAK validates the identifiers and the database checks the reference.
+When both tables are defined in the same method, `foreignKey(customers.getColumn("id"))` also checks
+the primary key and column types in the builder. A foreign key does not itself order migrations.
+
+Each set waits for all its prerequisites. Multiple sets can depend on the same ID. Among ready sets
+the lexicographically smallest ID runs first, regardless of component discovery or array order.
+Missing, repeated or blank dependencies and cycles fail before any DDL runs.
+
+Changing dependencies cannot replay or reorder recorded changes. To add a constraint to an existing
+table, use a new change with the appropriate `ALTER TABLE` statement for your database.
+
+`CustomerStatusSchema.java` shows the single-dependency form. The new column is nullable for existing rows.
+
+```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
+
+@ChangeSet(value = "customer-status", dependsOn = "base")
+class CustomerStatusSchema {
     @Change("001-add-status")
     void addStatus(DDL ddl) {
-        ddl.alterTable("customers")
-                .addColumn("status").notNull().varchar(20);
+        ddl.alterTable("customers").addColumn("status").varchar(20);
     }
 }
 ```
-
-Other schema changes follow the same pattern:
-
-```java
-import dev.meak.ddl.Change;
-import dev.meak.ddl.ChangeSet;
-import dev.meak.ddl.DDL;
-
-@ChangeSet(value = "customer-cleanup", previous = CustomerStatusSchema.class)
-class CustomerCleanupSchema {
-
-    @Change("001-rename-and-trim")
-    void renameAndTrim(DDL ddl) {
-        ddl.alterTable("customers")
-                .renameColumn("name", "display_name")
-                .alterColumn("display_name").varchar(150)
-                .dropColumn("legacy_note");
-    }
-}
-```
-
-MEAK discovers change-set classes as normal application components and executes them automatically during context startup
-when `meak-sql` and a `DataSource` are present. The internal runner creates and uses the history table
-`__meak_schema_change`. It runs only changes that are not yet recorded there. Each independent domain can start its own chain without `previous`. Change-set IDs must be unique across the application. The same change ID can occur in different sets, for example `customers/001-create` and `orders/001-create`. Keep both IDs stable after execution. For dependencies such as foreign keys, explicitly order the changes with `previous` or add a later change in the same chain. Avoid relying on the order of independent chains. Forks and cycles fail fast.
-Inside one change set, methods are executed alphabetically by their `@Change` id. If a previously executed
-`(changeSetId, changeId)` no longer exists in the discovered change sets, startup fails so accidental refactoring does
-not silently create a second migration history.
+<!-- end-since -->
 
 ## Entity Mapping
 

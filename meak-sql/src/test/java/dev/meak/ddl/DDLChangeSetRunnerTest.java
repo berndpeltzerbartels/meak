@@ -1,5 +1,6 @@
 package dev.meak.ddl;
 
+import dev.meak.sql.DataSourceProvider;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DDLChangeSetRunnerTest {
 
     @Test
-    void runsChangeSetsInChainOrderAndChangesAlphabetically() throws SQLException {
+    void runsPrerequisitesFirstAndChangesAlphabetically() throws SQLException {
         BaseSchema.invocations = 0;
         CustomerSchema.invocations = 0;
         var dataSource = dataSource("ddl-changeset-order");
@@ -42,7 +43,7 @@ class DDLChangeSetRunnerTest {
     }
 
     @Test
-    void independentChainsReuseChangeIdsAndRunOnlyOnce() throws SQLException {
+    void independentSetsReuseChangeIdsAndRunOnlyOnce() throws SQLException {
         var db = dataSource("ddl-changeset-roots");
         var runner = runner(db);
         runner.run(List.of(new BaseSchema(), new CustomerSchema()));
@@ -54,13 +55,54 @@ class DDLChangeSetRunnerTest {
     }
 
     @Test
-    void rejectsForkingChangeSetChain() {
-        var runner = runner(dataSource("ddl-changeset-fork"));
+    void supportsForksAndMultiplePrerequisitesInDeterministicOrder() throws SQLException {
+        var sets = List.of(new JoinedSchema(), new SecondChildSchema(), new BaseSchema(), new FirstChildSchema());
+        var plan = DDLChangeSetRunner.ChangePlan.create(sets);
+        assertEquals(List.of("base", "first-child", "second-child", "all-done"),
+                plan.changeSets().stream().map(DDLChangeSetRunner.ChangeSetDescriptor::id).toList());
+        for (boolean upgrade : List.of(false, true)) {
+            var db = dataSource("ddl-join-" + upgrade);
+            var runner = runner(db);
+            if (upgrade) runner.run(List.of(new BaseSchema(), new FirstChildSchema()));
+            runner.run(sets);
+            runner.run(List.of(new FirstChildSchema(), new BaseSchema(), new SecondChildSchema(), new JoinedSchema()));
+            assertEquals(5, count(db, "select count(*) from __meak_schema_change"));
+            assertEquals(1, count(db, "select count(*) from customer_orders"));
+            try (var connection = db.getConnection(); var statement = connection.createStatement()) {
+                assertThrows(SQLException.class, () -> statement.executeUpdate(
+                        "insert into customer_orders (customer_id) values (999)"));
+            }
+        }
+    }
 
-        var exception = assertThrows(IllegalStateException.class,
-                () -> runner.run(List.of(new BaseSchema(), new FirstChildSchema(), new SecondChildSchema())));
+    @Test
+    void rejectsInvalidDependenciesBeforeOpeningDatabase() {
+        var runner = new DDLChangeSetRunner(new DataSourceProvider(null) {
+            @Override
+            public DataSource dataSource() {
+                throw new AssertionError("Unexpected database access");
+            }
+        });
+        assertEquals("ChangeSet 'customer' depends on missing ChangeSet 'base'",
+                assertThrows(IllegalStateException.class, () -> runner.run(List.of(new CustomerSchema()))).getMessage());
+        assertEquals("Cyclic ChangeSet dependency: self -> self",
+                assertThrows(IllegalStateException.class, () -> runner.run(List.of(new SelfSchema()))).getMessage());
+        assertEquals("Duplicate dependency 'base' in ChangeSet 'duplicate'",
+                assertThrows(IllegalStateException.class, () -> runner.run(List.of(new BaseSchema(), new DuplicateDependency()))).getMessage());
+        assertEquals("Blank dependency in ChangeSet 'blank'",
+                assertThrows(IllegalStateException.class, () -> runner.run(List.of(new BlankDependency()))).getMessage());
+    }
 
-        assertTrue(exception.getMessage().contains("must not fork"));
+    @Test
+    void validatesDatabaseNamesAndQuotesReservedIdentifiers() {
+        var ddl = new DDL();
+        var id = ddl.createTable("orders").addColumn("owner_id").bigint();
+        assertThrows(IllegalArgumentException.class, () -> id.foreignKey("customers; drop", "id"));
+        assertThrows(IllegalArgumentException.class, () -> id.foreignKey("customers", "id)"));
+        assertThrows(IllegalArgumentException.class, () -> id.foreignKey("orders", "id"));
+        id.foreignKey("user", "key");
+        assertTrue(ddl.statements(SqlDialect.MYSQL).get(0).contains("references `user` (`key`)"));
+        assertTrue(ddl.statements(SqlDialect.SQL_SERVER).get(0).contains("references [user] ([key])"));
     }
 
     @Test
@@ -70,7 +112,7 @@ class DDLChangeSetRunnerTest {
         var exception = assertThrows(IllegalStateException.class,
                 () -> runner.run(List.of(new CycleASchema(), new CycleBSchema())));
 
-        assertTrue(exception.getMessage().contains("Cyclic ChangeSet dependency"));
+        assertEquals("Cyclic ChangeSet dependency: cycle-a -> cycle-b -> cycle-a", exception.getMessage());
     }
 
     @Test
@@ -98,7 +140,7 @@ class DDLChangeSetRunnerTest {
     }
 
     private DDLChangeSetRunner runner(DataSource dataSource) {
-        return new DDLChangeSetRunner(new dev.meak.sql.DataSourceProvider(dataSource));
+        return new DDLChangeSetRunner(new DataSourceProvider(dataSource));
     }
 
     private int count(JdbcDataSource dataSource, String sql) throws SQLException {
@@ -129,7 +171,7 @@ class DDLChangeSetRunnerTest {
         }
     }
 
-    @ChangeSet(value = "customer", previous = BaseSchema.class)
+    @ChangeSet(value = "customer", dependsOn = "base")
     static class CustomerSchema {
         static int invocations;
 
@@ -156,28 +198,47 @@ class DDLChangeSetRunnerTest {
         }
     }
 
-    @ChangeSet(value = "first-child", previous = BaseSchema.class)
+    @ChangeSet(value = "first-child", dependsOn = "base")
     static class FirstChildSchema {
         @Change("001-noop")
         void noop(DDL ddl) {
         }
     }
 
-    @ChangeSet(value = "second-child", previous = BaseSchema.class)
+    @ChangeSet(value = "second-child", dependsOn = "base")
     static class SecondChildSchema {
         @Change("001-noop")
         void noop(DDL ddl) {
         }
     }
 
-    @ChangeSet(value = "cycle-a", previous = CycleBSchema.class)
+    @ChangeSet(value = "all-done", dependsOn = {"second-child", "first-child"})
+    static class JoinedSchema {
+        @Change("001-create")
+        void create(DDL ddl) {
+            ddl.createTable("customer_orders").addColumn("customer_id").bigint()
+                    .foreignKey("demo_customer", "id");
+            ddl.sql("insert into customer_orders (customer_id) values (1)");
+        }
+    }
+
+    @ChangeSet(value = "self", dependsOn = "self")
+    static class SelfSchema {}
+
+    @ChangeSet(value = "duplicate", dependsOn = {"base", "base"})
+    static class DuplicateDependency {}
+
+    @ChangeSet(value = "blank", dependsOn = " ")
+    static class BlankDependency {}
+
+    @ChangeSet(value = "cycle-a", dependsOn = "cycle-b")
     static class CycleASchema {
         @Change("001-noop")
         void noop(DDL ddl) {
         }
     }
 
-    @ChangeSet(value = "cycle-b", previous = CycleASchema.class)
+    @ChangeSet(value = "cycle-b", dependsOn = "cycle-a")
     static class CycleBSchema {
         @Change("001-noop")
         void noop(DDL ddl) {

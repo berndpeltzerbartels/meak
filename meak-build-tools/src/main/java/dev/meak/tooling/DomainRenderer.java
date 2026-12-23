@@ -179,8 +179,8 @@ final class DomainRenderer {
 
     private String schema() {
         return "import dev.meak.ddl.Change" + end + "\nimport dev.meak.ddl.ChangeSet" + end + "\nimport dev.meak.ddl.DDL" + end
-                + "\n\n@ChangeSet(\"@table@\")\n" + (kotlin ? "" : "public ") + "class @name@Schema {\n"
-                + "    @Change(\"001-create\")\n    " + (kotlin ? "fun create@name@s(ddl: DDL)" : "public void create@name@s(DDL ddl)") + " {\n"
+                + "\n\n@ChangeSet(\"@table@\")\nclass @name@Schema {\n"
+                + "    @Change(\"001-create\")\n    " + (kotlin ? "fun create@name@s(ddl: DDL)" : "void create@name@s(DDL ddl)") + " {\n"
                 + "        " + (kotlin ? "val" : "var") + " table = ddl.createTable(\"@table@\")" + end
                 + "\n        table.addColumn(\"id\").bigint().generatedIdentity().primaryKey()" + end + "\n"
                 + lines(f -> "        table.addColumn(\"" + f.column() + "\")." + f.sql() + ".notNull()" + end)

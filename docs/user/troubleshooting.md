@@ -404,17 +404,31 @@ Keep `@Change("001-create")` and name the next change `@Change("002-add-status")
 
 **Verify** · Apply the [changes](sql.md#ddl-builder-and-change-sets) to a test database and check their order.
 
-## ChangeSet chain must not fork after {type}
+<!-- since:0.6.0 -->
+## ChangeSet '{id}' depends on missing ChangeSet '{required}'
 
-**What it means** · Two change sets specify the same predecessor.
+**What it means** · A prerequisite is absent from the discovered change sets.
 
-**How to fix it** · Link dependent sets in sequence using `previous`. Independent features may start separate chains without `previous`.
+**How to fix it** · Use the exact ID from the prerequisite's `@ChangeSet`. Include its package in the application or test context.
 
 **Example**
 
-If `CustomerStatusSchema` follows `BaseSchema` and cleanup requires the status column, use `@ChangeSet(value = "cleanup", previous = CustomerStatusSchema.class)` for cleanup.
+If `@ChangeSet("base")` creates the customers table, use `@ChangeSet(value = "orders", dependsOn = "base")`.
 
-**Verify** · Check [migration ordering](sql.md#ddl-builder-and-change-sets) and existing database history before changing a chain.
+**Verify** · Run the [migration](sql.md#foreign-keys-across-change-sets) on an empty database and restart.
+
+## Cyclic ChangeSet dependency: {path}
+
+**What it means** · The listed sets depend on one another, directly or indirectly.
+
+**How to fix it** · Separate table creation from the change that adds the mutually dependent constraints.
+
+**Example**
+
+For `customers -> orders -> customers`, create both tables first and add the cross-references in a new change set depending on both IDs.
+
+**Verify** · Check the [dependency order](sql.md#foreign-keys-across-change-sets) and preserve all recorded migration IDs.
+<!-- end-since -->
 
 ## Executed DDL changes no longer exist: {changes}
 

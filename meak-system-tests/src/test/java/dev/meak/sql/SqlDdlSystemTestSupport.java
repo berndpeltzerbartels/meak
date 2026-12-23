@@ -57,6 +57,22 @@ abstract class SqlDdlSystemTestSupport {
     }
 
     @Test
+    void referencesExistingTableByDatabaseNames() throws SQLException {
+        var ddl = new DDL(dataSource());
+        ddl.createTable("tenant_notes").addColumn("tenant_id").bigint().notNull().foreignKey("tenants", "id");
+        ddl.execute();
+        try (var connection = dataSource().getConnection(); var statement = connection.createStatement()) {
+            assertThat(statement.executeUpdate("insert into tenant_notes (tenant_id) values (1)")).isEqualTo(1);
+            assertThatThrownBy(() -> statement.executeUpdate("insert into tenant_notes (tenant_id) values (999)"))
+                    .isInstanceOf(SQLException.class);
+        } finally {
+            var cleanup = new DDL(dataSource());
+            cleanup.dropTable("tenant_notes");
+            cleanup.execute();
+        }
+    }
+
+    @Test
     void executesRawSqlStatements() throws SQLException {
         DDL ddl = new DDL(dataSource());
         ddl.sql("insert into app_users (tenant_id, email) values (1, 'raw@example.test')");

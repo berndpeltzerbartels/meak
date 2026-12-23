@@ -121,6 +121,16 @@ public class Column {
         return this;
     }
 
+    /**
+     * References a column created by another migration. Use the physical database names.
+     * Order the owning change sets via {@link ChangeSet#dependsOn()}. The database checks
+     * that the target exists and accepts the reference when the DDL executes.
+     */
+    public Column foreignKey(String referencedTable, String referencedColumn) {
+        table.addForeignKey(referencedTable, referencedColumn, this);
+        return this;
+    }
+
     public Column primaryKey() {
         table.setPrimaryKey(this);
         return this;

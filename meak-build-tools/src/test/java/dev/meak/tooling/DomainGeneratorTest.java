@@ -86,7 +86,9 @@ class DomainGeneratorTest {
             var files = new DomainRenderer(model).render();
             var mapper = files.get("src/main/java/example/book/BookMapper.java");
             assertTrue(mapper.contains(body.startsWith("public") ? "item.title = row.title;" : "item.setTitle(row.title);"));
-            assertTrue(files.get("src/main/java/example/book/BookSchema.java").contains("createBooks(DDL ddl)"));
+            var schema = files.get("src/main/java/example/book/BookSchema.java");
+            assertTrue(schema.contains("\nclass BookSchema {"));
+            assertTrue(schema.contains("\n    void createBooks(DDL ddl)"));
             assertFalse(files.containsKey(path));
         }
     }

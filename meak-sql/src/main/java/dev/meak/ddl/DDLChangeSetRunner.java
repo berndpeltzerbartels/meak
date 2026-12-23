@@ -18,7 +18,8 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
+import java.util.PriorityQueue;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -179,7 +180,7 @@ class DDLChangeSetRunner {
     record ChangeDescriptor(String id, Method method) {
     }
 
-    record ChangeSetDescriptor(String id, Class<?> type, Class<?> previous, Object instance,
+    record ChangeSetDescriptor(String id, Class<?> type, List<String> dependencies, Object instance,
                                List<ChangeDescriptor> changes) {
     }
 
@@ -188,24 +189,23 @@ class DDLChangeSetRunner {
             if (changeSetInstances == null || changeSetInstances.isEmpty()) {
                 return new ChangePlan(List.of());
             }
-            Map<Class<?>, ChangeSetDescriptor> descriptorsByClass = new LinkedHashMap<>();
-            Map<String, Class<?>> classesById = new HashMap<>();
+            Map<String, ChangeSetDescriptor> byId = new TreeMap<>();
             for (Object instance : changeSetInstances) {
                 if (instance == null) {
                     throw new IllegalStateException("ChangeSet instance must not be null");
                 }
                 var descriptor = describe(instance);
                 var type = descriptor.type();
-                if (descriptorsByClass.putIfAbsent(type, descriptor) != null) {
+                var existing = byId.putIfAbsent(descriptor.id(), descriptor);
+                if (existing != null && existing.type() == type) {
                     throw new IllegalStateException("Duplicate ChangeSet class: " + type.getName());
                 }
-                var previousClass = classesById.putIfAbsent(descriptor.id(), type);
-                if (previousClass != null) {
+                if (existing != null) {
                     throw new IllegalStateException("Duplicate ChangeSet id '" + descriptor.id() + "' on "
-                            + previousClass.getName() + " and " + type.getName());
+                            + existing.type().getName() + " and " + type.getName());
                 }
             }
-            return new ChangePlan(sort(descriptorsByClass));
+            return new ChangePlan(sort(byId));
         }
 
         Set<ChangeKey> changeKeys() {
@@ -227,7 +227,7 @@ class DDLChangeSetRunner {
             if (annotation.value().isBlank()) {
                 throw new IllegalStateException("@ChangeSet id must not be blank on " + type.getName());
             }
-            return new ChangeSetDescriptor(annotation.value(), type, annotation.previous(), instance, describeChanges(type));
+            return new ChangeSetDescriptor(annotation.value(), type, List.of(annotation.dependsOn()), instance, describeChanges(type));
         }
 
         private static Class<?> changeSetType(Object instance) {
@@ -277,54 +277,54 @@ class DDLChangeSetRunner {
             }
         }
 
-        private static List<ChangeSetDescriptor> sort(Map<Class<?>, ChangeSetDescriptor> descriptorsByClass) {
-            var roots = descriptorsByClass.values().stream()
-                    .filter(descriptor -> descriptor.previous() == ChangeSet.None.class)
-                    .sorted(Comparator.comparing(ChangeSetDescriptor::id))
-                    .toList();
-            if (roots.isEmpty()) {
-                throw new IllegalStateException("Cyclic ChangeSet dependency detected: no root ChangeSet found");
-            }
-            Map<Class<?>, List<ChangeSetDescriptor>> nextByPrevious = new HashMap<>();
-            for (ChangeSetDescriptor descriptor : descriptorsByClass.values()) {
-                if (descriptor.previous() == ChangeSet.None.class) {
-                    continue;
-                }
-                var previous = descriptorsByClass.get(descriptor.previous());
-                if (previous == null) {
-                    var previousType = descriptor.previous();
-                    if (previousType.getAnnotation(ChangeSet.class) == null) {
-                        throw new IllegalStateException("Previous class is not a ChangeSet: " + previousType.getName());
+        private static List<ChangeSetDescriptor> sort(Map<String, ChangeSetDescriptor> byId) {
+            var ready = new PriorityQueue<String>();
+            var remaining = new HashMap<String, Integer>();
+            var dependents = new HashMap<String, List<String>>();
+            for (var set : byId.values()) {
+                var required = new HashSet<String>();
+                for (String id : set.dependencies()) {
+                    if (id.isBlank()) {
+                        throw new IllegalStateException("Blank dependency in ChangeSet '" + set.id() + "'");
                     }
-                    throw new IllegalStateException("Previous ChangeSet is not included: " + previousType.getName());
+                    if (!byId.containsKey(id)) {
+                        throw new IllegalStateException("ChangeSet '" + set.id() + "' depends on missing ChangeSet '" + id + "'");
+                    }
+                    if (!required.add(id)) {
+                        throw new IllegalStateException("Duplicate dependency '" + id + "' in ChangeSet '" + set.id() + "'");
+                    }
+                    dependents.computeIfAbsent(id, ignored -> new ArrayList<>()).add(set.id());
                 }
-                nextByPrevious.computeIfAbsent(descriptor.previous(), ignored -> new ArrayList<>()).add(descriptor);
+                if (required.isEmpty()) {
+                    ready.add(set.id());
+                } else {
+                    remaining.put(set.id(), required.size());
+                }
             }
 
             List<ChangeSetDescriptor> sorted = new ArrayList<>();
-            Set<Class<?>> seen = new HashSet<>();
-            for (var root : roots) {
-                var current = root;
-                while (current != null) {
-                    if (!seen.add(current.type())) {
-                        throw new IllegalStateException("Cyclic ChangeSet dependency detected at " + current.type().getName());
+            while (!ready.isEmpty()) {
+                var id = ready.remove();
+                sorted.add(byId.get(id));
+                for (var dependent : dependents.getOrDefault(id, List.of())) {
+                    if (remaining.merge(dependent, -1, Integer::sum) == 0) {
+                        remaining.remove(dependent);
+                        ready.add(dependent);
                     }
-                    sorted.add(current);
-                    var next = nextByPrevious.getOrDefault(current.type(), List.of());
-                    if (next.size() > 1) {
-                        throw new IllegalStateException("ChangeSet chain must not fork after " + current.type().getName());
-                    }
-                    current = next.isEmpty() ? null : next.get(0);
                 }
             }
-            if (sorted.size() != descriptorsByClass.size()) {
-                var reached = sorted.stream().map(ChangeSetDescriptor::type).collect(Collectors.toSet());
-                var unreachable = descriptorsByClass.keySet().stream()
-                        .filter(type -> !reached.contains(type))
-                        .map(Class::getName)
-                        .sorted()
-                        .collect(Collectors.joining(", "));
-                throw new IllegalStateException("Unreachable or cyclic ChangeSets: " + unreachable);
+            if (!remaining.isEmpty()) {
+                // Follow unresolved prerequisites to report the cycle, excluding blocked descendants.
+                var path = new ArrayList<String>();
+                var seen = new HashSet<String>();
+                String id = remaining.keySet().stream().min(String::compareTo).orElseThrow();
+                while (seen.add(id)) {
+                    path.add(id);
+                    id = byId.get(id).dependencies().stream().filter(remaining::containsKey).findFirst().orElseThrow();
+                }
+                path.add(id);
+                throw new IllegalStateException("Cyclic ChangeSet dependency: "
+                        + String.join(" -> ", path.subList(path.indexOf(id), path.size())));
             }
             return List.copyOf(sorted);
         }
