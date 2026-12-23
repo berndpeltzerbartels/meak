@@ -66,6 +66,8 @@ class RootPageService {
         linkElement.setAttribute("rel", "stylesheet");
         linkElement.setAttribute("type", "text/css");
         linkElement.setAttribute("href", cssPath);
+        // Global styles belong to the application shell across SPA page changes.
+        linkElement.setAttribute("ignore", "true");
         headElement.appendChild(linkElement);
     }
 

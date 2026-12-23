@@ -23,6 +23,7 @@ class VendorSqlTest {
     @BeforeAll
     static void startDisposableDatabase() {
         String password = "Meak!" + UUID.randomUUID() + "9";
+        boolean emulated = !ORACLE && "true".equals(System.getenv("MEAK_TEST_SQLSERVER_VM"));
         if (ORACLE) {
             server = new GenericContainer<>("gvenzl/oracle-free:23-slim")
                     .withEnv("ORACLE_PASSWORD", password)
@@ -35,18 +36,18 @@ class VendorSqlTest {
                     || !"Y".equals(System.getenv("ACCEPT_EULA"))) {
                 throw new IllegalStateException("Set ACCEPT_EULA=Y only after accepting the SQL Server Developer terms.");
             }
-            server = new GenericContainer<>("mcr.microsoft.com/mssql/server:2022-latest")
+            server = new GenericContainer<>(emulated ? "meak-sqlvm:local" : "mcr.microsoft.com/mssql/server:2022-latest")
                     .withEnv("ACCEPT_EULA", "Y")
                     .withEnv("MSSQL_PID", "Developer")
                     .withEnv("MSSQL_SA_PASSWORD", password)
                     .withExposedPorts(1433)
                     // The initial readiness log can precede SA password setup.
-                    .waitingFor(Wait.forSuccessfulCommand("""
+                    .waitingFor(Wait.forSuccessfulCommand(emulated ? "/usr/local/bin/check-sql" : """
                             SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd \
                             -S localhost -U sa -C -d tempdb -l 3 -b -Q "select 1"
                             """));
         }
-        server.withStartupTimeout(Duration.ofMinutes(4)).start();
+        server.withStartupTimeout(Duration.ofMinutes(emulated ? 25 : 4)).start();
         String address = server.getHost() + ":" + server.getFirstMappedPort();
         String url = ORACLE ? "jdbc:oracle:thin:@//" + address + "/FREEPDB1"
                 : "jdbc:sqlserver://" + address + ";databaseName=tempdb;encrypt=true;trustServerCertificate=true";
