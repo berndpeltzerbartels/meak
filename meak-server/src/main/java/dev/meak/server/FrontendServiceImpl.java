@@ -41,19 +41,19 @@ public class FrontendServiceImpl implements FrontendService {
 
     @Override
     public ServerResponse processActionRequest(ClientRequest request) {
-        addRequestAttributes(request);
+        addRequestAttributes(request, TokenStatus.Use.ACTION);
         return applyFilterChain(request, controllerService::processActionRequest);
     }
 
     @Override
     public ServerResponse processModelDataRequest(ClientRequest request) {
-        addRequestAttributes(request);
+        addRequestAttributes(request, TokenStatus.Use.MODEL);
         return applyFilterChain(request, controllerService::processModelDataRequest);
     }
 
     @Override
     public ServerResponse processFormDataRequest(ClientRequest request) {
-        addRequestAttributes(request);
+        addRequestAttributes(request, TokenStatus.Use.MODEL);
         return applyFilterChain(request, controllerService::processFormDataRequest);
     }
 
@@ -98,8 +98,8 @@ public class FrontendServiceImpl implements FrontendService {
         return javascriptProvider.getSourceMap();
     }
 
-    private void addRequestAttributes(ClientRequest request) throws AuthenticationException {
-        var tokenStatus = new TokenStatus(request.getAccessToken(), request.getRenewToken());
+    private void addRequestAttributes(ClientRequest request, TokenStatus.Use use) throws AuthenticationException {
+        var tokenStatus = new TokenStatus(request.getAccessToken(), request.getRenewToken(), use);
         var userContext = UserContextImpl.getInstance();
         userContext.setClientId(request.getClientId());
         userContext.setLocale(request.getLocale());

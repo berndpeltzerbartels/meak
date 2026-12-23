@@ -115,6 +115,67 @@ class LocalAuthenticationIntegrationTest {
         }
 
         @Test
+        void automaticRefreshAndReconnectDoNotExtendTheSession() {
+            var service = context.getSingleton(LocalTokenService.class);
+            var pair = service.newTokens("alice");
+            var deadline = Instant.ofEpochSecond(service.decodeRenewToken(pair.getRenewToken()).getExpiresAtSeconds());
+            for (var use : Set.of(TokenStatus.Use.EVENT_STREAM, TokenStatus.Use.MODEL)) {
+                for (String access : Arrays.asList(pair.getAccessToken(), null,
+                        service.createToken(expiredAccessTokenClaims("alice")))) {
+                    var status = new TokenStatus(access, pair.getRenewToken(), use);
+                    var attributes = new TestSecurityAttributes();
+                    context.getSingleton(UserSecurityServiceImpl.class).update(status, attributes);
+                    assertThat(attributes.getUserId()).isEqualTo("alice");
+                    assertThat(status.isRenewed()).isFalse();
+                    assertThat(status.getRenewToken()).isEqualTo(pair.getRenewToken());
+                    if (use == TokenStatus.Use.EVENT_STREAM) assertThat(status.getSessionExpiresAt()).isEqualTo(deadline);
+                }
+            }
+        }
+
+        @Test
+        void expiredRefreshCookieCannotRestartAPassiveSessionEvenWithinClockSkew() {
+            var service = context.getSingleton(LocalTokenService.class);
+            var claims = service.decodeRenewToken(service.newTokens("alice").getRenewToken());
+            claims.setExpiresAtSeconds(Instant.now().getEpochSecond() - 1);
+            var status = new TokenStatus(null, service.createToken(claims), TokenStatus.Use.EVENT_STREAM);
+            var attributes = new TestSecurityAttributes();
+            context.getSingleton(UserSecurityServiceImpl.class).update(status, attributes);
+            assertThat(attributes.getUserId()).isNull();
+            assertThat(status.isRenewed()).isFalse();
+        }
+
+        @Test
+        void browserMayHaveAlreadyRemovedTheExpiredAccessCookie() {
+            var service = context.getSingleton(LocalTokenService.class);
+            var original = service.newTokens("alice");
+            var status = new TokenStatus(null, original.getRenewToken());
+            var attributes = new TestSecurityAttributes();
+
+            context.getSingleton(UserSecurityServiceImpl.class).update(status, attributes);
+
+            assertThat(attributes.getUserId()).isEqualTo("alice");
+            assertThat(attributes.getRoles()).containsExactly("USER");
+            assertThat(status.isRenewed()).isTrue();
+            assertThat(service.decodeAccessToken(status.getAccessToken()).getUserId()).isEqualTo("alice");
+            assertThat(status.getRenewToken()).isNotEqualTo(original.getRenewToken());
+        }
+
+        @Test
+        void withoutUsableRefreshCookieTheRequestRemainsAnonymous() {
+            var service = context.getSingleton(LocalTokenService.class);
+            var original = service.newTokens("alice");
+            for (String cookie : Arrays.asList(null, "", "invalid", original.getAccessToken())) {
+                var status = new TokenStatus(null, cookie);
+                var attributes = new TestSecurityAttributes();
+                context.getSingleton(UserSecurityServiceImpl.class).update(status, attributes);
+                assertThat(attributes.getUserId()).isNull();
+                assertThat(attributes.getRoles()).isEmpty();
+                assertThat(status.isRenewed()).isFalse();
+            }
+        }
+
+        @Test
         void expiredAccessTokenWithLocalUrlIssuerIsRenewedWithLocalRenewToken() {
             var localTokenService = context.getSingleton(LocalTokenService.class);
             var tokens = localTokenService.newTokens("alice");

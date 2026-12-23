@@ -115,7 +115,10 @@ class SseConnector {
 
     markConnected(endpointUrl, eventUrl) {
         this.connected = true;
+        const recovered = this.reconnectAttempts[endpointUrl] > 0;
         this.reconnectAttempts[endpointUrl] = 0;
+        // A successful stream may now be anonymous. A failed offline check proved nothing.
+        if (recovered) this.requestAuthenticationCheck(endpointUrl, true);
         console.debug('[SSE] connected to ' + eventUrl);
     }
 
@@ -182,14 +185,14 @@ class SseConnector {
         this.pendingEventTtlMs = pendingEventTtlMs || 0;
     }
 
-    requestAuthenticationCheck(endpointUrl) {
+    requestAuthenticationCheck(endpointUrl, recovered = false) {
         if (this.browserNavigationInProgress || this.appBrowserNavigationInProgress()) {
             return;
         }
         if (typeof app === 'undefined' || typeof app.checkAuthenticationAfterSseError !== 'function') {
             return;
         }
-        app.checkAuthenticationAfterSseError(endpointUrl);
+        app.checkAuthenticationAfterSseError(endpointUrl, recovered);
     }
 
     shouldIgnoreConnectionError(endpointUrl, eventSource) {

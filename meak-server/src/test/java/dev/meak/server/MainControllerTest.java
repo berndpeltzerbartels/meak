@@ -52,7 +52,7 @@ class MainControllerTest {
     }
 
     @Test
-    void subscribeToEventsWritesRenewedTokenCookiesBeforeOpeningSse() {
+    void subscribeToEventsNeverExtendsCookiesEvenWithCustomSecurityService() {
         var frontendService = mock(FrontendService.class);
         var sseEndpoint = mock(SseEndpoint.class);
         var sseService = mock(SseService.class);
@@ -74,8 +74,7 @@ class MainControllerTest {
 
         controller.subscribeToEvents(null, "client-123", "old-access-token", "old-refresh-token", request, response);
 
-        verify(response).addSecureCookie("access_token", "new-access-token", Duration.ofMinutes(5));
-        verify(response).addSecureCookie("refresh_token", "new-refresh-token", Duration.ofHours(1));
+        verify(response, never()).addSecureCookie(any(), any(), any());
         verify(sseEndpoint).open(eq(request), eq(response), any(), any());
     }
 

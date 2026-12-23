@@ -16,6 +16,21 @@ import static org.mockito.Mockito.*;
 class SseServiceTest {
 
     @Test
+    void expirationClosesOnlyTheOriginalStream() {
+        var service = new SseService(mock(UserSecurityService.class));
+        var old = openEmitter();
+        var current = openEmitter();
+        service.registerEmitter("client", "alice", old);
+        service.registerEmitter("client", "alice", current);
+        service.expireAt("client", old, java.time.Instant.now());
+        verify(old, timeout(2000)).close();
+        new SseRefreshEventPublisher(service).publish(RefreshEvent.toAll("update"));
+        verify(old, never()).send(anyString());
+        verify(current).send("data:update\n\n");
+        verify(current, never()).close();
+    }
+
+    @Test
     void publishToAllSendsEventToAllOpenEmitters() {
         var service = new SseService(mock(UserSecurityService.class));
         var emitter1 = openEmitter();

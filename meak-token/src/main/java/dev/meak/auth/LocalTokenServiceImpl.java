@@ -37,11 +37,24 @@ class LocalTokenServiceImpl implements LocalTokenService {
 
     @Override
     public ApiTokens renewTokens(String renewToken) throws InvalidTokenException {
+        return newTokens(resolveSessionAccount(renewToken));
+    }
+
+    @Override
+    public UserAccount resolveSessionAccount(String renewToken) throws InvalidTokenException {
         RenewTokenClaims oldRenewTokenClaims = decodeRenewToken(renewToken);
-        if (UserServicePlaceholder.class.isInstance(userAccountService)) {
-            return newTokens(transientUserAccount(oldRenewTokenClaims.getUserId()));
+        String userId = oldRenewTokenClaims.getUserId();
+        if (!oldRenewTokenClaims.isLocalRefresh() || userId == null || userId.isBlank()) {
+            throw new InvalidTokenException("Expected a local refresh token");
         }
-        return newTokens(oldRenewTokenClaims.getUserId());
+        if (oldRenewTokenClaims.getExpiresAtSeconds() <= java.time.Instant.now().getEpochSecond()) {
+            throw new TokenExpiredException();
+        }
+        if (UserServicePlaceholder.class.isInstance(userAccountService)) {
+            return transientUserAccount(userId);
+        }
+        return userAccountService.getUserAccount(userId)
+                .orElseThrow(() -> new InvalidTokenException("Account no longer available"));
     }
 
     @Override

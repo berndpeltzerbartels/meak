@@ -45,7 +45,7 @@ public class MainController {
             response.setBody("Missing clientId");
             return;
         }
-        var tokenStatus = new TokenStatus(accessToken, renewToken);
+        var tokenStatus = new TokenStatus(accessToken, renewToken, TokenStatus.Use.EVENT_STREAM);
         String userId;
         try {
             userId = resolveUserId(tokenStatus);
@@ -53,10 +53,12 @@ public class MainController {
             response.setStatusCode(401);
             return;
         }
-        addTokenCookiesIfRenewed(response, tokenStatus);
         String finalClientId = clientId;
         sseEndpoint.open(request, response, emitter -> {
             sseService.registerEmitter(finalClientId, userId, emitter);
+            if (userId != null && tokenStatus.getSessionExpiresAt() != null) {
+                sseService.expireAt(finalClientId, emitter, tokenStatus.getSessionExpiresAt());
+            }
             emitter.send(": connected\n\n").whenComplete((ignored, throwable) -> {
                 if (throwable != null) {
                     sseService.unregisterEmitter(finalClientId, emitter);
@@ -68,14 +70,6 @@ public class MainController {
     private String resolveUserId(TokenStatus tokenStatus) {
         var securityAttributes = new SecurityAttributesImpl(tokenStatus, userSecurityService);
         return securityAttributes.getUserId();
-    }
-
-    private void addTokenCookiesIfRenewed(HttpResponse response, TokenStatus tokenStatus) {
-        if (!tokenStatus.isRenewed()) {
-            return;
-        }
-        response.addSecureCookie("access_token", tokenStatus.getAccessToken(), tokenStatus.getExpiresIn());
-        response.addSecureCookie("refresh_token", tokenStatus.getRenewToken(), tokenStatus.getRenewExpiresIn());
     }
 
     @Get("/meak/config")
@@ -136,8 +130,9 @@ public class MainController {
     }
 
     @Post("/meak/form/action")
-    public ResponseEntity<?> onFormAction(@RequestBody ClientRequest request, @CookieValue("access_token") String accessToken, HttpRequest httpRequest) {
+    public ResponseEntity<?> onFormAction(@RequestBody ClientRequest request, @CookieValue("access_token") String accessToken, @CookieValue("refresh_token") String renewToken, HttpRequest httpRequest) {
         request.setAccessToken(accessToken);
+        request.setRenewToken(renewToken);
         request.setLocale(httpRequest.getLocale());
         return responseEntity(frontendService.processActionRequest(request));
     }
@@ -214,9 +209,9 @@ public class MainController {
     private ResponseEntity<?> responseEntity(ServerResponse serverResponse) {
         var tokenStatus = UserContextImpl.getInstance().getTokenStatus();
         var entity = ResponseEntity.status(serverResponse.getStatus()).body(serverResponse);
-        if (tokenStatus.isRenewed()) {
-            entity.addCookie("access_token", tokenStatus.getAccessToken(), tokenStatus.getExpiresIn())
-                    .addCookie("refresh_token", tokenStatus.getRenewToken(), tokenStatus.getRenewExpiresIn());
+        if (tokenStatus.getUse() == TokenStatus.Use.ACTION && tokenStatus.isRenewed()) {
+            entity.addSecureCookie("access_token", tokenStatus.getAccessToken(), tokenStatus.getExpiresIn())
+                    .addSecureCookie("refresh_token", tokenStatus.getRenewToken(), tokenStatus.getRenewExpiresIn());
         }
         return entity;
     }

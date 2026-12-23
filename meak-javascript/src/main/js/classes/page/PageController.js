@@ -41,8 +41,9 @@ class PageController {
      * @returns {Promise}
      */
     static enqueue(task) {
+        // The previous caller received its own failure. A failed request must not block later renders.
         app.renderQueue = app.renderQueue
-            .then(() => task())
+            .then(() => task(), () => task())
             .catch(error => handleError(error));
         return app.renderQueue;
     }
