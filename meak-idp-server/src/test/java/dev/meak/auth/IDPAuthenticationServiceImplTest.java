@@ -52,9 +52,13 @@ class IDPAuthenticationServiceImplTest {
 
         when(credentialService.validateUserCredentials("alice", "secret")).thenReturn(true);
 
-        var code = service.login(login);
+        login.setRedirectUri(REDIRECT_URI);
+        when(idpService.userAccount("alice")).thenReturn(Optional.of(new IDPUserInfoImpl("alice", "tv-app")));
+        when(idpService.findClientInfo("tv-app")).thenReturn(Optional.of(new IDPClientInfoImpl("tv-app", Set.of(REDIRECT_URI))));
+        var code = service.login(login, "tv-app", "challenge");
 
-        assertThat(idpCodeStore.getUserIdForCode(code)).isEqualTo("alice");
+        assertThat(idpCodeStore.consume(code)).isEqualTo(new IDPCodeStore.Grant("alice", "tv-app", REDIRECT_URI, "challenge"));
+        assertThat(idpCodeStore.consume(code)).isNull();
     }
 
     @Test
@@ -65,7 +69,7 @@ class IDPAuthenticationServiceImplTest {
 
         when(credentialService.validateUserCredentials("alice", "wrong")).thenReturn(false);
 
-        assertThrows(InvalidCredentialsException.class, () -> service.login(login));
+        assertThrows(InvalidCredentialsException.class, () -> service.login(login, "tv-app", "challenge"));
     }
 
     @Test
@@ -100,7 +104,7 @@ class IDPAuthenticationServiceImplTest {
         request.setCode("login-code");
         request.setRedirectUri(REDIRECT_URI);
 
-        idpCodeStore.store("login-code", "alice");
+        idpCodeStore.store("login-code", new IDPCodeStore.Grant("alice", "tv-app", REDIRECT_URI, "challenge"));
         when(localUrlHolder.getUrl()).thenReturn("https://idp.example");
         when(idpService.getConfig()).thenReturn(config);
         when(idpService.findClientInfo("tv-app")).thenReturn(Optional.of(
@@ -116,6 +120,7 @@ class IDPAuthenticationServiceImplTest {
 
         var response = service.provideTokens(request);
 
+        assertThrows(InvalidStateParameterException.class, () -> service.provideTokens(request));
         assertThat(response.getAccessToken()).isEqualTo("AccessTokenClaims");
         assertThat(response.getIdToken()).isEqualTo("IDTokenClaims");
         assertThat(response.getRefreshToken()).isEqualTo("RenewTokenClaims");
@@ -124,6 +129,9 @@ class IDPAuthenticationServiceImplTest {
 
         var tokenCaptor = ArgumentCaptor.forClass(TokenClaims.class);
         verify(localTokenService, times(3)).createToken(tokenCaptor.capture());
+        var identity = (IDTokenClaims) tokenCaptor.getAllValues().get(1);
+        assertThat(identity.getAudience()).isEqualTo("tv-app");
+        assertThat(identity.getNonce()).isEqualTo("challenge");
 
         assertValidity(tokenCaptor.getAllValues().get(0), config.getAccessTokenValidity());
         assertValidity(tokenCaptor.getAllValues().get(1), config.getIdTokenValidity());
@@ -135,7 +143,7 @@ class IDPAuthenticationServiceImplTest {
                     assertThat(claims.getIssuer()).isEqualTo("https://idp.example");
                     assertThat(claims.getNotBeforeSeconds()).isEqualTo(claims.getIssuedAtSeconds());
                 });
-        assertThat(idpCodeStore.getUserIdForCode("login-code")).isNull();
+        assertThat(idpCodeStore.consume("login-code")).isNull();
     }
 
     @Test
@@ -151,7 +159,7 @@ class IDPAuthenticationServiceImplTest {
         request.setCode("login-code");
         request.setRedirectUri(REDIRECT_URI);
 
-        idpCodeStore.store("login-code", "alice");
+        idpCodeStore.store("login-code", new IDPCodeStore.Grant("alice", "tv-app", REDIRECT_URI, "challenge"));
         when(localUrlHolder.getUrl()).thenReturn("https://idp.example");
         when(idpService.getConfig()).thenReturn(config);
         when(idpService.findClientInfo("tv-app")).thenReturn(Optional.of(
@@ -166,6 +174,21 @@ class IDPAuthenticationServiceImplTest {
 
         service.provideTokens(request);
 
+        assertThrows(InvalidStateParameterException.class, () -> service.provideTokens(request));
+    }
+
+    @Test
+    void rejectsCodesIssuedForAnotherClientOrRedirect() {
+        var request = new IDPTokenRequest();
+        request.setClientId("tv-app");
+        request.setClientSecret("tv-secret");
+        request.setCode("code");
+        request.setRedirectUri(REDIRECT_URI);
+        when(idpService.findClientInfo("tv-app")).thenReturn(Optional.of(new IDPClientInfoImpl("tv-app", Set.of(REDIRECT_URI))));
+        when(credentialService.validateClientSecret("tv-app", "tv-secret")).thenReturn(true);
+        idpCodeStore.store("code", new IDPCodeStore.Grant("alice", "other", REDIRECT_URI, "nonce"));
+        assertThrows(InvalidStateParameterException.class, () -> service.provideTokens(request));
+        idpCodeStore.store("code", new IDPCodeStore.Grant("alice", "tv-app", REDIRECT_URI + "/other", "nonce"));
         assertThrows(InvalidStateParameterException.class, () -> service.provideTokens(request));
     }
 

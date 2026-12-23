@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import dev.meak.auth.JsonWebKey;
 import dev.meak.auth.StateParameter;
 import dev.meak.auth.ipdclient.IDPClient;
-import dev.meak.security.SecurityUtil;
 import dev.meak.server.LocalUrlHolder;
 
 import java.time.Duration;
@@ -27,8 +26,8 @@ class ExternalIDPServiceImpl implements ExternalIDPService {
                 "?response_type=code" +
                 "&redirect_uri=" + URLEncoder.encode(getAuthenticationCallbackUrl(localUrlHolder.getUrl()), StandardCharsets.UTF_8) +
                 "&state=" + stateParameter +
-                "&nonce=" + SecurityUtil.createRandomKey(32) +
-                "&client_id=" + providerConfiguration.getClientId() +
+                "&nonce=" + StateParameter.decodeAndVerify(stateParameter).getNonce() +
+                "&client_id=" + URLEncoder.encode(getClientId(), StandardCharsets.UTF_8) +
                 "&scope=" + URLEncoder.encode(providerConfiguration.getScope(), StandardCharsets.UTF_8);
     }
 
@@ -66,16 +65,18 @@ class ExternalIDPServiceImpl implements ExternalIDPService {
     }
 
     @Override
+    public String getClientId() {
+        return providerConfiguration.getClientId();
+    }
+
+    @Override
     public String getIssuer() {
         return idpClient.getOpenIdConfig().getIssuer();
     }
 
     @Override
     public JsonWebKey getJsonWebKey(String kid) {
-        return idpClient.getPublicKeys().stream()
-                .filter(key -> key.getKeyId().equals(kid))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No JSON Web Key found with kid: " + kid));
+        return idpClient.getPublicKey(kid);
     }
 
     private String getAuthenticationCallbackUrl(String localUrl) {

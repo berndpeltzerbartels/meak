@@ -4,8 +4,6 @@ import lombok.NonNull;
 import dev.meak.auth.*;
 import dev.meak.idp.IDPResponse;
 
-import java.util.Collection;
-
 public interface IDPClient {
     /**
      * Tauscht einen Autorisierungscode gegen API-Tokens (Access- und Refresh-Token) aus.
@@ -66,5 +64,5 @@ public interface IDPClient {
 
     void loadPublicKeys() throws AuthenticationException;
 
-    Collection<JsonWebKey> getPublicKeys();
+    JsonWebKey getPublicKey(String kid);
 }

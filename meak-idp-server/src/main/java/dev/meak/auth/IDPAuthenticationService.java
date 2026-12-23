@@ -16,10 +16,12 @@ public interface IDPAuthenticationService {
      * Logs in a user with the provided credentials.
      *
      * @param login the login credentials containing username and password and state
+     * @param clientId registered client requesting login
+     * @param nonce OIDC request nonce, if supplied
      * @return a unique code representing the login session
      * @throws InvalidCredentialsException if the credentials are invalid
      */
-    String login(IDPServerLogin login) throws InvalidCredentialsException;
+    String login(IDPServerLogin login, String clientId, String nonce) throws InvalidCredentialsException;
 
     /**
      * Checks if the provided redirect URL is valid and safe for redirection.

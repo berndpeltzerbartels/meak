@@ -52,6 +52,7 @@ class TokenServiceImpl implements TokenService {
         accessTokenClaims.setClientId("meak-api");
 
         RenewTokenClaims renewTokenClaims = new RenewTokenClaims();
+        renewTokenClaims.setJwtId(SecurityUtil.createRandomKey(16));
         renewTokenClaims.setUserId(userAccount.getUserId());
         renewTokenClaims.setIssuer(issuer);
         renewTokenClaims.setClientId("meak-api");
@@ -88,12 +89,15 @@ class TokenServiceImpl implements TokenService {
 
     @Override
     public String extractKeyId(String token) throws InvalidTokenException {
-        JsonObject header = extractHeader(token);
-        if (header.has("kid")) {
-            return header.get("kid").getAsString();
-        } else {
-            throw new InvalidTokenException("Token header does not contain 'kid'");
+        try {
+            JsonObject header = extractHeader(token);
+            if (header != null && hasStringValue(header, "kid") && header.get("kid").getAsJsonPrimitive().isString()) {
+                return header.get("kid").getAsString();
+            }
+        } catch (IllegalArgumentException | com.google.gson.JsonParseException e) {
+            throw new InvalidTokenException("Invalid token header");
         }
+        throw new InvalidTokenException("Missing signing key ID");
     }
 
     @Override
@@ -125,6 +129,21 @@ class TokenServiceImpl implements TokenService {
         String[] parts = token.split("\\.");
         if (parts.length != 3) throw new InvalidTokenException("Invalid token format");
         String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+        if (claimsClass == IDTokenClaims.class) {
+            var json = gson.fromJson(payloadJson, JsonObject.class);
+            // The configured client is the only trusted audience. Accept either OIDC representation.
+            var audience = json.get("aud");
+            if (audience != null && audience.isJsonArray() && audience.getAsJsonArray().size() == 1) {
+                json.add("aud", audience.getAsJsonArray().get(0));
+            }
+            for (String claim : Set.of("iss", "aud", "sub", "nonce", "azp", "client_id")) {
+                var value = json.get(claim);
+                if (value != null && (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString())) {
+                    throw new InvalidTokenException("Invalid ID token claim: " + claim);
+                }
+            }
+            return gson.fromJson(json, claimsClass);
+        }
         return gson.fromJson(payloadJson, claimsClass);
     }
 
@@ -202,7 +221,7 @@ class TokenServiceImpl implements TokenService {
         if (claims.getIssuedAtSeconds() == null) {
             throw new InvalidTokenException("Token issued-at (iat) is missing");
         }
-        if (claims.getClientIdOrAuthorizedParty() == null || claims.getClientIdOrAuthorizedParty().isBlank()) {
+        if (!(claims instanceof IDTokenClaims) && (claims.getClientIdOrAuthorizedParty() == null || claims.getClientIdOrAuthorizedParty().isBlank())) {
             throw new InvalidTokenException("Token client_id or azp is missing or empty");
         }
 

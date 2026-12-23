@@ -12,23 +12,21 @@ public class IDPCodeStore {
 
     private final Duration expiry = Duration.ofMinutes(15);
 
-    private final Cache<String, String> codeToUserId = CacheBuilder.newBuilder()
+    record Grant(String userId, String clientId, String redirectUri, String nonce) {}
+
+    private final Cache<String, Grant> grants = CacheBuilder.newBuilder()
             .expireAfterWrite(expiry.toMinutes(), TimeUnit.MINUTES)
             .build();
 
-    public void store(String code, String userId) { // TODO Duration, here ?
-        codeToUserId.put(code, userId);
+    void store(String code, Grant grant) {
+        grants.put(code, grant);
     }
 
-    public String getUserIdForCode(String code) {
-        return codeToUserId.getIfPresent(code);
-    }
-
-    public String consume(String code) {
-        return codeToUserId.asMap().remove(code);
+    Grant consume(String code) {
+        return grants.asMap().remove(code);
     }
 
     public void invalidate(String code) {
-        codeToUserId.invalidate(code);
+        grants.invalidate(code);
     }
 }

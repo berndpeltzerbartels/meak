@@ -6,11 +6,11 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import dev.meak.auth.*;
-import dev.meak.http.client.HttpClientException;
 import dev.meak.http.client.RestClient;
+import dev.meak.http.client.HttpClientException;
 import dev.meak.idp.IDPResponse;
 
-import java.util.Collection;
+import java.time.Clock;
 import java.util.HashMap;
 
 import static java.net.URLEncoder.encode;
@@ -24,8 +24,7 @@ class IDPClientImpl implements IDPClient {
     private final IDPClientConfig idpClientConfig;
     private final String redirectUri;
     private final Gson gson;
-    @Getter
-    private Collection<JsonWebKey> publicKeys;
+    private final SigningKeyCache publicKeys = new SigningKeyCache(Clock.systemUTC(), this::fetchPublicKeys);
     @Getter
     private IDPWellKnownOpenIdConfig openIdConfig;
 
@@ -47,11 +46,13 @@ class IDPClientImpl implements IDPClient {
             var response = httpClient.doPost(getOpenIdConfig().getTokenEndpoint(), formBody, headers);
 
             if (response.getStatusCode() != 200) {
-                throw new AuthenticationException("Failed to request tokens from IDP. Status: " + response.getStatusCode() + ", Body: " + response.getContent());
+                throw new AuthenticationException("Failed to request tokens from IDP. Status: " + response.getStatusCode() + ", provider: " + getIdpId());
             }
             return IDPResponse.fromOAuth2Json(response.getContent());
-        } catch (HttpClientException e) {
-            throw new AuthenticationException("Failed to request tokens from IDP: " + e.getMessage(), e);
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (HttpClientException | RuntimeException e) {
+            throw new AuthenticationException("Failed to request tokens from provider " + getIdpId());
         }
     }
 
@@ -72,11 +73,13 @@ class IDPClientImpl implements IDPClient {
             var response = httpClient.doPost(getOpenIdConfig().getTokenEndpoint(), formBody, headers);
 
             if (response.getStatusCode() != 200) {
-                throw new AuthenticationException("Failed to renew tokens from IDP. Status: " + response.getStatusCode() + ", Body: " + response.getContent());
+                throw new AuthenticationException("Failed to renew tokens from IDP. Status: " + response.getStatusCode() + ", provider: " + getIdpId());
             }
             return gson.fromJson(response.getContent(), ApiTokens.class);
-        } catch (HttpClientException e) {
-            throw new AuthenticationException("Failed to renew tokens from IDP", e);
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (HttpClientException | RuntimeException e) {
+            throw new AuthenticationException("Failed to renew tokens from provider " + getIdpId());
         }
     }
 
@@ -91,12 +94,14 @@ class IDPClientImpl implements IDPClient {
             var response = httpClient.doGet(getOpenIdConfig().getUserInfoEndpoint(), headers);
 
             if (response.getStatusCode() != 200) {
-                throw new AuthenticationException("Failed to fetch user info from IDP. Status: " + response.getStatusCode() + ", Body: " + response.getContent());
+                throw new AuthenticationException("Failed to fetch user info from IDP. Status: " + response.getStatusCode() + ", provider: " + getIdpId());
             }
 
             return gson.fromJson(response.getContent(), UserAccountImpl.class);
-        } catch (HttpClientException e) {
-            throw new AuthenticationException("Failed to fetch user info from IDP", e);
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (HttpClientException | RuntimeException e) {
+            throw new AuthenticationException("Failed to fetch user info from provider " + getIdpId());
         }
     }
 
@@ -119,12 +124,27 @@ class IDPClientImpl implements IDPClient {
 
     @Override
     public void loadOpenIdConfig() throws Exception {
-        openIdConfig = restClient.get(idpClientConfig.getIdpServerUrl() + "/.well-known/openid-configuration", IDPWellKnownOpenIdConfig.class);
+        String issuer = idpClientConfig.getIdpServerUrl();
+        IDPWellKnownOpenIdConfig discovery;
+        try {
+            discovery = restClient.get(issuer.replaceFirst("/$", "") + "/.well-known/openid-configuration", IDPWellKnownOpenIdConfig.class);
+        } catch (HttpClientException | RuntimeException e) {
+            throw new AuthenticationException("Failed to load discovery for provider " + getIdpId());
+        }
+        if (discovery == null || !issuer.equals(discovery.getIssuer())) {
+            throw new AuthenticationException("Unexpected discovery issuer for provider " + getIdpId());
+        }
+        openIdConfig = discovery;
     }
 
     @Override
     public void loadPublicKeys() throws AuthenticationException {
-        this.publicKeys = fetchPublicKeys().getKeys();
+        publicKeys.load();
+    }
+
+    @Override
+    public JsonWebKey getPublicKey(String kid) {
+        return publicKeys.get(kid);
     }
 
     private IDPPublicKeyResponse fetchPublicKeys() throws AuthenticationException {
@@ -136,7 +156,7 @@ class IDPClientImpl implements IDPClient {
             var response = httpClient.doGet(getOpenIdConfig().getJwksUri(), headers);
 
             if (response.getStatusCode() != 200) {
-                throw new AuthenticationException("Failed to fetch public keys (JWKS) from IDP. Status: " + response.getStatusCode() + ", Body: " + response.getContent());
+                throw new AuthenticationException("Failed to fetch public keys (JWKS) from IDP. Status: " + response.getStatusCode() + ", provider: " + getIdpId());
             }
 
             var json = JsonParser.parseString(response.getContent());
@@ -148,9 +168,11 @@ class IDPClientImpl implements IDPClient {
                 keyResponse.setKeys(java.util.Arrays.asList(gson.fromJson(json, JsonWebKey[].class)));
                 return keyResponse;
             }
-            throw new AuthenticationException("Invalid JWKS response: " + response.getContent());
-        } catch (HttpClientException e) {
-            throw new AuthenticationException("Failed to fetch public keys (JWKS) from IDP", e);
+            throw new AuthenticationException("Invalid JWKS response from provider " + getIdpId());
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (HttpClientException | RuntimeException e) {
+            throw new AuthenticationException("Failed to fetch public keys (JWKS) from provider " + getIdpId());
         }
     }
 

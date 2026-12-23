@@ -10,17 +10,21 @@ import java.security.PublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class LocalKubernetesKeyProvider implements LocalKeyProvider {
     private final String secretMountPath;
     private final List<String> keyIds = new ArrayList<>();
     private final Map<String, KeyPair> keyPairMap = new HashMap<>();
-    private final AtomicInteger keyIdCounter = new AtomicInteger(-1);
+    private final String activeKeyId;
 
     public LocalKubernetesKeyProvider(String secretMountPath) {
+        this(secretMountPath, null);
+    }
+
+    public LocalKubernetesKeyProvider(String secretMountPath, String activeKeyId) {
         this.secretMountPath = secretMountPath;
         init();
+        this.activeKeyId = requireSigningKey(activeKeyId == null ? LocalKeyProvider.super.signingKeyId() : activeKeyId);
     }
 
     private void init() {
@@ -28,17 +32,20 @@ public class LocalKubernetesKeyProvider implements LocalKeyProvider {
         if (!dir.exists() || !dir.isDirectory()) {
             throw new IllegalStateException("Secret mount path not found: " + secretMountPath);
         }
-        // Erwartet: je Key ein <keyId>.pub (PublicKey) und <keyId>.key (PrivateKey)
+        // Ignore Kubernetes projection symlinks such as ..data. Retired keys only need a .pub file.
         List<String> ids = Arrays.stream(Objects.requireNonNull(dir.listFiles()))
-                .map(f -> f.getName().split("\\.")[0])
-                .distinct().toList();
+                .map(File::getName)
+                .filter(name -> !name.startsWith(".") && name.endsWith(".pub"))
+                .map(name -> name.substring(0, name.length() - 4))
+                .toList();
         for (String keyId : ids) {
             try {
                 byte[] pubBytes = Files.readAllBytes(new File(dir, keyId + ".pub").toPath());
-                byte[] privBytes = Files.readAllBytes(new File(dir, keyId + ".key").toPath());
+                var privateFile = dir.toPath().resolve(keyId + ".key");
                 KeyFactory kf = KeyFactory.getInstance("RSA");
                 PublicKey pub = kf.generatePublic(new X509EncodedKeySpec(pubBytes));
-                PrivateKey priv = kf.generatePrivate(new PKCS8EncodedKeySpec(privBytes));
+                PrivateKey priv = Files.exists(privateFile)
+                        ? kf.generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(privateFile))) : null;
                 keyPairMap.put(keyId, new KeyPair(pub, priv));
                 keyIds.add(keyId);
             } catch (Exception e) {
@@ -57,7 +64,8 @@ public class LocalKubernetesKeyProvider implements LocalKeyProvider {
         return Collections.unmodifiableList(keyIds);
     }
 
-    public String nextKeyId() {
-        return LocalKeyProvider.super.nextKeyId(keyIds, keyIdCounter);
+    @Override
+    public String signingKeyId() {
+        return activeKeyId;
     }
 }

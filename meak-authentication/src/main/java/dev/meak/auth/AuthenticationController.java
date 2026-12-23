@@ -53,21 +53,25 @@ class AuthenticationController {
      * The client has to handle the redirect programmatically, so instead of returning a redirect,
      * it returns a response entity with the redirect URL and tokens in secure cookies.
      *
+     * @param providerId the provider named in the registered callback path
      * @param code  The authorization code received from the IDP.
      * @param state The state parameter used to verify the request.
      * @return A response entity containing the API tokens and redirect URL.
      */
     @Get("/callback/{idpId}")
-    public ResponseEntity<?> authenticationCallback(@UrlParameter("code") String code, @UrlParameter("state") String state) {
+    public ResponseEntity<?> authenticationCallback(@PathVariable("idpId") String providerId, @UrlParameter("code") String code, @UrlParameter("state") String state) {
         try {
             StateParameterPayload stateParameterPayload = StateParameter.decodeAndVerify(state);
             if ("local".equals(stateParameterPayload.getIssuer())) {
+                if (!"local".equals(providerId)) throw new InvalidStateParameterException();
                 return handleLocalAuthentication(code, stateParameterPayload);
             } else {
-                return handleExternalAuthentication(code, stateParameterPayload);
+                return handleExternalAuthentication(providerId, code, stateParameterPayload);
             }
         } catch (InvalidStateParameterException e) {
             return handleInvalidStateParameterException(e);
+        } catch (InvalidTokenException | TokenExpiredException e) {
+            return ResponseEntity.redirect("/login.html?error=invalid_identity");
         }
     }
 
@@ -88,7 +92,7 @@ class AuthenticationController {
     private ResponseEntity<?> handleLocalAuthentication(String code, StateParameterPayload stateParameterPayload) {
         var userId = codeStore.consume(code);
         if (userId == null) {
-            throw new AuthenticationException("No user found for code: " + code);
+            throw new AuthenticationException("Invalid or expired login code");
         }
         var tokens = localTokenService.newTokens(userId);
         return ResponseEntity.redirect(stateParameterPayload.getRedirect())
@@ -101,59 +105,57 @@ class AuthenticationController {
      * It fetches the tokens from the external IDP service and saves the user info if available.
      * The response includes secure cookies for access and refresh tokens.
      *
+     * @param providerId the provider named in the registered callback path
      * @param code                  The authorization code received from the IDP.
      * @param stateParameterPayload The state parameter payload containing issuer and redirect URL.
      * @return A response entity with secure cookies for access and refresh tokens.
      */
     @SuppressWarnings("unchecked")
-    private ResponseEntity<?> handleExternalAuthentication(String code, StateParameterPayload stateParameterPayload) {
+    private ResponseEntity<?> handleExternalAuthentication(String providerId, String code, StateParameterPayload stateParameterPayload) {
         var externalIDPService = externalIDPServices.getExternalIDPService(stateParameterPayload.getIssuer());
-        if (externalIDPService == null) {
-            throw new IllegalStateException("No IDP client service found for provider: " + stateParameterPayload.getIssuer());
+        if (externalIDPService == null || !externalIDPService.getProviderId().equals(providerId)) {
+            throw new InvalidStateParameterException();
         }
         var externalTokens = externalIDPService.fetchTokens(code);
-        var tokens = createLocalTokensFromExternalIdentity(externalTokens, stateParameterPayload.getIssuer());
+        var idToken = externalTokens.getIdToken();
+        var key = externalIDPService.getJsonWebKey(tokenService.extractKeyId(idToken));
+        var claims = tokenService.decodeIdToken(idToken, key);
+        validateIdentity(claims, stateParameterPayload, externalIDPService.getClientId());
+        var tokens = createLocalTokensFromExternalIdentity(externalTokens, claims);
         return ResponseEntity.redirect(stateParameterPayload.getRedirect())
                 .addSecureCookie("access_token", tokens.getAccessToken(), tokens.getAccessTokenExpiresIn())
                 .addSecureCookie("refresh_token", tokens.getRenewToken(), tokens.getRenewTokenExpiresIn());
     }
 
-    private ApiTokens createLocalTokensFromExternalIdentity(ExternalIDPTokens externalTokens, String issuer) {
+    private static void validateIdentity(IDTokenClaims claims, StateParameterPayload state, String client) {
+        if (client == null || client.isBlank() || !client.equals(claims.getAudience())
+                || (claims.getAuthorizedParty() != null && !client.equals(claims.getAuthorizedParty()))
+                || (claims.getClientId() != null && !client.equals(claims.getClientId()))
+                || !state.getIssuer().equals(claims.getIssuer())
+                || state.getNonce() == null || !state.getNonce().equals(claims.getNonce())
+                || claims.getUserId() == null || claims.getUserId().isBlank()) {
+            throw new InvalidTokenException("ID token does not match the login request");
+        }
+    }
+
+    private ApiTokens createLocalTokensFromExternalIdentity(ExternalIDPTokens externalTokens, IDTokenClaims claims) {
         var userAccount = appContext.getOptionalSingleton(UserAccountService.class)
-                .filter(userAccountService -> !(userAccountService instanceof UserServicePlaceholder))
-                .map(userAccountService -> saveUserAccount(externalTokens.getIdToken(), userAccountService, issuer))
-                .orElseGet(() -> createTransientUserAccount(externalTokens, issuer));
+                .filter(service -> !(service instanceof UserServicePlaceholder))
+                .map(service -> saveUserAccount(claims, service))
+                .orElseGet(() -> createTransientUserAccount(externalTokens, claims));
         return localTokenService.newTokens(userAccount);
     }
 
-
-    /**
-     * Saves the user account based on the provided ID token.
-     * It retrieves the account from the ID token claims and saves it using the UserAccountService.
-     * If the account already exists, it updates it; otherwise, it creates a new user account object.
-     *
-     * @param idToken         The ID token containing user information.
-     * @param userAccountService The service used to manage user information.
-     * @param <U>             The type of UserAccount.
-     * @param issuer          The issuer
-     */
-    private <U extends UserAccount> U saveUserAccount(String idToken, UserAccountService<U> userAccountService, String issuer) {
-        var keyId = tokenService.extractKeyId(idToken);
-        var jsonWebKey = externalIDPServices.getExternalIDPService(issuer).getJsonWebKey(keyId);
-        var idTokenClaims = tokenService.decodeIdToken(idToken, jsonWebKey);
+    private <U extends UserAccount> U saveUserAccount(IDTokenClaims idTokenClaims, UserAccountService<U> userAccountService) {
         return userAccountService.getUserAccount(idTokenClaims.getUserId())
                 .map(userAccount -> updateUserAccount(idTokenClaims, userAccount, userAccountService))
                 .orElseGet(() -> saveNewUserAccount(idTokenClaims, userAccountService));
     }
 
-    private UserAccount createTransientUserAccount(ExternalIDPTokens externalTokens, String issuer) {
-        var idToken = externalTokens.getIdToken();
-        var keyId = tokenService.extractKeyId(idToken);
-        var jsonWebKey = externalIDPServices.getExternalIDPService(issuer).getJsonWebKey(keyId);
-        var idTokenClaims = tokenService.decodeIdToken(idToken, jsonWebKey);
+    private UserAccount createTransientUserAccount(ExternalIDPTokens externalTokens, IDTokenClaims idTokenClaims) {
         var userAccount = new UserAccountImpl();
         mapToUserAccount(idTokenClaims, userAccount);
-        userAccount.setRoles(readRolesFromExternalAccessToken(externalTokens.getAccessToken(), issuer));
+        userAccount.setRoles(readRolesFromExternalAccessToken(externalTokens.getAccessToken(), idTokenClaims.getIssuer()));
         return userAccount;
     }
 

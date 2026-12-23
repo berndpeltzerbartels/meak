@@ -38,6 +38,27 @@ class TokenServiceImplSecurityTest {
                 .hasMessageContaining("Unsupported token type");
     }
 
+    @Test
+    void acceptsSingleAudienceArrayWithoutAzpAndRejectsUntrustedExtraAudience() {
+        var claims = new AudienceClaims();
+        claims.setIssuer("https://issuer.example");
+        claims.setUserId("alice");
+        claims.setIssuedAtSeconds(Instant.now().getEpochSecond());
+        claims.setExpiresAtSeconds(Instant.now().plusSeconds(300).getEpochSecond());
+        claims.aud = new String[]{"client"};
+        var token = tokenService.createToken(claims, keyId, keyPair);
+        org.junit.jupiter.api.Assertions.assertEquals("client", tokenService.decodeIdToken(token, jsonWebKey).getAudience());
+        claims.aud = new String[]{"client", "other"};
+        claims.setAuthorizedParty("client");
+        var multiple = tokenService.createToken(claims, keyId, keyPair);
+        assertThatThrownBy(() -> tokenService.decodeIdToken(multiple, jsonWebKey))
+                .isInstanceOf(InvalidTokenException.class);
+    }
+
+    private static class AudienceClaims extends TokenClaims {
+        String[] aud;
+    }
+
     private AccessTokenClaims validClaims() {
         var claims = new AccessTokenClaims();
         claims.setUserId("mara");

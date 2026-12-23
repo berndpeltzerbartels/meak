@@ -48,10 +48,10 @@ class AuthenticationControllerTest {
 
         var controller = new AuthenticationController(tokenService, localTokenService, appContext, externalIDPServices, codeStore);
 
-        var response = controller.authenticationCallback("login-code", state);
+        var response = controller.authenticationCallback("local", "login-code", state);
 
         assertThat(response.getHeader("Location")).isEqualTo("/protected.html");
-        assertThatThrownBy(() -> controller.authenticationCallback("login-code", state))
+        assertThatThrownBy(() -> controller.authenticationCallback("local", "login-code", state))
                 .isInstanceOf(AuthenticationException.class);
         verify(localTokenService, times(1)).newTokens("alice");
     }
@@ -70,10 +70,48 @@ class AuthenticationControllerTest {
 
         var controller = new AuthenticationController(tokenService, localTokenService, appContext, externalIDPServices, codeStore);
 
-        var response = controller.authenticationCallback("code", tamperedState);
+        var response = controller.authenticationCallback("provider", "code", tamperedState);
 
         assertThat(response.getHeader("Location")).isEqualTo("/login.html?error=invalid_state_parameter");
         verifyNoInteractions(externalIDPServices);
+    }
+
+    @Test
+    void rejectsMismatchedIdentityBeforeLookingUpAccountsOrIssuingTokens() {
+        var issuer = "https://issuer.example";
+        var state = StateParameter.create("/protected.html", issuer);
+        var decoder = mock(TokenService.class);
+        var local = mock(LocalTokenService.class);
+        var context = mock(AppContext.class);
+        var providers = mock(ExternalIDPServices.class);
+        var provider = mock(ExternalIDPService.class);
+        var controller = new AuthenticationController(decoder, local, context, providers, new CodeStore());
+        var tokens = new ExternalIDPTokens();
+        tokens.setIdToken("identity");
+        when(providers.getExternalIDPService(issuer)).thenReturn(provider);
+        when(provider.getProviderId()).thenReturn("provider");
+        when(provider.getClientId()).thenReturn("client");
+        when(provider.fetchTokens("code")).thenReturn(tokens);
+        when(decoder.extractKeyId("identity")).thenReturn("key");
+        var key = new JsonWebKey();
+        when(provider.getJsonWebKey("key")).thenReturn(key);
+        assertThat(controller.authenticationCallback("other", "code", state).getHeader("Location"))
+                .isEqualTo("/login.html?error=invalid_state_parameter");
+        for (String mismatch : java.util.List.of("issuer", "audience", "nonce", "missing", "azp", "subject", "client")) {
+            var claims = new IDTokenClaims();
+            claims.setIssuer(mismatch.equals("issuer") ? issuer + "/" : issuer);
+            claims.setAudience(mismatch.equals("audience") ? "other" : "client");
+            claims.setUserId(mismatch.equals("subject") ? "" : "alice");
+            claims.setAuthorizedParty(mismatch.equals("azp") ? "other" : "client");
+            claims.setClientId(mismatch.equals("client") ? "other" : "client");
+            if (!mismatch.equals("missing")) {
+                claims.setNonce(mismatch.equals("nonce") ? "other" : StateParameter.decodeAndVerify(state).getNonce());
+            }
+            when(decoder.decodeIdToken("identity", key)).thenReturn(claims);
+            assertThat(controller.authenticationCallback("provider", "code", state).getHeader("Location"))
+                    .as(mismatch).isEqualTo("/login.html?error=invalid_identity");
+        }
+        verifyNoInteractions(local, context);
     }
 
     @Test
@@ -96,7 +134,12 @@ class AuthenticationControllerTest {
         externalTokens.setExpiresInSeconds(60);
         externalTokens.setRefreshExpiresInSeconds(120);
 
+        when(externalIDPService.getProviderId()).thenReturn("provider");
+        when(externalIDPService.getClientId()).thenReturn("client");
         var idTokenClaims = new IDTokenClaims();
+        idTokenClaims.setIssuer(issuer);
+        idTokenClaims.setAudience("client");
+        idTokenClaims.setNonce(StateParameter.decodeAndVerify(state).getNonce());
         idTokenClaims.setUserId("google-sub");
         idTokenClaims.setEmail("user@example.test");
         idTokenClaims.setEmailVerified(true);
@@ -113,7 +156,7 @@ class AuthenticationControllerTest {
 
         var controller = new AuthenticationController(tokenService, localTokenService, appContext, externalIDPServices, codeStore);
 
-        var response = controller.authenticationCallback("code", state);
+        var response = controller.authenticationCallback("provider", "code", state);
 
         assertThat(response.getHeader("Location")).isEqualTo("/protected.html");
         assertThat(response.getHeaders("Set-Cookie"))
@@ -144,7 +187,12 @@ class AuthenticationControllerTest {
         externalTokens.setExpiresInSeconds(60);
         externalTokens.setRefreshExpiresInSeconds(120);
 
+        when(externalIDPService.getProviderId()).thenReturn("provider");
+        when(externalIDPService.getClientId()).thenReturn("client");
         var idTokenClaims = new IDTokenClaims();
+        idTokenClaims.setIssuer(issuer);
+        idTokenClaims.setAudience("client");
+        idTokenClaims.setNonce(StateParameter.decodeAndVerify(state).getNonce());
         idTokenClaims.setUserId("google-sub");
         idTokenClaims.setName("Google User");
         idTokenClaims.setEmail("user@example.test");
@@ -167,7 +215,7 @@ class AuthenticationControllerTest {
 
         var controller = new AuthenticationController(tokenService, localTokenService, appContext, externalIDPServices, codeStore);
 
-        var response = controller.authenticationCallback("code", state);
+        var response = controller.authenticationCallback("provider", "code", state);
 
         assertThat(response.getHeader("Location")).isEqualTo("/community.html");
         assertThat(response.getHeaders("Set-Cookie"))
@@ -199,7 +247,12 @@ class AuthenticationControllerTest {
         externalTokens.setExpiresInSeconds(60);
         externalTokens.setRefreshExpiresInSeconds(120);
 
+        when(externalIDPService.getProviderId()).thenReturn("provider");
+        when(externalIDPService.getClientId()).thenReturn("client");
         var idTokenClaims = new IDTokenClaims();
+        idTokenClaims.setIssuer(issuer);
+        idTokenClaims.setAudience("client");
+        idTokenClaims.setNonce(StateParameter.decodeAndVerify(state).getNonce());
         idTokenClaims.setUserId("keycloak-sub");
         idTokenClaims.setPreferredUsername("keycloak-user");
 
@@ -225,7 +278,7 @@ class AuthenticationControllerTest {
 
         var controller = new AuthenticationController(tokenService, localTokenService, appContext, externalIDPServices, codeStore);
 
-        var response = controller.authenticationCallback("code", state);
+        var response = controller.authenticationCallback("provider", "code", state);
 
         assertThat(response.getHeader("Location")).isEqualTo("/protected.html");
         assertThat(capturedUserInfo.get().getUserId()).isEqualTo("keycloak-sub");

@@ -41,7 +41,7 @@ public class ExternalIDPServicesImpl implements ExternalIDPServices {
     }
 
 
-    private void tryToLoadExternalIDPServices() {
+    private synchronized void tryToLoadExternalIDPServices() {
         for (var config : new ArrayList<>(idpConfigs)) {
             try {
                 IDPClient client = idpClientFactory.createConfiguredIDPClient(config, localUrlHolder.getUrl());
@@ -49,8 +49,8 @@ public class ExternalIDPServicesImpl implements ExternalIDPServices {
                 var service = new ExternalIDPServiceImpl(client, config, localUrlHolder);
                 externalIDPServices.put(service.getIssuer(), service);
             } catch (Exception e) {
-                // TODO log
-                e.printStackTrace();
+                System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                        "Cannot initialize identity provider {0} ({1})", config.getIdpId(), e.getClass().getSimpleName());
             }
         }
     }

@@ -53,6 +53,7 @@ public class StateParameter {
     private static StateParameterPayload createStateParameterPayload(String urlAfterLogin, String issuer) {
         StateParameterPayload payload = new StateParameterPayload();
         payload.setCsrf(SecurityUtil.createRandomKey(32));
+        payload.setNonce(java.util.UUID.randomUUID().toString());
         payload.setRedirect(urlAfterLogin);
         payload.setIat(System.currentTimeMillis() / 1000);
         payload.setExpiresAtSeconds(payload.getIat() + STATE_PARAMETER_EXPIRATION.getSeconds());

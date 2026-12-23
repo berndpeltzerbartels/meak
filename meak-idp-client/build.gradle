@@ -35,6 +35,13 @@ dependencies {
     compileOnly project(":meak-authentication-api")
     implementation project(':meak-http-client')
 
+    testImplementation project(':meak-security-common')
+    testImplementation project(':meak-token')
+    testImplementation project(':meak-gson')
+    testImplementation project(':meak-util')
+    testImplementation project(':meak-adapter-spi')
+    testImplementation project(':meak-authentication-api')
+    testImplementation "org.mockito:mockito-core:${rootProject.ext.libraryVersions.mockito}"
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
 }

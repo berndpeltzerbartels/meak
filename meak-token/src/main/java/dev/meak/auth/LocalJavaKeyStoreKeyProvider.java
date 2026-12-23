@@ -6,7 +6,6 @@ import java.io.FileInputStream;
 import java.security.*;
 import java.security.cert.Certificate;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class LocalJavaKeyStoreKeyProvider implements LocalKeyProvider {
     private final String keystorePath;
@@ -14,13 +13,18 @@ public class LocalJavaKeyStoreKeyProvider implements LocalKeyProvider {
     private final String keyPassword;
     private final List<String> keyIds = new ArrayList<>();
     private final Map<String, KeyPair> keyPairMap = new HashMap<>();
-    private final AtomicInteger keyIdCounter = new AtomicInteger(-1);
+    private final String activeKeyId;
 
     public LocalJavaKeyStoreKeyProvider(String keystorePath, String keystorePassword, String keyPassword) {
+        this(keystorePath, keystorePassword, keyPassword, null);
+    }
+
+    public LocalJavaKeyStoreKeyProvider(String keystorePath, String keystorePassword, String keyPassword, String activeKeyId) {
         this.keystorePath = keystorePath;
         this.keystorePassword = keystorePassword;
         this.keyPassword = keyPassword;
         init();
+        this.activeKeyId = requireSigningKey(activeKeyId == null ? LocalKeyProvider.super.signingKeyId() : activeKeyId);
     }
 
     private void init() {
@@ -30,7 +34,10 @@ public class LocalJavaKeyStoreKeyProvider implements LocalKeyProvider {
             Enumeration<String> aliases = ks.aliases();
             while (aliases.hasMoreElements()) {
                 String alias = aliases.nextElement();
-                if (ks.isKeyEntry(alias)) {
+                if (ks.isCertificateEntry(alias) && ks.getCertificate(alias).getPublicKey() instanceof java.security.interfaces.RSAPublicKey pub) {
+                    keyPairMap.put(alias, new KeyPair(pub, null));
+                    keyIds.add(alias);
+                } else if (ks.isKeyEntry(alias)) {
                     PrivateKey priv = (PrivateKey) ks.getKey(alias, keyPassword.toCharArray());
                     Certificate cert = ks.getCertificate(alias);
                     PublicKey pub = cert.getPublicKey();
@@ -43,13 +50,6 @@ public class LocalJavaKeyStoreKeyProvider implements LocalKeyProvider {
         }
     }
 
-    private KeyPair generateKeyPair() throws Exception {
-        KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
-        gen.initialize(2048);
-        return gen.generateKeyPair();
-    }
-
-
     @Override
     public KeyPair getKeyPair(String keyId) {
         return keyPairMap.get(keyId);
@@ -60,12 +60,9 @@ public class LocalJavaKeyStoreKeyProvider implements LocalKeyProvider {
         return Collections.unmodifiableList(keyIds);
     }
 
-    public String nextKeyId() {
-        var ids = keyIds;
-        int size = ids.size();
-        if (size == 0) throw new IllegalStateException("Keine Keys vorhanden");
-        int index = keyIdCounter.updateAndGet(i -> (i + 1) % size);
-        return ids.get(index);
+    @Override
+    public String signingKeyId() {
+        return activeKeyId;
     }
 
     public static String generateRandomPassword() {

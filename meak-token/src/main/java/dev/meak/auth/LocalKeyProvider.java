@@ -6,8 +6,6 @@ import java.security.KeyPair;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
 import java.util.Collection;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @ImportInstances
 public interface LocalKeyProvider {
@@ -28,10 +26,25 @@ public interface LocalKeyProvider {
                 .toList();
     }
 
-    default String nextKeyId(List<String> keyIds, AtomicInteger keyIdCounter) {
-        if (keyIds.isEmpty()) throw new IllegalStateException("No keys available");
-        int index = keyIdCounter.updateAndGet(i -> (i + 1) % keyIds.size());
-        return keyIds.get(index);
+    /** Select one signing key. All published keys remain available for verification. */
+    default String signingKeyId() {
+        return getKeyIds().stream().sorted()
+                .filter(id -> getKeyPair(id).getPrivate() != null)
+                .findFirst().orElseThrow(() -> new IllegalStateException("No signing key available"));
+    }
+
+    default String requireSigningKey(String id) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Signing key ID required");
+        var key = getKeyPair(id);
+        if (key == null || key.getPrivate() == null) {
+            throw new IllegalStateException("Active signing key is missing or has no private key: " + id);
+        }
+        if (!(key.getPublic() instanceof RSAPublicKey pub)
+                || !(key.getPrivate() instanceof java.security.interfaces.RSAPrivateKey priv)
+                || !pub.getModulus().equals(priv.getModulus())) {
+            throw new IllegalStateException("Expected a matching RSA key pair for signing key: " + id);
+        }
+        return id;
     }
 
     default JsonWebKey createJsonWebKey(String keyId, RSAPublicKey publicKey) {

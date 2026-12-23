@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Security
+
+- Check the OIDC issuer, client, audience and nonce before account access. Bind MEAK IDP codes to the requesting client and callback. [Upgrade the IDP before its clients](docs/framework/oidc-upgrade.md).
+- Refresh external signing keys on demand and limit error details. Select one active local signing key and retain older public keys for verification.
+- Custom implementations of IDPAuthenticationService, IDPClient and ExternalIDPService need the new login and key lookup signatures. LocalKeyProvider now selects the signer via signingKeyId().
+
 ### Documentation
 
 - Generate a dated dependency report from both release OSV checks and document browser-visible data and signing key changes.

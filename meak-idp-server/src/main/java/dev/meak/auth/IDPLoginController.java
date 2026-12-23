@@ -21,18 +21,6 @@ class IDPLoginController implements Validator<IDPServerLogin> {
     private final IDPService idpService;
     private final IDPCredentialService credentialService;
 
-    /**
-     * .append("?response_type=code")
-     * .append("&redirect_uri=").append(getAuthenticationCallbackUrl())
-     * .append("&state=").append(stateParameter)
-     * .append("&nonce=").append(SecurityUtil.createRandomKey(32))
-     * .append("&client_id=").append(providerConfiguration.getClientId());
-     *
-     * @param state
-     * @param redirectUri
-     * @return
-     */
-
     @FormData("login")
     IDPServerLogin createLoginFormData(@QueryParameter("client_id") String clientId, @QueryParameter("state") String state, @QueryParameter("redirect_uri") String redirectUri) {
         var clientInfo = idpService.findClientInfo(clientId).orElseThrow(() -> new AuthenticationException("invalid client-id: " + clientId));
@@ -43,15 +31,10 @@ class IDPLoginController implements Validator<IDPServerLogin> {
     }
 
     @Action("login")
-    public PageUrlResponse login(@FormData("login") IDPServerLogin login) throws InvalidCredentialsException {
-        // Logic for handling login action
-        String code;
-        try {
-            code = idpAuthenticationService.login(login);
-            idpAuthenticationService.checkRedirectUrl(login.getUsername(), login.getRedirectUri());
-        } catch (InvalidCredentialsException e) {
-            throw new IllegalArgumentException("Invalid redirect URL", e);
-        }
+    public PageUrlResponse login(@FormData("login") IDPServerLogin login,
+                                 @QueryParameter("client_id") String clientId,
+                                 @QueryParameter("nonce") @NullAllowed String nonce) throws InvalidCredentialsException {
+        String code = idpAuthenticationService.login(login, clientId, nonce);
         return new PageUrlResponse(login.getRedirectUri(), Map.of("code", code, "state", login.getState()));
     }
 

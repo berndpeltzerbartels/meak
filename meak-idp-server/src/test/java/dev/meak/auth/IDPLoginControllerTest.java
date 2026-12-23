@@ -24,7 +24,7 @@ class IDPLoginControllerTest {
                 .doesNotThrowAnyException();
 
         verify(authenticationService).checkRedirectUrl("alice", "https://app.example/callback");
-        verify(authenticationService, never()).login(any());
+        verify(authenticationService, never()).login(any(), any(), any());
     }
 
     @Test
@@ -40,7 +40,7 @@ class IDPLoginControllerTest {
         assertThatThrownBy(() -> controller.validate(login, IDPServerLogin.class, UserContext.getInstance()))
                 .isInstanceOf(ValidatorException.class);
 
-        verify(authenticationService, never()).login(any());
+        verify(authenticationService, never()).login(any(), any(), any());
         verify(authenticationService, never()).checkRedirectUrl(any(), any());
     }
 }

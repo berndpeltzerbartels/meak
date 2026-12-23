@@ -35,5 +35,7 @@ public interface ExternalIDPService {
 
     String getIssuer();
 
+    String getClientId();
+
     JsonWebKey getJsonWebKey(String kid);
 }

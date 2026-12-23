@@ -150,6 +150,11 @@ class AccessForbiddenExceptionHandlerTest {
             }
 
             @Override
+            public String getClientId() {
+                return "client";
+            }
+
+            @Override
             public String getIssuer() {
                 return "test-issuer";
             }

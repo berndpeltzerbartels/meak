@@ -34,6 +34,8 @@ dependencies {
     compileOnly("org.projectlombok:lombok:$lombokVersion")
 
     // JUnit dependencies
+    testImplementation project(":meak-http-controller")
+    testImplementation project(":meak-authentication-api")
     testImplementation("org.junit.jupiter:junit-jupiter-api:$junitVersion")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:$junitVersion")
     testImplementation "org.mockito:mockito-core:$mockitoVersion"

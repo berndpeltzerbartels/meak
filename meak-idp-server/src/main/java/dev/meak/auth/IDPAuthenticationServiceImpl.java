@@ -25,33 +25,24 @@ class IDPAuthenticationServiceImpl implements IDPAuthenticationService {
      * Logs in a user using the provided credentials.
      *
      * @param login the login credentials containing username and password
+     * @param clientId the requesting client
+     * @param nonce the optional request nonce
      * @return a unique authorization code for the user session
      * @throws InvalidCredentialsException if the provided credentials are invalid
      */
     @Override
-    public String login(IDPServerLogin login) throws InvalidCredentialsException {
+    public String login(IDPServerLogin login, String clientId, String nonce) throws InvalidCredentialsException {
         if (!credentialService.validateUserCredentials(login.getUsername(), login.getPassword())) {
             throw new InvalidCredentialsException();
         }
-        String code = UUID.randomUUID().toString();
-        idpCodeStore.store(code, login.getUsername());
-        return code;
-    }
-
-    /**
-     * Issues an access token based on the provided authorization code.
-     *
-     * @param code the authorization code received from the IDP server
-     * @return an ApiTokens object containing the access and refresh tokens
-     * @throws AuthenticationException if the code is invalid or expired
-     */
-
-    private IDPTokenResponse issueToken(String code) throws AuthenticationException {
-        String userId = idpCodeStore.consume(code);
-        if (userId == null) {
+        checkRedirectUrl(login.getUsername(), login.getRedirectUri());
+        var client = idpService.findClientInfo(clientId).orElseThrow(InvalidStateParameterException::new);
+        if (!client.getPermittedRedirectUrls().contains(login.getRedirectUri())) {
             throw new InvalidStateParameterException();
         }
-        return generateTokenResponse(userId);
+        String code = UUID.randomUUID().toString();
+        idpCodeStore.store(code, new IDPCodeStore.Grant(login.getUsername(), clientId, login.getRedirectUri(), nonce));
+        return code;
     }
 
     /**
@@ -101,7 +92,12 @@ class IDPAuthenticationServiceImpl implements IDPAuthenticationService {
         if (!clientInfo.getPermittedRedirectUrls().contains(request.getRedirectUri())) {
             throw new AuthenticationException("Invalid redirect URI: " + request.getRedirectUri());
         }
-        return issueToken(request.getCode());
+        var grant = idpCodeStore.consume(request.getCode());
+        if (grant == null || !request.getClientId().equals(grant.clientId())
+                || !request.getRedirectUri().equals(grant.redirectUri())) {
+            throw new InvalidStateParameterException();
+        }
+        return generateTokenResponse(grant);
     }
 
     @Override
@@ -112,12 +108,13 @@ class IDPAuthenticationServiceImpl implements IDPAuthenticationService {
     /**
      * Generates a new set of access and refresh tokens for the given user ID.
      *
-     * @param userId the ID of the user for whom to generate tokens
+     * @param grant the single-use authorization grant
      * @return an ApiTokens object containing the generated tokens
      * @throws AuthenticationException if the user is not found or token generation fails
      */
 
-    private IDPTokenResponse generateTokenResponse(String userId) throws AuthenticationException {
+    private IDPTokenResponse generateTokenResponse(IDPCodeStore.Grant grant) throws AuthenticationException {
+        String userId = grant.userId();
         IDPUserInfo userAccount = idpService.userAccount(userId).orElseThrow(() -> new AuthenticationException("User not found: " + userId));
         IDPConfig config = idpService.getConfig();
 
@@ -130,6 +127,11 @@ class IDPAuthenticationServiceImpl implements IDPAuthenticationService {
                 .orElseThrow(() -> new AuthenticationException("ID token claims not found for user: " + userId));
         RenewTokenClaims renewTokenClaims = completeTokenClaims(idpService.renewTokenClaims(userId), userAccount, config.getRefreshTokenValidity());
 
+        renewTokenClaims.setJwtId(UUID.randomUUID().toString());
+        idTokenClaims.setNonce(grant.nonce());
+        idTokenClaims.setAudience(grant.clientId());
+        idTokenClaims.setAuthorizedParty(grant.clientId());
+        idTokenClaims.setClientId(grant.clientId());
         String accessToken = localTokenService.createToken(accessTokenClaims);
         String idToken = localTokenService.createToken(idTokenClaims);
         String refreshToken = localTokenService.createToken(renewTokenClaims);
