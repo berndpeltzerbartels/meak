@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 ### Added
 
@@ -11,12 +11,11 @@
 - MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-mysql` driver module.
 - Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-oracle` and `meak-sqlserver`.
 
-### Session lifetime
+### Fixed
 
 - Local sessions survive access-cookie expiry while the refresh cookie is valid. Passive model requests and SSE reconnects do not renew the session. Authenticated streams close at their original deadline for a permission check. Older local refresh tokens without a purpose marker require signing in again once the access cookie expires.
 
-### Fixed
-
+- Allow the browser to retry the page check after reconnecting if a previous request failed offline.
 - Keep automatically included stylesheets active during SPA navigation.
 
 - Expose persistent token key providers through `meak-authentication` for both Gradle and Maven consumers.
@@ -25,6 +24,8 @@
 - The Gradle plugin packages native proxy metadata for repository interfaces declared in library modules. Rebuild the library JAR before compiling its consuming native application.
 
 ### Migration
+
+- Applications using the built-in local token service need no configuration changes. Custom implementations of `LocalTokenService` must implement `resolveSessionAccount(String renewToken)`. Verify the local refresh token, its purpose and expiry, then resolve the current account without issuing new tokens.
 
 - Replace `meak-boot-http` with `meak-boot`. HTTP controllers include validation. Explicit request validation is still opt-in.
 - Replace `meak-boot-native-<database>` with `meak-<database>` on both runtimes. SQL database modules include `meak-sql` and the driver. Keep `meak-sql` with your own driver for custom JVM setups.

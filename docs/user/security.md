@@ -321,10 +321,11 @@ The default local token keys are temporary. Restarting the server can require an
 accounts and password hashes are still present. Use a persistent `LocalKeyProvider` when sessions must survive
 restarts. See [Keep users signed in across restarts](howtos.md#keep-users-signed-in-across-restarts) for a tested Docker setup. All replicas that accept the same tokens must use matching verification keys.
 
-**Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. In MEAK 0.5.1 the built-in keystore and Kubernetes providers read key material at initialization. Replacing a file alone does not reload it. MEAK may sign with any configured key ID. Adding a key does not retire the previous signing key. Coordinate changes across replicas and plan for reauthentication when removing keys.
+**Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. The built-in keystore and Kubernetes providers read key material at initialization. Select one active signing key, distribute its public key to all verifiers before switching signers and keep previous public keys until existing tokens expire. Restart replicas in stages to load changed files.
 
-The external OpenID Connect client loads the provider's public keys when it initializes. In 0.5.1 restart the client application after the provider publishes a replacement key set. Verify sign-in after the change. Plan the transition with the provider before the old key is retired.
+The external OpenID Connect client refreshes public keys on demand after five minutes or when it encounters an unknown key ID. Automatic refreshes are limited to one per provider every 30 seconds. See [Upgrade order and key rotation](../framework/oidc-upgrade.md).
 
+When upgrading from 0.5.1, users with older local refresh cookies may have to sign in again when their access cookie expires. The new refresh tokens carry an explicit purpose marker.
 
 For a single application with local users, use `meak-local-credentials` for password validation and provide a
 `UserAccountService` for account data and roles. The split is intentional: password hashes are managed by
