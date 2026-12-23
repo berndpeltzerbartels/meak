@@ -323,7 +323,7 @@ restarts. See [Keep users signed in across restarts](howtos.md#keep-users-signed
 
 **Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. The built-in keystore and Kubernetes providers read key material at initialization. Select one active signing key, distribute its public key to all verifiers before switching signers and keep previous public keys until existing tokens expire. Restart replicas in stages to load changed files.
 
-The external OpenID Connect client refreshes public keys on demand after five minutes or when it encounters an unknown key ID. Automatic refreshes are limited to one per provider every 30 seconds. See [Upgrade order and key rotation](../framework/oidc-upgrade.md).
+The external OpenID Connect client refreshes public keys on demand after five minutes or when it encounters an unknown key ID. Automatic refreshes are limited to one per provider every 30 seconds. When upgrading a distributed installation, upgrade the MEAK identity provider before its clients. Verify a fresh login and token renewal on each client before retiring the previous key.
 
 When upgrading from 0.5.1, users with older local refresh cookies may have to sign in again when their access cookie expires. The new refresh tokens carry an explicit purpose marker.
 
