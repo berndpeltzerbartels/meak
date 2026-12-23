@@ -219,8 +219,10 @@ The release flow is:
    publishToMavenLocal`.
 5. Run the full available test suite without waiting for a special reminder. Phrases such as "full test" mean all
    framework, integration, JavaScript, plugin, and end-to-end tests that are available for the release. This includes
-   manually started E2E repositories that are not wired into the main Gradle build, currently including
-   the shared browser suite and the Chess and CRM browser suites when their checkouts exist locally.
+   the external suites in the Spark Buildmatrix. Verify a successful full run for the exact release commit
+   and intended suite snapshot. The shared Boot/Spring suite and the current CRM and Chess browser checks
+   cover the former standalone CRM and Chess release scenarios. Do not duplicate them with the legacy
+   applications. If the matrix is unavailable, run the equivalent current suites separately.
 6. Before running `systemTest` or `createReleaseZip`, restart or start Colima and verify `docker info` succeeds.
 7. Build the release ZIP from that confirmed release branch. The ZIP task also runs the system tests that verify the
    supported platform variants.
