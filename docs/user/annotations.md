@@ -579,5 +579,5 @@ Choose `dev.meak.PathVariable` for page navigation and `dev.meak.http.PathVariab
 <!-- since:0.4.0 -->
 ## Validate a JSON request body
 
-Add `dev.meak:meak-validation` and use `@RequestBody(validate = true)` on a DTO parameter of an HTTP controller. The default is off. Apply `@Mandatory` to required fields and `List<@EMail String>` to check individual addresses. Add `@AllElementsMandatory` to reject missing entries. For a rule across fields, put a custom annotation backed by `@Validate` on the DTO type. It runs after field checks pass. Errors return HTTP 400 before the controller runs, for example `{"errors":{"to[0]":["validation.email"]}}`. The key `$` refers to the whole body. This does not recursively validate nested DTOs.
+HTTP validation is included. Use `@RequestBody(validate = true)` on a DTO parameter of an HTTP controller. The default is off. Apply `@Mandatory` to required fields and `List<@EMail String>` to check individual addresses. Add `@AllElementsMandatory` to reject missing entries. For a rule across fields, put a custom annotation backed by `@Validate` on the DTO type. It runs after field checks pass. Errors return HTTP 400 before the controller runs, for example `{"errors":{"to[0]":["validation.email"]}}`. The key `$` refers to the whole body. This does not recursively validate nested DTOs.
 <!-- end-since -->

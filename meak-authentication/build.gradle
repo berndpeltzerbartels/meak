@@ -36,16 +36,15 @@ dependencies {
     implementation project(":meak-security-common")
     api project(":meak-idp-client")
     api project(":meak-authentication-api")
-    implementation project(":meak-authentication-api")
 
-    implementation project(':meak-token')
+    // Applications provide LocalKeyProvider beans for persistent signing keys.
+    api project(':meak-token')
     compileOnly(project(':meak-controller-api'))
     compileOnly project(":meak-context")
     compileOnly project(":meak-util")
     compileOnly project(":meak-validation")
     compileOnly project(":meak-adapter-spi")
     compileOnly project(":meak-http-controller")
-    compileOnly project(':meak-controller-api')
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
@@ -53,8 +52,6 @@ dependencies {
     implementation "com.google.guava:guava:${rootProject.ext.libraryVersions.guava}"
     implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
 
-    testImplementation project(':meak-token')
-    testImplementation project(':meak-controller-api')
     testImplementation project(":meak-context")
     testImplementation project(":meak-util")
     testImplementation project(":meak-server")

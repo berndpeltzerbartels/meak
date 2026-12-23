@@ -16,7 +16,7 @@ Use `meak-boot-native` instead of `meak-boot`:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -124,18 +124,9 @@ If an application must be compiled with `meak-boot-native`, write the native app
 
 ## Database Modules
 
-Native database support is explicit. Add the normal persistence module plus the native driver module for the DBMS used
-by the application.
-
-This is different from a normal JVM build. On the JVM, a JDBC driver can often be added as `runtimeOnly` and discovered
-later through `DriverManager` or the Java service loader. A GraalVM native image is closed at build time: the driver
-classes, service registrations, resources, reflection needs, and initialization behavior must be known while the
-executable is built. If a driver is only treated as an ordinary late runtime dependency, the application may compile and
-even work on the JVM but fail during `native-image` or inside the native executable.
-
-The `meak-boot-native-*` database modules make that dependency explicit. They provide tested default driver versions and
-put the driver on the native build path in the way MEAK expects. Applications may still override the driver version with
-normal Gradle dependency management, but that replacement driver then belongs to the application's native test scope.
+Use the same [database module](dependency-matrix.md#persistence-and-ui-options) on the JVM and in a native image.
+Each SQL module supplies the repository API and its JDBC driver. MongoDB supplies its repository API and driver.
+Native Image needs driver classes, services and reflection metadata at build time. Test any driver override in the resulting executable.
 
 The module selects the JDBC driver for the native build. MEAK detects the [DDL dialect](sql.md#choosing-a-driver) from the connection at runtime.
 
@@ -146,8 +137,7 @@ H2 is useful for local development, tests, small embedded applications, and smok
 ```groovy
 dependencies {
     implementation "dev.meak:meak-boot-native"
-    implementation "dev.meak:meak-sql"
-    implementation "dev.meak:meak-boot-native-h2"
+    implementation "dev.meak:meak-h2"
 }
 ```
 
@@ -156,8 +146,7 @@ dependencies {
 ```groovy
 dependencies {
     implementation "dev.meak:meak-boot-native"
-    implementation "dev.meak:meak-sql"
-    implementation "dev.meak:meak-boot-native-postgresql"
+    implementation "dev.meak:meak-postgresql"
 }
 ```
 
@@ -166,8 +155,7 @@ dependencies {
 ```groovy
 dependencies {
     implementation "dev.meak:meak-boot-native"
-    implementation "dev.meak:meak-sql"
-    implementation "dev.meak:meak-boot-native-mariadb"
+    implementation "dev.meak:meak-mariadb"
 }
 ```
 
@@ -176,7 +164,7 @@ dependencies {
 ```groovy
 dependencies {
     implementation "dev.meak:meak-boot-native"
-    implementation "dev.meak:meak-boot-native-mongodb"
+    implementation "dev.meak:meak-mongodb"
 }
 ```
 
@@ -306,6 +294,17 @@ logs without requiring every application to add a logging backend first. The def
 and writes to the process output, which fits container platforms and local native executables.
 
 Applications that need another logging backend can replace the default through normal Gradle dependency management.
+
+## Bind the server to localhost
+
+For a standalone MEAK Boot or HTTP service **from 0.6.0**, set `meak.server.host=127.0.0.1` in
+`application.properties` or set `MEAK_SERVER_HOST=127.0.0.1`. Omit the setting to listen on all interfaces.
+A blank or unresolvable value fails startup. For a service on a remote machine, use
+`ssh -NT -L 127.0.0.1:8080:127.0.0.1:8080 user@host` and open `http://127.0.0.1:8080/`.
+
+In a bridged Docker container leave the process listening on the container interface and publish
+`-p 127.0.0.1:8080:8080` on the host. Binding to loopback inside the container would prevent port forwarding.
+In 0.5.1 the standalone server has no bind-host setting. Spring Boot applications use Spring's `server.address`.
 
 ## Standalone HTTP services
 

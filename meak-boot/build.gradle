@@ -43,7 +43,8 @@ dependencies {
     implementation project(":meak-resources")
     implementation project(":meak-server")
     implementation project(":meak-security-common")
-    implementation project(":meak-http-controller")
+    api project(":meak-http-controller")
+    api project(":meak-authentication-api")
 
     api project(":meak-context")
     api project(":meak-controller-api")

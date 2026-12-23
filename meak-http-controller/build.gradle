@@ -30,6 +30,7 @@ dependencies {
 
     api(project(":meak-controller-api"))
     api(project(":meak-context"))
+    api(project(":meak-validation"))
     api(project(":meak-resources"))
     implementation(project(":meak-util"))
     runtimeOnly(project(":meak-gson"))

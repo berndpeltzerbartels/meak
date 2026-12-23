@@ -1,0 +1,66 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = rootProject.ext.projectGroup
+version = rootProject.ext.projectVersion
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile) {
+    sourceCompatibility = rootProject.ext.javaVersion.toString()
+    targetCompatibility = rootProject.ext.javaVersion.toString()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(rootProject.ext.javaVersionInt)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+var mysqlVersion = rootProject.ext.libraryVersions.mysql
+
+dependencies {
+    api project(':meak-sql')
+    api "com.mysql:mysql-connector-j:$mysqlVersion"
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = project.name
+
+            pom {
+                name = 'MEAK ' + project.name.capitalize()
+                description = 'MySQL SQL support for JVM and native applications.'
+                url = 'https://github.com/berndpeltzerbartels/meak'
+
+                licenses {
+                    license {
+                        name = 'The Apache License, Version 2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = 'bernd'
+                        name = 'Bernd Peltzer-Bartels'
+                    }
+                }
+
+                scm {
+                    connection = 'scm:git:https://github.com/berndpeltzerbartels/meak.git'
+                    developerConnection = 'scm:git:git@github.com:berndpeltzerbartels/meak'
+                    url = 'https://github.com/berndpeltzerbartels/meak'
+                }
+            }
+        }
+    }
+}

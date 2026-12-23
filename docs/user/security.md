@@ -16,7 +16,7 @@ For a **separate login application**, start with [the three-process MEAK IDP set
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -36,7 +36,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -306,7 +306,7 @@ where the stable resource id and operation are known.
 
 The default local token keys are temporary. Restarting the server can require another login even when the SQL
 accounts and password hashes are still present. Use a persistent `LocalKeyProvider` when sessions must survive
-restarts. All replicas that accept the same tokens must use matching verification keys.
+restarts. See [Keep users signed in across restarts](howtos.md#keep-users-signed-in-across-restarts) for a tested Docker setup. All replicas that accept the same tokens must use matching verification keys.
 
 **Signing keys and HTTPS certificates have separate lifecycles.** Renewing the web server certificate does not change MEAK token keys. In MEAK 0.5.1 the built-in keystore and Kubernetes providers read key material at initialization. Replacing a file alone does not reload it. MEAK may sign with any configured key ID. Adding a key does not retire the previous signing key. Coordinate changes across replicas and plan for reauthentication when removing keys.
 
@@ -317,12 +317,11 @@ For a single application with local users, use `meak-local-credentials` for pass
 `UserAccountService` for account data and roles. The split is intentional: password hashes are managed by
 `LocalCredentialService`, while `UserAccountService` maps the authenticated user id to the application's account.
 
-Add one repository implementation. `meak-local-credentials-sql` brings `meak-local-credentials` and `meak-sql`
+Add one repository implementation. `meak-local-credentials-sql` brings `meak-authentication`, `meak-local-credentials` and `meak-sql`
 transitively, stores password hashes in SQL, and uses Argon2id through Password4j:
 
 ```groovy
 dependencies {
-    implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-local-credentials-sql"
 }
 ```
@@ -405,7 +404,7 @@ class MembersPage {
 
 For a single-instance MEAK Boot application with SQL, use the [local authentication dependencies](security.md#local-authentication), a configured persistent data source and its JDBC driver. In the application package use this component **instead of** the in-memory `AppUsers` above. It supplies one account. Membership rows do not grant login rights.
 
-For a local H2 demonstration, keep the H2 driver and add `dev.meak:meak-authentication` and `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
+For a local H2 demonstration, keep `dev.meak:meak-h2` and add `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
 
 `src/main/java/example/club/LocalAdmin.java`
 
@@ -532,11 +531,10 @@ lookup rules into that service and reserve the admin ID before accepting registr
 Start with a Java MEAK Boot SPA using SQL and H2. Add these entries inside `dependencies` in `build.gradle`.
 
 ```groovy
-implementation 'dev.meak:meak-authentication'
 implementation 'dev.meak:meak-local-credentials-sql'
 ```
 
-Keep the H2 driver. For a local demo set `meak.sql.url=jdbc:h2:file:./data/accounts` in
+Keep the H2 module. For a local demo set `meak.sql.url=jdbc:h2:file:./data/accounts` in
 `src/main/resources/application.properties` to retain accounts across restarts. Keep the database private.
 Use your own root package in place of `example`. Protect the destination page with `@Authenticated`
 (`dev.meak.Authenticated`). Here the destination is `/index.html`. Leave the registration page public.
@@ -777,7 +775,6 @@ Add `meak-totp` when local username/password login should support authenticator-
 
 ```groovy
 dependencies {
-    implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-totp"
 }
 ```
@@ -1127,13 +1124,12 @@ To implement a MEAK IDP, add `meak-idp-server` and provide an `IDPService`. The 
 - registering allowed clients through `IDPClientInfo`
 
 Add one repository implementation to validate user passwords and client secrets. The SQL default is available through
-`meak-idp-credentials-sql`; it brings `meak-idp-credentials` and `meak-sql` transitively.
+`meak-idp-credentials-sql`; it brings `meak-idp-server`, `meak-idp-credentials` and `meak-sql` transitively.
 
-For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
+For a build without plugin version alignment, use this entry in `dependencies`. With the MEAK plugin omit the version suffix.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:0.5.1"
-implementation "dev.meak:meak-idp-credentials-sql:0.5.1"
+implementation "dev.meak:meak-idp-credentials-sql:0.6.0"
 ```
 
 In a Spring application, the service can be a Spring bean. In a MEAK Boot application, use a MEAK component instead.
@@ -1253,7 +1249,7 @@ Use three processes when credentials should belong to a separate application. Th
 | Portal | `http://localhost:8080` | Start login, handle the callback and issue local MEAK cookies. Discover the remote at port 8081. |
 | Remote application | `http://localhost:8081` | Verify the portal cookies, enforce roles and serve the frontlet and its event stream. Allow the portal origin. |
 
-Follow [the two-process configuration](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) for discovery and shared local signing keys. The IDP is a separate issuer. Do not list it in `meak.distributed.hosts` just for authentication. In the portal and remote, keep `meak-authentication`, add `meak-idp-client`, and omit the local password service and its seeding code for automatic redirection to one provider. Provide the following component in both MEAK Boot applications, adjusting the package.
+Follow [the two-process configuration](advanced/microfrontend-architecture.md#run-a-remote-frontlet-with-shared-login) for discovery and shared local signing keys. The IDP is a separate issuer. Do not list it in `meak.distributed.hosts` just for authentication. In the portal and remote, keep `meak-authentication` (which includes `meak-idp-client`) and omit the local password service and its seeding code for automatic redirection to one provider. Provide the following component in both MEAK Boot applications, adjusting the package.
 
 ```java
 package example;
@@ -1292,7 +1288,7 @@ in-memory development keys.
 
 For MEAK as an IDP, this is the intended setup:
 
-- the shell application uses `meak-authentication` and `meak-idp-client`
+- the shell application uses `meak-authentication` with its included IDP client
 - each remote MEAK application also uses `meak-authentication` and configures the same MEAK IDP issuer
 - distributed routing comes from `meak-distributed`
 - remote hosts are listed in the distributed configuration so MEAK opens remote MEAK requests and remote SSE connections

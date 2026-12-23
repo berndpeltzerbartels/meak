@@ -70,13 +70,16 @@ to the real `src`, avoiding early browser requests for raw template expressions.
 
 ## Public Dependencies
 
-Only mention artifacts that end users should normally declare directly:
+Follow docs/user/dependency-matrix.md for combinations. Only mention artifacts that end users should normally declare directly:
 
-- `meak-boot`
+- `meak-boot` or `meak-boot-native`
+- `meak-http-controller` or `meak-http-controller-native` for HTTP-only apps
+- `meak-http-client` for outgoing requests
 - `meak-spring`
 - `meak-test` only when the application does not use the MEAK Gradle plugin and wants the lower-level integration-test API
 - `meak-boot-starter-test` only when the application does not use the MEAK Gradle plugin and wants `@MeakTest` or generated-test style
-- `meak-authentication`
+- `meak-authentication` for login without a local password module
+- `meak-totp`
 - `meak-local-credentials`
 - `meak-local-credentials-sql`
 - `meak-idp-server`
@@ -84,7 +87,8 @@ Only mention artifacts that end users should normally declare directly:
 - `meak-idp-credentials-sql`
 - `meak-theme`
 - `meak-distributed`
-- `meak-sql`
+- `meak-h2`, `meak-postgresql`, `meak-mysql`, `meak-mariadb`, `meak-oracle`, `meak-sqlserver`
+- `meak-sql` with a custom JDBC driver
 - `meak-mongodb`
 
 Other modules are internal or transitive unless a specific user-facing reason says otherwise. Do not document internal

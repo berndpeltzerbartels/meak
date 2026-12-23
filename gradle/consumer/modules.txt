@@ -1,29 +1,28 @@
 # Entry module | required at compile and runtime | additional runtime modules (omit meak-)
-boot | context controller-api validation | adapter-spi deserializer gson html http-controller javascript resources security-common server util
-boot-http | boot context controller-api http-controller resources validation | adapter-spi deserializer gson html javascript security-common server util
-boot-native | adapter-spi boot context controller-api deserializer gson html http-controller javascript resources security-common server util validation |
-spring | context controller-api http-controller resources validation | adapter-spi deserializer gson html javascript security-common server util
-http-controller | context controller-api resources | gson util
-http-controller-native | context controller-api deserializer gson http-controller resources security-common util | adapter-spi
+boot | authentication-api context controller-api http-controller resources validation | adapter-spi deserializer gson html javascript security-common server util
+boot-native | adapter-spi authentication-api boot context controller-api deserializer gson html http-controller javascript resources security-common server util validation |
+spring | authentication-api context controller-api http-controller resources validation | adapter-spi deserializer gson html javascript security-common server util
+http-client | | context gson util
+http-controller | context controller-api resources validation | deserializer gson util
+http-controller-native | context controller-api deserializer gson http-controller resources security-common util validation |
 test | html security-common validation | adapter-spi authentication authentication-api context controller-api deserializer gson http-client http-controller idp-client javascript resources server token util
 boot-starter-test | boot-test-jupiter context html security-common test validation | adapter-spi authentication authentication-api controller-api deserializer gson http-client http-controller idp-client javascript resources server token util
-authentication | authentication-api idp-client | context controller-api gson http-client security-common token util
-local-credentials | authentication-api | context util
-local-credentials-sql | authentication-api local-credentials sql | context controller-api gson http-controller resources util
+authentication | authentication-api idp-client token | context controller-api gson http-client security-common util
+local-credentials | authentication authentication-api idp-client token | context controller-api gson http-client security-common util
+local-credentials-sql | authentication authentication-api idp-client local-credentials sql token | context controller-api deserializer gson http-client http-controller resources security-common util validation
 idp-server | authentication-api idp-credentials security-common token | context controller-api util
 idp-credentials |  | context util
-idp-credentials-sql | idp-credentials sql | context controller-api gson http-controller resources util
+idp-credentials-sql | authentication-api idp-credentials idp-server security-common sql token | context controller-api deserializer gson http-controller resources util validation
 theme |  | adapter-spi context controller-api deserializer gson html http-controller javascript resources security-common server util validation
 distributed | controller-api | adapter-spi context deserializer gson html http-controller javascript resources security-common server util validation
-sql |  | context controller-api gson http-controller resources util
+sql |  | context controller-api deserializer gson http-controller resources util validation
 mongodb |  | context util
-totp | authentication-api | adapter-spi context controller-api deserializer gson http-controller resources security-common util validation
+totp | authentication authentication-api idp-client token | context controller-api deserializer gson http-client http-controller resources security-common util validation
 javascript-jquery |  |
-validation |  | adapter-spi context controller-api deserializer gson http-controller resources security-common util
-boot-native-h2 |  |
-boot-native-mariadb |  |
-boot-native-mongodb | mongodb | context util
-boot-native-mysql |  |
-boot-native-oracle |  |
-boot-native-postgresql |  |
-boot-native-sqlserver |  |
+validation |  | context controller-api deserializer util
+h2 | sql | context controller-api deserializer gson http-controller resources util validation
+mariadb | sql | context controller-api deserializer gson http-controller resources util validation
+mysql | sql | context controller-api deserializer gson http-controller resources util validation
+oracle | sql | context controller-api deserializer gson http-controller resources util validation
+postgresql | sql | context controller-api deserializer gson http-controller resources util validation
+sqlserver | sql | context controller-api deserializer gson http-controller resources util validation

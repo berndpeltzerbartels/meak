@@ -18,7 +18,7 @@ the database by itself, not even inside a transaction. Database writes happen on
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -27,8 +27,7 @@ repositories {
 
 dependencies {
     implementation "dev.meak:meak-boot" // or meak-spring
-    implementation "dev.meak:meak-sql"
-    runtimeOnly "com.h2database:h2:2.2.224" // or another JDBC driver
+    implementation "dev.meak:meak-h2"
 }
 ```
 
@@ -36,13 +35,13 @@ When the MEAK Gradle plugin is used, omit the MEAK version as usual.
 
 ## Choosing a driver
 
-Configure the JDBC URL and credentials or supply a Spring `DataSource`. Leave out any dialect setting. When executing schema changes, MEAK reads `DatabaseMetaData.getDatabaseProductName()` from the active connection. MySQL uses the MariaDB dialect. Only an offline SQL preview with `ddl.statements(SqlDialect.POSTGRESQL)` needs an explicit dialect. MEAK passes your repository queries and raw `ddl.sql(...)` statements to the database unchanged by the DDL dialect.
+Configure the JDBC URL and credentials or supply a Spring `DataSource`. Leave out any dialect setting. When executing schema changes, MEAK reads `DatabaseMetaData.getDatabaseProductName()` from the active connection. MySQL has its own dialect. Only an offline SQL preview with `ddl.statements(SqlDialect.POSTGRESQL)` needs an explicit dialect. MEAK passes your repository queries and raw `ddl.sql(...)` statements to the database unchanged by the DDL dialect.
 
-On the JVM add your JDBC driver as `runtimeOnly`. For [MEAK Boot Native](cloud-native.md#database-modules) use the matching H2, PostgreSQL or MariaDB module. A custom JDBC driver on the JVM does not imply a supported native build.
+Choose a [database module](dependency-matrix.md#persistence-and-ui-options) for SQL and its driver on either runtime. For a custom JVM driver use `meak-sql` and your own `runtimeOnly` dependency. A custom JDBC driver on the JVM does not imply a supported native build.
 
 ### Separate test database
 
-For a Gradle MEAK Boot project with PostgreSQL in production and H2 for tests, add `testRuntimeOnly "com.h2database:h2:2.2.224"` under `dependencies`. Keep production credentials outside the build. In `src/test/resources/application.properties` use:
+For a Gradle MEAK Boot project with PostgreSQL in production and H2 for tests, add `testRuntimeOnly "dev.meak:meak-h2"` under `dependencies`. Keep production credentials outside the build. In `src/test/resources/application.properties` use:
 
 ```properties
 meak.sql.url=jdbc:h2:mem:shop_test;DB_CLOSE_DELAY=-1
@@ -87,7 +86,7 @@ MEAK can create a HikariCP-backed pool when HikariCP is on the application class
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -96,8 +95,7 @@ repositories {
 
 dependencies {
     implementation "dev.meak:meak-boot" // or meak-spring
-    implementation "dev.meak:meak-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.15" // or another JDBC driver
+    implementation "dev.meak:meak-postgresql"
     runtimeOnly "com.zaxxer:HikariCP:5.1.0"
 }
 ```

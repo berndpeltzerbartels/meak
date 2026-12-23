@@ -508,7 +508,7 @@ Use `getSingleton`, not Spring's `getBean`. Each `context.openPage(uri)` returns
 The test publisher ignores events before the first page opens. To test refresh delivery, always open the observing page before the change.
 
 For other signatures use `meak_api` or `POST /api` with `{"symbol":"IntegrationTestContext"}`.
-Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.5.1`.
+Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.6.0`.
 
 ## Build The Test Context
 
@@ -544,6 +544,12 @@ var context = IntegrationTestContext.builder()
         .withoutPackage("example.products.external")
         .build();
 ```
+
+From 0.6.0, `withoutPackage` and `withoutBasePackageClass` exclude that package and its subpackages from
+discovery, including components with startup listeners. Explicit singletons are still included.
+In earlier versions these exclusions have no effect. To isolate a test on those versions, register only
+the required application classes and fixtures with `withSingleton` instead of scanning the application package.
+An instance passed to `withMock(Service.class, replacement)` overrides a dependency. It does not exclude an entire package.
 
 The MEAK test context recognizes MEAK context annotations and common Spring stereotypes for component discovery, but it is
 not a real Spring application context. It is deliberately smaller and faster.
@@ -622,7 +628,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.5.1"
+    testImplementation "dev.meak:meak-boot-starter-test:0.6.0"
 }
 ```
 

@@ -11,7 +11,7 @@ Use the plugin when you want the usual MEAK layout:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 ```
 
@@ -43,7 +43,7 @@ The plugin applies the Java plugin and configures the normal MEAK build support:
 | Dependency versions   | MEAK dependencies used by the plugin are aligned to the plugin version.                                                                      |
 | MEAK catalogs          | The plugin generates component catalogs for reusable MEAK libraries. Projects that also declare `meak-boot-native` generate native catalogs.  |
 | MEAK validation        | `meakValidate` runs MEAK validation checks. The task is intended for local development and CI pipelines.                                      |
-| MEAK Boot jars         | Projects that use `meak-boot` or `meak-boot-http` get `meakJar` and `meakRun` tasks.                                                            |
+| MEAK Boot jars         | Projects that use `meak-boot` get `meakJar` and `meakRun` tasks.                                                            |
 
 This means a normal application does not need to wire the MEAK annotation processor, `meak-test`, or
 `meak-boot-starter-test` manually.
@@ -136,7 +136,7 @@ Generate a list and edit form in the application module. Preview the files befor
 ./gradlew meakValidate test
 ```
 
-The task compiles main sources. Use one annotated application in a named package, the matching MEAK Boot or Spring runtime, and one supported persistence module (`meak-sql`, `meak-mongodb` or the native MongoDB module). It checks declarations without connecting to a database.
+The task compiles main sources. Use one annotated application in a named package, the matching MEAK Boot or Spring runtime, and one supported persistence module (e.g. `meak-postgresql`, `meak-sql` or `meak-mongodb`). It checks declarations without connecting to a database.
 
 Use `--preview` for the file list or `--preview --code` to print the full proposed source under each path. Both work with existing targets. `--code` alone also implies preview. The preview shows freshly generated code and omits the contents of existing files.
 
@@ -278,7 +278,7 @@ EL function semantics, database state, permissions, and browser behavior still b
 
 ## `meakJar`
 
-When the project declares `meak-boot` or `meak-boot-http`, the plugin adds:
+When the project declares `meak-boot`, the plugin adds:
 
 ```bash
 ./gradlew meakJar
@@ -314,7 +314,7 @@ the MEAK jar.
 
 ## `meakRun`
 
-When the project declares `meak-boot`, `meak-boot-http`, `meak-http-controller`, or `meak-http-controller-native`, the
+When the project declares `meak-boot`, `meak-http-controller`, or `meak-http-controller-native`, the
 plugin also adds:
 
 ```bash
@@ -354,7 +354,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.5.1"
+    testImplementation "dev.meak:meak-boot-starter-test:0.6.0"
 }
 ```
 
@@ -397,7 +397,7 @@ For an existing application, import the BOM to align MEAK versions. Declare the 
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.5.1</meak.version>
+    <meak.version>0.6.0</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
@@ -411,8 +411,7 @@ For an existing application, import the BOM to align MEAK versions. Declare the 
   </dependencyManagement>
   <dependencies>
     <dependency><groupId>dev.meak</groupId><artifactId>meak-boot</artifactId></dependency>
-    <dependency><groupId>dev.meak</groupId><artifactId>meak-sql</artifactId></dependency>
-    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>2.2.224</version><scope>runtime</scope></dependency>
+    <dependency><groupId>dev.meak</groupId><artifactId>meak-h2</artifactId></dependency>
     <dependency><groupId>dev.meak</groupId><artifactId>meak-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>

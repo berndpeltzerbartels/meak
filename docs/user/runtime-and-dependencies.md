@@ -10,7 +10,7 @@ on the JVM and with MEAK Boot Native; Groovy is supported on the JVM path.
 
 ## Runtime Choice
 
-Choose one main application runtime:
+Choose one main application runtime. The [dependency matrix](dependency-matrix.md) lists the optional modules and what each one already includes.
 
 `build.gradle` for Spring:
 
@@ -19,7 +19,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.3.0"
     id "io.spring.dependency-management" version "1.1.5"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -37,7 +37,7 @@ dependencies {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -54,7 +54,7 @@ dependencies {
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {

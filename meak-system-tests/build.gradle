@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     testImplementation project(":meak-context")
-    testImplementation project(":meak-sql")
+    testImplementation project(":meak-h2")
     testImplementation project(":meak-mongodb")
     testImplementation project(":meak-spring")
 
@@ -17,13 +17,12 @@ dependencies {
     testImplementation "org.testcontainers:postgresql"
     testImplementation "org.testcontainers:mariadb"
     testImplementation "org.testcontainers:mysql"
-    testImplementation "com.mysql:mysql-connector-j:${rootProject.ext.libraryVersions.mysql}"
+    testImplementation project(":meak-mysql")
     testImplementation "org.testcontainers:mongodb"
 
-    testImplementation "org.postgresql:postgresql:${rootProject.ext.libraryVersions.postgresql}"
-    testImplementation "org.mariadb.jdbc:mariadb-java-client:${rootProject.ext.libraryVersions.mariadb}"
+    testImplementation project(":meak-postgresql")
+    testImplementation project(":meak-mariadb")
     testImplementation "org.mongodb:mongodb-driver-sync:${rootProject.ext.libraryVersions.mongodb}"
-    testImplementation "com.h2database:h2:${rootProject.ext.libraryVersions.h2}"
 
     testImplementation "org.springframework.boot:spring-boot-starter:${rootProject.ext.libraryVersions.springBoot}"
     testImplementation "org.springframework.boot:spring-boot-starter-web:${rootProject.ext.libraryVersions.springBoot}"
@@ -74,11 +73,11 @@ tasks.register("systemTest", Test) {
 }
 
 // Large vendor images are opt-in. SQL Server also requires explicit acceptance of its terms.
-[oracle: "com.oracle.database.jdbc:ojdbc17:${rootProject.ext.libraryVersions.oracleJdbc}",
- sqlserver: "com.microsoft.sqlserver:mssql-jdbc:${rootProject.ext.libraryVersions.sqlServerJdbc}"].each { vendor, driver ->
+["oracle", "sqlserver"].each { vendor ->
     def jdbc = configurations.create(vendor + "Driver")
-    dependencies.add(jdbc.name, driver)
+    dependencies.add(jdbc.name, project(":meak-" + vendor))
     tasks.register(vendor + "Test", Test) {
+        dependsOn jdbc
         group = "verification"
         description = "Run the JDBC and DDL suite against a disposable ${vendor} container."
         testClassesDirs = sourceSets.test.output.classesDirs

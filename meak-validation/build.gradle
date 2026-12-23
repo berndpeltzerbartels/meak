@@ -41,7 +41,6 @@ dependencies {
     implementation project(":meak-context")
     implementation project(":meak-util")
     implementation project(":meak-controller-api")
-    implementation project(":meak-adapter-spi")
 
     // Annotation processors
     testCompileOnly "org.projectlombok:lombok:$lombokVersion"

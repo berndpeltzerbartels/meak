@@ -148,3 +148,9 @@ tasks.withType(Javadoc) {
     options.addBooleanOption('Xdoclint:none', true)
     options.addStringOption('encoding', 'UTF-8')
 }
+
+// These fixtures assert German validation messages and date formats on every host.
+tasks.named('test', Test) {
+    systemProperty 'user.language', 'de'
+    systemProperty 'user.country', 'DE'
+}

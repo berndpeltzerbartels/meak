@@ -6,9 +6,9 @@ Add `dev.meak:meak-sql`. On the JVM add the driver at runtime. For MEAK Boot Nat
 
 | Database | JVM driver | Native module |
 | --- | --- | --- |
-| MySQL 8.4 | `com.mysql:mysql-connector-j:26.10.0` | `dev.meak:meak-boot-native-mysql` |
-| Oracle Database 23ai or newer | `com.oracle.database.jdbc:ojdbc17:23.26.4.0.0` | `dev.meak:meak-boot-native-oracle` |
-| SQL Server 2022 | `com.microsoft.sqlserver:mssql-jdbc:13.6.3.jre11` | `dev.meak:meak-boot-native-sqlserver` |
+| MySQL 8.4 | `com.mysql:mysql-connector-j:26.10.0` | `dev.meak:meak-mysql` |
+| Oracle Database 23ai or newer | `com.oracle.database.jdbc:ojdbc17:23.26.4.0.0` | `dev.meak:meak-oracle` |
+| SQL Server 2022 | `com.microsoft.sqlserver:mssql-jdbc:13.6.3.jre11` | `dev.meak:meak-sqlserver` |
 
 Example JDBC URLs for a service named FREEPDB1 and a database named shop
 

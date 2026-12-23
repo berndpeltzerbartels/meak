@@ -25,7 +25,7 @@ var assertjVersion = rootProject.ext.libraryVersions.assertj
 var h2Version = rootProject.ext.libraryVersions.h2
 
 dependencies {
-    api project(':meak-idp-credentials')
+    api project(':meak-idp-server')
     api project(':meak-sql')
     implementation project(':meak-context')
 

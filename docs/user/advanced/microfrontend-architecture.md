@@ -20,17 +20,14 @@ Use two independent MEAK Boot projects. The shell serves the page at `http://loc
 
 **Version check** · With 0.5.0 both runtimes can register `/login.html` and the remote login can replace the shell login. A successful sign-in may return to the login form. In 0.5.1, local entries win and the first discovered host wins among duplicate remote IDs. Give business pages and frontlets distinct IDs.
 
-**Both projects** · Start from the [local login example](../security.md#provision-the-first-local-admin). For this demo both runtimes use matching account IDs and roles, independent H2 files and these dependencies in addition to the MEAK Gradle plugin.
+**Both projects** · Start from the [local login example](../security.md#provision-the-first-local-admin). With MEAK 0.6.0 or later both runtimes use matching account IDs and roles, independent H2 files and these dependencies in addition to the MEAK Gradle plugin.
 
 ```groovy
 dependencies {
     implementation 'dev.meak:meak-boot'
     implementation 'dev.meak:meak-distributed'
-    implementation 'dev.meak:meak-authentication'
-    implementation 'dev.meak:meak-token'
-    implementation 'dev.meak:meak-sql'
     implementation 'dev.meak:meak-local-credentials-sql'
-    runtimeOnly 'com.h2database:h2:2.2.224'
+    implementation 'dev.meak:meak-h2'
 }
 ```
 
@@ -50,13 +47,13 @@ meak.distributed.hosts=http://localhost:8080
 
 The default configuration needs a nonempty host list in both processes. Each list also allows the other origin for CORS. An explicit `meak.distributed.allowed-origins` replaces that permission list. Use the same hostname everywhere, including the browser address bar. Different ports on localhost work for this demo. Independent domains need their own cookie and SSO design.
 
-**Shared keys** · Each runtime validates the token locally and resolves the user ID through its own `UserAccountService`. Independent default keys cannot verify each other's tokens. Create one throwaway JKS outside both projects with the JDK, using the same password for the store and key. In Bash or Zsh, run once and start both processes with the same exported variables.
+**Shared keys** · Each runtime validates the token locally and resolves the user ID through its own `UserAccountService`. Independent default keys cannot verify each other's tokens. Create one throwaway PKCS12 keystore outside both projects with the JDK, using the same password for the store and key. In Bash or Zsh, run once and start both processes with the same exported variables.
 
 ```sh
-export DEMO_STORE="$(mktemp -d)/demo.jks"
+export DEMO_STORE="$(mktemp -d)/demo.p12"
 read -s DEMO_PASS
 export DEMO_PASS
-keytool -genkeypair -alias demo -keyalg RSA -keysize 2048 -validity 10 -storetype JKS -keystore "$DEMO_STORE" -storepass:env DEMO_PASS -keypass:env DEMO_PASS -dname CN=localhost
+keytool -genkeypair -alias demo -keyalg RSA -keysize 2048 -validity 10 -storetype PKCS12 -keystore "$DEMO_STORE" -storepass:env DEMO_PASS -keypass:env DEMO_PASS -dname CN=localhost
 ```
 
 Use at least six characters for the demo store password. Keep the key and password out of source control. Add `SharedKeys.java` under each application's root package, adjusting the package declaration.
@@ -122,7 +119,7 @@ For standalone MEAK Boot:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {
@@ -142,7 +139,7 @@ plugins {
     id "java"
     id "org.springframework.boot" version "3.5.0"
     id "io.spring.dependency-management" version "1.1.7"
-    id "dev.meak.plugin" version "0.5.1"
+    id "dev.meak.plugin" version "0.6.0"
 }
 
 repositories {

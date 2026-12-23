@@ -50,6 +50,7 @@ dependencies {
     api project(":meak-controller-api")
     api project(":meak-validation")
     api project(':meak-http-controller')
+    api project(':meak-authentication-api')
 
     compileOnly "org.springframework.boot:spring-boot-starter-web:$springBootVersion"
     compileOnly project(":meak-sql")
