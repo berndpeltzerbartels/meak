@@ -2,6 +2,10 @@
 
 Build single-page applications in Java, Kotlin or Groovy with server-side controllers and HTML templates. MEAK handles navigation, form submission, validation feedback and partial updates. You can build the application with Gradle or Maven without npm, a separate frontend build or handwritten JavaScript.
 
+## Releases
+
+Read the [release notes](https://meak.dev/docs/releases/) and follow the [migration guide](https://meak.dev/docs/releases/migration.html) for each version you cross. The [changelog](CHANGELOG.md) also lists work in progress.
+
 ## Security
 
 The [release dependency report](https://meak.dev/docs/security/dependencies.html) identifies the MEAK version, scan date and exact external runtime libraries checked against OSV. The release build checks transitive dependencies through both Gradle and Maven POM metadata. A matching advisory or incomplete check blocks packaging.

@@ -74,3 +74,14 @@ and undeclared dependencies.
   The unused-dependency rule explicitly exempts JUnit Jupiter and
   `meak-boot-test-jupiter` in `meak-boot-starter-test`. Both remain in the OSV scan
   through their resolved external runtime dependencies.
+
+## Release notes and migration steps
+
+Move the release entries from Unreleased to a version heading in CHANGELOG.md. Include a Migration section identifying affected users, required actions and rollout order. If no changes are needed, say so. The website generator publishes only versions up to its configured release. Rebuild the website and export the same sections to the Initializr before publishing the site.
+
+For a manual Maven Central upload, use a short plain-text summary in the optional Description field. Replace VERSION with the actual version in both links. Keep the public instructions in the changelog regardless of portal visibility.
+
+    MEAK VERSION
+    One sentence about the main changes. Mention required upgrade steps here.
+    Release notes https://meak.dev/docs/releases/#vVERSION
+    Migration guide https://meak.dev/docs/releases/migration.html#vVERSION

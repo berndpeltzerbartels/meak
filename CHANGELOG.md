@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+### Migration
+
+- **Local password login with default keys** requires no OIDC configuration changes.
+- **MEAK IDP operators** should upgrade the provider before clients. Older providers may omit the nonce or audience required by the new client.
+- **External login** requires an exact issuer match and a single trusted audience. Verify the callback, then test a new login and token renewal.
+- **Custom authentication implementations** must update `IDPAuthenticationService.login(IDPServerLogin, String clientId, String nonce)`, implement `ExternalIDPService.getClientId()` and replace `IDPClient.getPublicKeys()` with `getPublicKey(String kid)`.
+- **Multiple signing keys** now have a single active signer. Pin its ID and retain older public keys until existing sessions expire. Custom key selectors should override `LocalKeyProvider.signingKeyId()`.
+
+[Upgrade order and key rotation](docs/framework/oidc-upgrade.md)
+
 ### Security
 
-- Check the OIDC issuer, client, audience and nonce before account access. Bind MEAK IDP codes to the requesting client and callback. [Upgrade the IDP before its clients](docs/framework/oidc-upgrade.md).
+- Check the OIDC issuer, client, audience and nonce before account access. Bind MEAK IDP codes to the requesting client and callback.
 - Refresh external signing keys on demand and limit error details. Select one active local signing key and retain older public keys for verification.
-- Custom implementations of IDPAuthenticationService, IDPClient and ExternalIDPService need the new login and key lookup signatures. LocalKeyProvider now selects the signer via signingKeyId().
 
 ### Documentation
 
@@ -36,7 +45,7 @@
 
 ### Migration
 
-- Action parameters are input only. Use `@ModelData` to return a value to the template, including values formerly echoed automatically.
+- **Applications that pass action parameters** should check their template bindings. Action parameters are input only. Use `@ModelData` to return a value to the template, including values formerly echoed automatically.
 - Update the browser runtime and server together. Drag-and-drop sends positional arguments as an ordered list, separate from named parameters. The Java annotation and template syntax stay the same.
 - Use only the form name in `m:binding`. Move any query arguments to the submit button or the frontlet opener.
 
@@ -83,7 +92,9 @@
 - Remove unused Nimbus JOSE + JWT, AutoService and Guava dependencies from the IDP client, processor and token modules respectively.
 - Check external runtime dependencies of all published modules against OSV before building the release ZIP.
 
-Applications that manage dependency versions separately should check their own runtime classpath, including Spring Boot dependencies.
+### Migration
+
+- **Applications with dependency overrides**, including Spring Boot dependency management, should check the resolved runtime versions against the security updates in this release. Remove obsolete pins and rerun application tests.
 
 ## 0.4.0
 

@@ -1,6 +1,6 @@
 # Upgrading OIDC and rotating signing keys
 
-These changes are in development after MEAK 0.5.1. The published 0.5.1 dependency scan covers external libraries only.
+Use this procedure when upgrading from MEAK 0.5.1 to 0.6.0. Applications using only local passwords can skip the OIDC steps.
 
 ## Upgrade order
 
