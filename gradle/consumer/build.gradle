@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins { id 'java' }
 
 // One published MEAK dependency per consumer. No plugin or local project substitutions.
@@ -29,15 +31,29 @@ entries.each { line ->
     def consumer = sourceSets.create('consumer' + entry.tokenize('-').collect { it.capitalize() }.join(''))
     dependencies.add(consumer.implementationConfigurationName, "dev.meak:meak-$entry:$meakVersion")
 
-    if (entry in ['boot', 'boot-native', 'boot-http', 'spring']) consumer.java.srcDir('pages')
-    if (entry in ['boot', 'boot-native', 'boot-http']) consumer.java.srcDir('boot')
-    if (entry in ['http-controller', 'http-controller-native', 'spring', 'boot-http']) consumer.java.srcDir('http')
+    if (entry in ['boot', 'boot-native', 'spring']) consumer.java.srcDir('pages')
+    if (entry in ['boot', 'boot-native']) consumer.java.srcDir('boot')
+    if (entry in ['http-controller', 'http-controller-native', 'spring', 'boot', 'boot-native']) consumer.java.srcDir('http')
     if (entry in ['test', 'boot-starter-test']) consumer.java.srcDir('testApi')
-    if (entry == 'authentication') consumer.java.srcDir('authentication')
-    if (entry == 'idp-server') consumer.java.srcDir('issuer')
+    if (entry in ['authentication', 'local-credentials', 'local-credentials-sql', 'totp']) consumer.java.srcDir('authentication')
+    if (entry in ['idp-server', 'idp-credentials-sql']) consumer.java.srcDir('issuer')
     if (entry == 'local-credentials-sql') consumer.java.srcDir('localLogin')
     if (entry == 'idp-credentials-sql') consumer.java.srcDir('issuerLogin')
     if (entry == 'boot-starter-test') consumer.java.srcDir('starter')
+
+    if (entry in ['sql', 'h2', 'postgresql', 'mysql', 'mariadb', 'oracle', 'sqlserver']) {
+        consumer.java.srcDir('sqlApi')
+    }
+    if (entry == 'http-controller') {
+        consumer.java.srcDir('requestValidation')
+        def checkHttp = tasks.register('verifyHttpValidation', JavaExec) {
+            classpath = consumer.runtimeClasspath
+            mainClass = 'probe.ValidationProbe'
+            environment 'MEAK_SERVER_HOST', '127.0.0.1'
+            timeout = Duration.ofSeconds(45)
+        }
+        verify.configure { dependsOn checkHttp }
+    }
 
     verify.configure {
         dependsOn consumer.compileJavaTaskName
@@ -49,13 +65,13 @@ entries.each { line ->
                     def modules = configuration.incoming.resolutionResult.allComponents*.moduleVersion
                             .findAll { it != null }.collect { "${it.group}:${it.name}".toString() }
                     def driver = [
-                        'boot-native-h2': 'com.h2database:h2',
-                        'boot-native-postgresql': 'org.postgresql:postgresql',
-                        'boot-native-mariadb': 'org.mariadb.jdbc:mariadb-java-client',
-                        'boot-native-mongodb': 'org.mongodb:mongodb-driver-sync',
-                        'boot-native-mysql': 'com.mysql:mysql-connector-j',
-                        'boot-native-oracle': 'com.oracle.database.jdbc:ojdbc17',
-                        'boot-native-sqlserver': 'com.microsoft.sqlserver:mssql-jdbc'
+                        'h2': 'com.h2database:h2',
+                        'postgresql': 'org.postgresql:postgresql',
+                        'mariadb': 'org.mariadb.jdbc:mariadb-java-client',
+                        'mongodb': 'org.mongodb:mongodb-driver-sync',
+                        'mysql': 'com.mysql:mysql-connector-j',
+                        'oracle': 'com.oracle.database.jdbc:ojdbc17',
+                        'sqlserver': 'com.microsoft.sqlserver:mssql-jdbc'
                     ][entry]
                     if (driver && !modules.contains(driver)) {
                         throw new GradleException("meak-$entry ($format) lost its runtime driver $driver")
@@ -63,7 +79,7 @@ entries.each { line ->
                     def unexpected = modules.findAll {
                         it.startsWith('io.jsonwebtoken:jjwt-') ||
                                 (!testSupport && it.startsWith('org.mockito:')) ||
-                                (!testSupport && entry != 'authentication' && it == 'com.github.ben-manes.caffeine:caffeine')
+                                (!testSupport && entry != 'authentication' && !runtime.tokenize().contains('authentication') && !api.tokenize().contains('authentication') && it == 'com.github.ben-manes.caffeine:caffeine')
                     }
                     if (unexpected) throw new GradleException("meak-$entry ($format) unexpectedly ships $unexpected")
                     if (testSupport && !modules.contains('org.mockito:mockito-core')) {
@@ -73,11 +89,22 @@ entries.each { line ->
                 def artifacts = configuration.incoming.artifactView {
                     componentFilter { it.group == 'dev.meak' }
                 }.artifacts.artifacts
+                if (scope == 'runtime' && entry in ['mysql', 'sqlserver']) {
+                    def module = "meak-$entry".toString()
+                    def jar = artifacts.find { it.id.componentIdentifier.module == module }?.file
+                    def files = entry == 'mysql' ? ['reflect-config.json', 'resource-config.json'] : ['native-image.properties']
+                    files.each { name ->
+                        def resource = "META-INF/native-image/dev.meak/$module/$name"
+                        if (!jar || zipTree(jar).matching { include resource }.isEmpty()) {
+                            throw new GradleException("$module ($format) lost native support file $resource")
+                        }
+                    }
+                }
                 def present = artifacts.collect { it.id.componentIdentifier.module }
                 // Test helpers ship a login implementation. Production runtimes must
                 // stay optional for apps with no login or a non-SQL account store.
                 def forbidden = []
-                if (entry in ['boot', 'boot-native', 'spring', 'boot-http', 'http-controller', 'http-controller-native']) {
+                if (entry in ['boot', 'boot-native', 'spring', 'http-controller', 'http-controller-native']) {
                     forbidden += ['meak-authentication', 'meak-test', 'meak-idp-server']
                 }
                 if (entry in ['authentication', 'idp-server']) {

@@ -515,18 +515,18 @@ class ShopApplication {}
 
 **Verify** · Run `./gradlew meakDomain --name=Customer --preview` and check the package. See [meakDomain](gradle-plugin.md#meakdomain).
 
-## Declare exactly one MEAK persistence dependency: dev.meak:meak-sql or dev.meak:meak-mongodb.
+## Choose one persistence family: a MEAK SQL module (e.g. dev.meak:meak-postgresql or dev.meak:meak-sql) or dev.meak:meak-mongodb.
 
 **What it means** · The [domain generator](gradle-plugin.md#meakdomain) needs exactly one persistence backend. A JDBC driver alone does not select MEAK SQL.
 
-**How to fix it** · Select one backend in the application module. The native MongoDB module also counts as MongoDB. For applications using both backends, write the feature explicitly or generate it in a module with a single backend.
+**How to fix it** · Select one backend in the application module. A database module such as `meak-postgresql` selects SQL. For applications using both backends, write the feature explicitly or generate it in a module with a single backend.
 
 **Example**
 
 For SQL with the MEAK Gradle plugin, add this line inside `dependencies`.
 
 ```groovy
-implementation "dev.meak:meak-sql"
+implementation "dev.meak:meak-postgresql"
 ```
 
 **Verify** · Run `./gradlew meakDomain --name=Customer --preview` and check the generated repository type.

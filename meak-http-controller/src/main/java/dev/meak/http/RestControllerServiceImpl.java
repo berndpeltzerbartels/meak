@@ -220,7 +220,7 @@ public class RestControllerServiceImpl implements RestControllerService {
         for (Parameter parameter : method.getParameters()) {
             var body = parameter.getAnnotation(RequestBody.class);
             if (body != null && body.validate() && bodyValidators.size() != 1) {
-                throw new IllegalStateException(method + " uses @RequestBody(validate = true). Add dev.meak:meak-validation and provide exactly one RequestBodyValidator.");
+                throw new IllegalStateException(method + " uses @RequestBody(validate = true). Expected exactly one RequestBodyValidator, found " + bodyValidators.size() + ".");
             }
         }
         MethodMatcher matcher = new MethodMatcher(httpMethod, new Path(fullPath));

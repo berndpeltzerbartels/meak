@@ -90,9 +90,12 @@ record DomainModel(String name, String pkg, Language language, boolean spring, b
         boolean boot = modules.contains("meak-boot") || modules.contains("meak-boot-native");
         if (spring == boot || spring != app.spring)
             throw new IllegalArgumentException("Match the application annotation to exactly one runtime: meak-spring, meak-boot or meak-boot-native.");
-        boolean mongo = modules.contains("meak-mongodb") || modules.contains("meak-boot-native-mongodb");
-        if (modules.contains("meak-sql") == mongo)
-            throw new IllegalArgumentException("Declare exactly one MEAK persistence dependency: dev.meak:meak-sql or dev.meak:meak-mongodb.");
+        boolean mongo = modules.contains("meak-mongodb");
+        boolean sql = modules.stream().anyMatch(Set.of("meak-sql", "meak-h2", "meak-postgresql",
+                "meak-mysql", "meak-mariadb", "meak-sqlserver", "meak-oracle",
+                "meak-local-credentials-sql", "meak-idp-credentials-sql")::contains);
+        if (sql == mongo)
+            throw new IllegalArgumentException("Choose one persistence family: a MEAK SQL module (e.g. dev.meak:meak-postgresql or dev.meak:meak-sql) or dev.meak:meak-mongodb.");
         String pkg = app.source.pkg + "." + key;
         if (!SourceVersion.isName(pkg)) throw new IllegalArgumentException("Invalid package " + pkg);
         if (candidates.size() > 1 || (!candidates.isEmpty() && !candidates.get(0).pkg.equals(pkg)))

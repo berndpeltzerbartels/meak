@@ -479,23 +479,21 @@ and `m:error-style` let CSS or inline prototype styling highlight fields and lab
 
 ## Add SQL
 
-Add the SQL module and the PostgreSQL driver to your dependencies.
+Add the PostgreSQL module. It includes the SQL API and driver.
 
 **Gradle**
 
 ```groovy
 dependencies {
     implementation "dev.meak:meak-spring"
-    implementation "dev.meak:meak-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.15"
+    implementation "dev.meak:meak-postgresql"
 }
 ```
 
 **Maven**
 
 ```xml
-<dependency><groupId>dev.meak</groupId><artifactId>meak-sql</artifactId></dependency>
-<dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.15</version><scope>runtime</scope></dependency>
+<dependency><groupId>dev.meak</groupId><artifactId>meak-postgresql</artifactId></dependency>
 ```
 
 Create a local PostgreSQL database:
@@ -978,23 +976,21 @@ advanced setup; continue with [Microfrontend Architecture](advanced/microfronten
 
 ## Add Authentication
 
-Add the authentication modules when the customer screen should require a login. Keep the PostgreSQL driver from the SQL step.
+Add the local password module when the customer screen should require a login. Keep the PostgreSQL module from the SQL step.
 
 **Gradle**
 
 ```groovy
 dependencies {
     implementation "dev.meak:meak-spring"
-    implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-local-credentials-sql"
-    runtimeOnly "org.postgresql:postgresql:42.7.15"
+    implementation "dev.meak:meak-postgresql"
 }
 ```
 
 **Maven**
 
 ```xml
-<dependency><groupId>dev.meak</groupId><artifactId>meak-authentication</artifactId></dependency>
 <dependency><groupId>dev.meak</groupId><artifactId>meak-local-credentials-sql</artifactId></dependency>
 ```
 

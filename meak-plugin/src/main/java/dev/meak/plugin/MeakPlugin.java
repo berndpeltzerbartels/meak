@@ -129,8 +129,7 @@ public class MeakPlugin implements Plugin<Project> {
 
     private void configureFatJarCreation(Project project) {
         project.afterEvaluate(p -> {
-            boolean usesMeakBoot = usesMeakImplementation(project, "meak-boot")
-                    || usesMeakImplementation(project, "meak-boot-http");
+            boolean usesMeakBoot = usesMeakImplementation(project, "meak-boot");
             boolean usesMeakHttpController = usesMeakImplementation(project, "meak-http-controller")
                     || usesMeakImplementation(project, "meak-http-controller-native");
 

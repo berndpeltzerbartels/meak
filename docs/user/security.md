@@ -317,12 +317,11 @@ For a single application with local users, use `meak-local-credentials` for pass
 `UserAccountService` for account data and roles. The split is intentional: password hashes are managed by
 `LocalCredentialService`, while `UserAccountService` maps the authenticated user id to the application's account.
 
-Add one repository implementation. `meak-local-credentials-sql` brings `meak-local-credentials` and `meak-sql`
+Add one repository implementation. `meak-local-credentials-sql` brings `meak-authentication`, `meak-local-credentials` and `meak-sql`
 transitively, stores password hashes in SQL, and uses Argon2id through Password4j:
 
 ```groovy
 dependencies {
-    implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-local-credentials-sql"
 }
 ```
@@ -405,7 +404,7 @@ class MembersPage {
 
 For a single-instance MEAK Boot application with SQL, use the [local authentication dependencies](security.md#local-authentication), a configured persistent data source and its JDBC driver. In the application package use this component **instead of** the in-memory `AppUsers` above. It supplies one account. Membership rows do not grant login rights.
 
-For a local H2 demonstration, keep the H2 driver and add `dev.meak:meak-authentication` and `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
+For a local H2 demonstration, keep `dev.meak:meak-h2` and add `dev.meak:meak-local-credentials-sql` to `build.gradle`. There is no `meak.auth.local.enabled` switch. In `src/main/resources/application.properties` use a persistent database. For example, replace `meak.sql.url=jdbc:h2:mem:members;DB_CLOSE_DELAY=-1` with `meak.sql.url=jdbc:h2:file:./data/club`. An in-memory database loses the password when the JVM exits. Keep the data directory private and outside version control.
 
 `src/main/java/example/club/LocalAdmin.java`
 
@@ -532,11 +531,10 @@ lookup rules into that service and reserve the admin ID before accepting registr
 Start with a Java MEAK Boot SPA using SQL and H2. Add these entries inside `dependencies` in `build.gradle`.
 
 ```groovy
-implementation 'dev.meak:meak-authentication'
 implementation 'dev.meak:meak-local-credentials-sql'
 ```
 
-Keep the H2 driver. For a local demo set `meak.sql.url=jdbc:h2:file:./data/accounts` in
+Keep the H2 module. For a local demo set `meak.sql.url=jdbc:h2:file:./data/accounts` in
 `src/main/resources/application.properties` to retain accounts across restarts. Keep the database private.
 Use your own root package in place of `example`. Protect the destination page with `@Authenticated`
 (`dev.meak.Authenticated`). Here the destination is `/index.html`. Leave the registration page public.
@@ -777,7 +775,6 @@ Add `meak-totp` when local username/password login should support authenticator-
 
 ```groovy
 dependencies {
-    implementation "dev.meak:meak-authentication"
     implementation "dev.meak:meak-totp"
 }
 ```
@@ -1127,12 +1124,11 @@ To implement a MEAK IDP, add `meak-idp-server` and provide an `IDPService`. The 
 - registering allowed clients through `IDPClientInfo`
 
 Add one repository implementation to validate user passwords and client secrets. The SQL default is available through
-`meak-idp-credentials-sql`; it brings `meak-idp-credentials` and `meak-sql` transitively.
+`meak-idp-credentials-sql`; it brings `meak-idp-server`, `meak-idp-credentials` and `meak-sql` transitively.
 
-For a build without plugin version alignment, use these entries in `dependencies`. With the MEAK plugin omit both version suffixes.
+For a build without plugin version alignment, use this entry in `dependencies`. With the MEAK plugin omit the version suffix.
 
 ```groovy
-implementation "dev.meak:meak-idp-server:0.6.0"
 implementation "dev.meak:meak-idp-credentials-sql:0.6.0"
 ```
 

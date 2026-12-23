@@ -31,7 +31,13 @@ class DomainGeneratorTest {
         assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot"));
         assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot", "meak-sql", "meak-mongodb"));
         assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-spring", "meak-sql"));
-        assertTrue(detect("Customer", "meak-boot-native", "meak-boot-native-mongodb").mongo());
+        assertTrue(detect("Customer", "meak-boot-native", "meak-mongodb").mongo());
+        for (String db : List.of("h2", "postgresql", "mysql", "mariadb", "sqlserver", "oracle",
+                "local-credentials-sql", "idp-credentials-sql")) {
+            assertFalse(detect("Customer", "meak-boot", "meak-" + db).mongo(), db);
+            assertThrows(IllegalArgumentException.class,
+                    () -> detect("Customer", "meak-boot", "meak-" + db, "meak-mongodb"));
+        }
         assertEquals("example.customer", detect("Customer", "meak-boot-native", "meak-sql").pkg());
         write("src/main/kotlin/example/Other.kt", "package example\n@SpringBootApplication class Other");
         assertThrows(IllegalArgumentException.class, () -> detect("Customer", "meak-boot", "meak-sql"));

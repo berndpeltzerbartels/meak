@@ -26,9 +26,8 @@ Use two independent MEAK Boot projects. The shell serves the page at `http://loc
 dependencies {
     implementation 'dev.meak:meak-boot'
     implementation 'dev.meak:meak-distributed'
-    implementation 'dev.meak:meak-authentication'
     implementation 'dev.meak:meak-local-credentials-sql'
-    runtimeOnly 'com.h2database:h2:2.2.224'
+    implementation 'dev.meak:meak-h2'
 }
 ```
 

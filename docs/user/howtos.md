@@ -150,7 +150,7 @@ These keys sign application tokens. They are separate from TLS certificates.
 
 ## Download a file
 
-For a public text download in a MEAK Boot JVM app use `meak-boot-http` as the runtime.
+MEAK Boot includes the HTTP API for file downloads.
 Put this controller in the application package. Use fixed file names and check authorization server-side
 before returning any private content.
 
@@ -898,7 +898,7 @@ Use a Java or Kotlin MEAK Boot Native project with GraalVM and the host build to
 
 ## Validate a postal code and recipient list
 
-In a plain HTTP controller with `meak-validation`, validate the bound JSON before calling the service.
+In a plain HTTP controller validate the bound JSON before calling the service.
 The postal code here is a five-digit string so a leading zero survives.
 
 ```java

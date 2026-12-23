@@ -1,6 +1,12 @@
 package dev.meak.auth.sql;
 
+import dev.meak.auth.AccessTokenClaims;
+import dev.meak.auth.IDPClientInfo;
 import dev.meak.auth.IDPCredentialService;
+import dev.meak.auth.IDPService;
+import dev.meak.auth.IDPUserInfo;
+import dev.meak.auth.IDTokenClaims;
+import java.util.Optional;
 import dev.meak.auth.Password4jIDPCredentialService;
 import dev.meak.context.AppContext;
 import org.h2.jdbcx.JdbcDataSource;
@@ -9,6 +15,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SqlIDPCredentialRepositoryTest {
+
+    // The SQL starter includes the IDP server. Account data still belongs to the application.
+    static class EmptyDirectory implements IDPService {
+        public Optional<IDPUserInfo> userAccount(String id) { return Optional.empty(); }
+        public Optional<AccessTokenClaims> accessTokenClaims(String id) { return Optional.empty(); }
+        public Optional<IDTokenClaims> idTokenClaims(String id) { return Optional.empty(); }
+        public Optional<IDPClientInfo> findClientInfo(String id) { return Optional.empty(); }
+    }
 
     @Test
     void storesHashedIDPCredentialsInSql() {
@@ -21,6 +35,7 @@ class SqlIDPCredentialRepositoryTest {
                 .withPackage("dev.meak.auth.sql")
                 .withSingletonClass(Password4jIDPCredentialService.class)
                 .withSingleton(dataSource)
+                .withSingleton(new EmptyDirectory())
                 .build();
 
         IDPCredentialService credentialService = context.getSingleton(Password4jIDPCredentialService.class);

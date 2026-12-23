@@ -41,7 +41,6 @@ dependencies {
     implementation project(":meak-util")
     implementation project(":meak-controller-api")
     implementation project(":meak-context")
-    implementation project(":meak-adapter-spi")
     testImplementation project(":meak-adapter-spi")
     testImplementation project(":meak-test")
 

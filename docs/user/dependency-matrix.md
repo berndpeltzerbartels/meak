@@ -8,52 +8,62 @@ Choose one runtime, then add the features your application uses. The tables list
 
 | Application | Declare | Already included |
 |---|---|---|
-| Standalone SPA | `meak-boot` | Pages, forms, validation, DI and the web server |
-| Standalone SPA with custom HTTP endpoints | `meak-boot-http` | Boot plus HTTP controller annotations at compile time |
+| Standalone SPA | `meak-boot` | Pages, validation, DI, HTTP controllers and the server |
 | Spring Boot SPA | `meak-spring` alongside Spring Boot Web | Page, validation and HTTP controller APIs |
-| Native SPA | `meak-boot-native` | Boot, HTTP controller API and native support |
-| HTTP service without pages | `meak-http-controller` or `meak-http-controller-native` | HTTP endpoints and server |
+| Native SPA | `meak-boot-native` | Boot plus native support |
+| HTTP service without pages | `meak-http-controller` or `meak-http-controller-native` | HTTP endpoints, server and request validation |
 
-For an HTTP-only service add `meak-validation` if you validate request bodies. A normal SPA needs no separate HTTP dependency for form actions. See [runtime setup](runtime-and-dependencies.md).
+All SPA runtimes include the account API. Login is optional. All three runtime families include HTTP validation. On an HTTP endpoint use `@RequestBody(validate = true)` to check a DTO before the method runs. An invalid body returns HTTP 400. See [runtime setup](runtime-and-dependencies.md).
 
 ## Login and password storage
 
-Start with `meak-authentication` for application login. It includes `meak-authentication-api`, `meak-idp-client` and `meak-token`. You can configure an external provider or supply a persistent signing key without adding their implementation JARs directly.
+Choose one login option. The local options include `meak-authentication`. You can supply a [signing key](howtos.md#keep-users-signed-in-across-restarts) or use an external provider with the same login module.
 
 | Requirement | Add to the application runtime |
 |---|---|
 | External OpenID Connect provider | `meak-authentication` and your provider configuration |
-| Your own password verification | `meak-authentication` and your implementation of `LocalCredentialService` |
-| MEAK password hashing with your own storage | `meak-authentication` and `meak-local-credentials`. Implement `LocalCredentialRepository`. |
-| MEAK password hashing and SQL storage | `meak-authentication`, `meak-local-credentials-sql` and a JDBC driver |
-| Second factor for local login | Add `meak-totp`, a `TOTPStore` and its encryption key |
-| Separate identity provider application | `meak-idp-server`. For built-in hashing choose `meak-idp-credentials` with your own repository or `meak-idp-credentials-sql` with a JDBC driver. |
+| Your own password verification | `meak-authentication` and an implementation of `LocalCredentialService` |
+| MEAK password hashing with your own storage | `meak-local-credentials` and an implementation of `LocalCredentialRepository` |
+| MEAK password hashing and SQL storage | `meak-local-credentials-sql` and a database module |
+| Second factor for local login | Add `meak-totp` to your chosen password solution, provide a `TOTPStore` and configure its encryption key |
+| Separate identity provider with custom credential storage | `meak-idp-server` and an `IDPService` plus your credential implementation |
+| Separate identity provider with SQL storage | `meak-idp-credentials-sql`, a database module and an `IDPService` |
 
-The SQL password module contributes a schema change for `meak_local_credentials`. It stores user IDs and password hashes. Your `UserAccountService` still supplies accounts and roles. Both SQL credential modules include their corresponding credentials module and `meak-sql`. Neither is needed to consume an external identity provider. See [security](security.md).
+The application password module creates the `meak_local_credentials` table for user IDs and password hashes. Your `UserAccountService` supplies accounts and roles. The identity provider has its own credential store. See [security](security.md).
 
-For example, a standalone application with local passwords in H2 needs just these dependencies with the MEAK Gradle plugin.
+A standalone application with local passwords in H2 needs just these dependencies with the MEAK Gradle plugin.
 
 ```groovy
 dependencies {
     implementation 'dev.meak:meak-boot'
-    implementation 'dev.meak:meak-authentication'
     implementation 'dev.meak:meak-local-credentials-sql'
-    runtimeOnly 'com.h2database:h2:2.2.224'
+    implementation 'dev.meak:meak-h2'
 }
 ```
 
 ## Persistence and UI options
 
+Use the same database module on the JVM and in a native image. Each SQL module includes the SQL API and the JDBC driver.
+
+| Database | Declare |
+|---|---|
+| PostgreSQL | `meak-postgresql` |
+| MariaDB | `meak-mariadb` |
+| MySQL | `meak-mysql` |
+| Oracle | `meak-oracle` |
+| Microsoft SQL Server | `meak-sqlserver` |
+| H2 | `meak-h2` |
+| MongoDB | `meak-mongodb` |
+| Your own JDBC driver on the JVM | `meak-sql` and the driver at runtime. Omit `meak-sql` if an SQL credential module already supplies it. |
+
+For a PostgreSQL application using H2 only in tests, add `implementation 'dev.meak:meak-postgresql'` and `testRuntimeOnly 'dev.meak:meak-h2'`. See [SQL configuration](sql.md#choosing-a-driver) and [native builds](cloud-native.md).
+
 | Feature | Declare |
 |---|---|
-| SQL on the JVM | `meak-sql` and your JDBC driver at runtime |
-| Native SQL | `meak-sql` plus one driver module from the list below |
-| MongoDB | `meak-mongodb` on the JVM or `meak-boot-native-mongodb` for native builds |
 | Remote frontlets | `meak-distributed` in each participating application |
 | Optional stylesheets | `meak-theme` |
 | jQuery integration | `meak-javascript-jquery` |
-
-The [native SQL driver modules](cloud-native.md) are `meak-boot-native-h2`, `meak-boot-native-mariadb`, `meak-boot-native-mysql`, `meak-boot-native-oracle`, `meak-boot-native-postgresql` and `meak-boot-native-sqlserver`. They include the corresponding driver. The native MongoDB module includes `meak-mongodb`.
+| Outgoing calls with the MEAK HTTP client | `meak-http-client` |
 
 ## Build and test dependencies
 

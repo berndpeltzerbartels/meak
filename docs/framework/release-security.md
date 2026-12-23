@@ -40,7 +40,9 @@ Run `./gradlew checkConsumerDependencies` to publish locally and test the staged
 artifacts in an isolated Gradle project. The check runs once with Gradle module
 metadata and once using Maven POMs. Each classpath starts with a single MEAK dependency.
 The examples compile representative page, Boot, HTTP and testing APIs without adding
-internal modules. The check does not start applications or run native builds.
+internal modules. The HTTP probe starts with the production runtime classpath and posts invalid and valid
+requests. The check also inspects the MySQL and SQL Server JARs for native metadata.
+Run the native database suite separately to exercise actual drivers in native images.
 
 [The consumer baseline](../../gradle/consumer/modules.txt) records the current transitive
 MEAK modules for each entry point. The middle column is required at compile time and

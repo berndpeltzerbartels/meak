@@ -51,8 +51,8 @@ class MeakBootRunTaskTest {
     }
 
     @Test
-    void meakBootHttpProjectsGetRunnableJarTasks() throws IOException {
-        write("settings.gradle", "rootProject.name = 'meak-boot-http-jar-task-test'\n");
+    void bootExposesRunnableJarTasks() throws IOException {
+        write("settings.gradle", "rootProject.name = 'meak-boot-jar-task-test'\n");
         write("build.gradle", """
                 plugins {
                     id 'java'
@@ -65,7 +65,7 @@ class MeakBootRunTaskTest {
                 }
 
                 dependencies {
-                    implementation 'dev.meak:meak-boot-http:%s'
+                    implementation 'dev.meak:meak-boot:%s'
                 }
                 """.formatted(MEAK_VERSION));
 

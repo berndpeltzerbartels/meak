@@ -25,7 +25,7 @@ var assertjVersion = rootProject.ext.libraryVersions.assertj
 var password4jVersion = rootProject.ext.libraryVersions.password4j
 
 dependencies {
-    api project(':meak-authentication-api')
+    api project(':meak-authentication')
     implementation project(':meak-context')
     compileOnly project(':meak-controller-api')
     implementation "com.password4j:password4j:$password4jVersion"

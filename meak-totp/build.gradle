@@ -25,7 +25,7 @@ var assertjVersion = rootProject.ext.libraryVersions.assertj
 var zxingVersion = rootProject.ext.libraryVersions.zxing
 
 dependencies {
-    api project(':meak-authentication-api')
+    api project(':meak-authentication')
     implementation project(':meak-context')
     implementation project(':meak-controller-api')
     implementation project(':meak-http-controller')
@@ -36,7 +36,6 @@ dependencies {
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
     testImplementation project(':meak-test')
-    testImplementation project(':meak-authentication')
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"
     testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:$junitVersion"
     testImplementation "org.assertj:assertj-core:$assertjVersion"

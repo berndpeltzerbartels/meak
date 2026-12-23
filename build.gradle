@@ -586,7 +586,6 @@ version = '1.0-SNAPSHOT'
 
 dependencies {
     implementation 'dev.meak:meak-boot-native'
-    implementation 'dev.meak:meak-boot-http'
     implementation 'dev.meak:meak-theme'
     implementation 'dev.meak:meak-totp'
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'

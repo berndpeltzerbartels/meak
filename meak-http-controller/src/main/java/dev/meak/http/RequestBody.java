@@ -20,6 +20,6 @@ public @interface RequestBody {
      */
     BodyType value() default BodyType.JSON;
 
-    /** Require a body and apply MEAK constraints before invocation. Requires meak-validation. */
+    /** Require a body and apply MEAK constraints before invocation. Validation is included with the HTTP runtime. */
     boolean validate() default false;
 }

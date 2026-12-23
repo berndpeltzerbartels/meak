@@ -8,8 +8,8 @@
 
 - Schema migrations can depend on several change-set IDs. Use `foreignKey("customers", "id")` to reference a column created in another migration.
 
-- MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-boot-native-mysql` driver module.
-- Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-boot-native-oracle` and `meak-boot-native-sqlserver`.
+- MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-mysql` driver module.
+- Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-oracle` and `meak-sqlserver`.
 
 ### Fixed
 
@@ -19,6 +19,10 @@
 - The Gradle plugin packages native proxy metadata for repository interfaces declared in library modules. Rebuild the library JAR before compiling its consuming native application.
 
 ### Migration
+
+- Replace `meak-boot-http` with `meak-boot`. HTTP controllers include validation. Explicit request validation is still opt-in.
+- Replace `meak-boot-native-<database>` with `meak-<database>` on both runtimes. SQL database modules include `meak-sql` and the driver. Keep `meak-sql` with your own driver for custom JVM setups.
+- Local password modules and TOTP now include authentication. The SQL IDP credential module includes the IDP server. When using it, supply an `IDPService`. Review custom integrations that used these storage modules in isolation.
 
 - **SQL change sets** replace `previous = BaseSchema.class` with `dependsOn = "base"` when the predecessor declares `@ChangeSet("base")`. Recompile all migration modules. Keep existing set and change IDs to preserve history.
 
