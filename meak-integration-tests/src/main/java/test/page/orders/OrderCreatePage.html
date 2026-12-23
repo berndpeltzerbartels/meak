@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>New order</title></head>
+<body>
+<form m:binding="order">
+    <input id="customer" m:binding="customer"/>
+    <m:message id="customer-message" message-for="customer"/>
+    <button id="create" type="submit" m:action="create">Create order</button>
+</form>
+</body>
+</html>
