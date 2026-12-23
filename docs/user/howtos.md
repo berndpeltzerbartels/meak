@@ -54,6 +54,7 @@ Choose a task in an existing MEAK project. Adapt the Java snippets to your packa
 - [Map existing SQL columns and JSON values](howtos.md#map-existing-sql-columns-and-json-values)
 - [Add a custom SQL query](howtos.md#add-a-custom-sql-query)
 - [Add a custom MongoDB query](howtos.md#add-a-custom-mongodb-query)
+- [Add a foreign key across change sets](howtos.md#add-a-foreign-key-across-change-sets)
 - [Add a database column](howtos.md#add-a-database-column)
 
 **Testing and running**

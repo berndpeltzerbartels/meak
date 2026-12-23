@@ -62,7 +62,7 @@ Rules:
 
 The Complete Guide is built in the sibling `meak-web` checkout by `scripts/build-guide.py` from `docs/user`. Select the framework checkout for the release being documented. Run the website checks before publishing. The two chapter indexes, Concepts, tutorials, search, optional web introductions and interactive tools are maintained on the website. Keep published fragments stable.
 
-The root README is a compact introduction. The detailed [API map](../reference-map.md) points into the public handbook.
+The root README starts with a short introduction and then holds the complete index: features, chapters, how-tos, the working map, template attributes and tags, annotations, troubleshooting messages and the glossary. Readers search it with one browser search instead of following link chains. The website build checks that every annotation, template symbol, how-to, diagnostic, glossary term and user chapter appears there.
 
 Preferred model:
 

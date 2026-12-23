@@ -8,7 +8,7 @@ This is the user-facing MEAK documentation.
 
 [Framework capabilities](capabilities.md) · [How-tos by task](howtos.md) · [Glossary](glossary.md)
 
-Start with the [workshop calculator](https://meak.dev/docs/getting-started/quickstart.html) for a minimal application. Follow the [Spring walkthrough](quickstart.md) for forms, SQL and access control. Use the [API map](../reference-map.md) to look up a specific symbol.
+Start with the [workshop calculator](https://meak.dev/docs/getting-started/quickstart.html) for a minimal application. Follow the [Spring walkthrough](quickstart.md) for forms, SQL and access control. Use the [index in the root README](../../README.md#feature-index) to look up a task, symbol, tag or error message.
 
 For a new build, start with the [Gradle settings](gradle-plugin.md) or the [Maven POM](gradle-plugin.md#maven-plugin) before adding the runtime dependencies.
 
