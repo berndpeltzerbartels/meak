@@ -19,6 +19,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PageControllerSamePageRefreshTest {
 
     @Test
+    void aFailedRequestDoesNotBlockTheNextRender() throws ScriptException {
+        var script = Javascript.getScript(EVENT_REGISTRY, FUNCTIONS, CLASSES) + """
+                var app = {renderQueue: Promise.resolve()};
+                function handleError(error) { throw error; }
+                var failed = PageController.enqueue(() => Promise.reject(new Error('offline')));
+                var recovered = PageController.enqueue(() => 'online');
+                Promise.all([failed.catch(error => error.message), recovered]).then(values => values.join(','));
+                """;
+        var result = PolyglotPromises.await(JSUtil.execute(script, java.util.Map.of(
+                "console", new Console(),
+                "document", Document.of("<html><body></body></html>"),
+                "window", new Window(new Location())
+        )));
+        assertThat(result.toString()).isEqualTo("offline,online");
+    }
+
+    @Test
     void samePageNavigationRefreshesDataWithoutRebindingPage() throws ScriptException {
         var script = Javascript.getScript(EVENT_REGISTRY, FUNCTIONS, CLASSES) + """
                 var calls = [];

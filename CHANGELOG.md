@@ -11,6 +11,10 @@
 - MySQL 8.4 with its own automatically detected DDL dialect, conditional index operations and the `meak-mysql` driver module.
 - Oracle Database 23ai and newer and Microsoft SQL Server 2022 support for JDBC repositories and schema changes. MEAK Boot Native adds `meak-oracle` and `meak-sqlserver`.
 
+### Session lifetime
+
+- Local sessions survive access-cookie expiry while the refresh cookie is valid. Passive model requests and SSE reconnects do not renew the session. Authenticated streams close at their original deadline for a permission check. Older local refresh tokens without a purpose marker require signing in again once the access cookie expires.
+
 ### Fixed
 
 - Keep automatically included stylesheets active during SPA navigation.

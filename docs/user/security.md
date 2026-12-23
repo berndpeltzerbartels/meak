@@ -302,6 +302,19 @@ MEAK does not cache ownership decisions. The framework does not know which field
 all other submitted values may legally change. If a guard needs caching, keep that cache inside the application code
 where the stable resource id and operation are known.
 
+## Local session lifetime
+
+A local login issues a five-minute access cookie and a thirty-minute refresh cookie.
+When the access cookie disappears, a valid local refresh cookie still authenticates
+the request. An action can then renew the cookie pair. Reading models, receiving
+push updates and reconnecting an SSE stream do not move the deadline.
+
+At the original session deadline MEAK closes the authenticated stream. The browser
+checks the current page with its current cookies. A protected page redirects to
+login if authentication is gone. A public page remains accessible. A network error
+alone does not establish that the session expired. Without an event stream, the
+next protected request triggers the check.
+
 ## Local Authentication
 
 The default local token keys are temporary. Restarting the server can require another login even when the SQL

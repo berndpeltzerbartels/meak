@@ -40,6 +40,9 @@ public interface LocalTokenService {
      */
     ApiTokens renewTokens(String renewToken) throws InvalidTokenException;
 
+    /** Authenticate a passive request without issuing tokens or moving the session deadline. */
+    UserAccount resolveSessionAccount(String renewToken) throws InvalidTokenException;
+
     /**
      * Decodes the provided renew token and returns its claims.
      *

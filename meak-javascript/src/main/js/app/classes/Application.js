@@ -100,18 +100,23 @@ class Application {
             });
     }
 
-    checkAuthenticationAfterSseError() {
+    checkAuthenticationAfterSseError(endpointUrl, recovered = false) {
         const now = Date.now();
-        if (this.authenticationCheckRunning || now - this.lastAuthenticationCheckAt < this.authenticationCheckIntervalMs) {
+        const retry = recovered && this.authenticationCheckFailed;
+        if (this.authenticationCheckRunning || (!retry && now - this.lastAuthenticationCheckAt < this.authenticationCheckIntervalMs)) {
             return;
         }
         if (!this.pageController || !this.pageController.resolvedURL) {
             return;
         }
         this.authenticationCheckRunning = true;
+        this.authenticationCheckFailed = false;
         this.lastAuthenticationCheckAt = now;
         this.pageController.refreshCurrentPage()
-            .catch(error => handleError(error))
+            .catch(() => {
+                // PageController has already reported the error. Retry when the stream recovers.
+                this.authenticationCheckFailed = true;
+            })
             .finally(() => this.authenticationCheckRunning = false);
     }
 

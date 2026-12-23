@@ -52,6 +52,7 @@ class TokenServiceImpl implements TokenService {
         accessTokenClaims.setClientId("meak-api");
 
         RenewTokenClaims renewTokenClaims = new RenewTokenClaims();
+        renewTokenClaims.setTokenUse("refresh");
         renewTokenClaims.setJwtId(SecurityUtil.createRandomKey(16));
         renewTokenClaims.setUserId(userAccount.getUserId());
         renewTokenClaims.setIssuer(issuer);

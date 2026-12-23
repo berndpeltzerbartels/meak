@@ -14,6 +14,11 @@ import dev.meak.context.Init;
 import dev.meak.context.Inject;
 import dev.meak.http.SseEmitter;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -83,6 +88,34 @@ public class SseService {
         updateUserRegistration(clientId, userId);
         log.debug("registerEmitter: clientId={}", clientId);
         flushPendingEvents(clientId, emitter);
+    }
+
+    private static class SessionTimer {
+        static final ScheduledThreadPoolExecutor TIMER = new ScheduledThreadPoolExecutor(1, task -> {
+            Thread thread = new Thread(task, "meak-sse-expiry");
+            thread.setDaemon(true);
+            return thread;
+        });
+        static {
+            TIMER.setRemoveOnCancelPolicy(true);
+        }
+    }
+
+    private final Map<SseEmitter, ScheduledFuture<?>> expirations = new ConcurrentHashMap<>();
+
+    // Only close this connection. The browser rechecks the protected page with its current cookies.
+    void expireAt(String clientId, SseEmitter emitter, Instant deadline) {
+        long delay = Duration.between(Instant.now(), deadline).toMillis() + 1;
+        var future = SessionTimer.TIMER.schedule(() -> {
+            if (removeEmitter(clientId, emitter)) closeQuietly(emitter);
+        }, delay, TimeUnit.MILLISECONDS);
+        expirations.put(emitter, future);
+        if (!hasEmitter(clientId, emitter)) cancelExpiry(emitter);
+    }
+
+    private void cancelExpiry(SseEmitter emitter) {
+        var future = expirations.remove(emitter);
+        if (future != null) future.cancel(false);
     }
 
     public void unregisterEmitter(String clientId, SseEmitter emitter) {
@@ -308,6 +341,7 @@ public class SseService {
             return false;
         }
         boolean removed = emitters.remove(emitter);
+        if (removed) cancelExpiry(emitter);
         if (emitters.isEmpty()) {
             emittersByClientId.remove(clientId, emitters);
         }
