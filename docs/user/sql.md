@@ -611,6 +611,9 @@ bytecode generation. This keeps the runtime simple, fast, easy to debug, and fri
 **`@Transactional`, like other MEAK AOP annotations, only works when the component has an application interface and is
 called through that interface. MEAK intentionally avoids bytecode enhancement.**
 
+MEAK Boot Native registers these advice proxies while building the image. Applications need no proxy configuration of
+their own.
+
 `@Transactional` is `dev.meak.sql.Transactional`. It is advice, not a marker that repository handlers inspect directly.
 That is important: MEAK can only apply it when it creates an interface proxy. Calling a concrete implementation directly
 is

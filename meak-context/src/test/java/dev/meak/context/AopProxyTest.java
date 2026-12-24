@@ -30,6 +30,20 @@ class AopProxyTest {
     }
 
     @Test
+    void nativeImageRegistrationUsesTheInterfacesOfTheRuntimeProxy() {
+        AppContext context = AppContext.builder()
+                .withSingletonClasses(Consumer.class, GreetingServiceImpl.class)
+                .build();
+        Object proxy = context.getSingleton(Consumer.class).greetingService;
+
+        assertEquals(java.util.List.of(proxy.getClass().getInterfaces()),
+                AdviceProxies.proxyInterfaces(GreetingServiceImpl.class));
+        assertEquals(java.util.List.of(GreetingService.class, MeakProxy.class),
+                AdviceProxies.proxyInterfaces(GreetingServiceImpl.class));
+        assertTrue(AdviceProxies.proxyInterfaces(Consumer.class).isEmpty());
+    }
+
+    @Test
     void createsAopProxyForBeanMethodReturnValue() {
         CountingAdvice.invocations = 0;
 

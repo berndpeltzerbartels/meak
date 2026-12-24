@@ -42,6 +42,9 @@ dependencies {
     implementation "org.slf4j:slf4j-api:$slf4jVersion"
 
     implementation "org.reflections:reflections:$reflectionsVersion"
+    // Only the native-image builder loads AdviceProxyFeature; it provides this API itself.
+    compileOnly "org.graalvm.sdk:nativeimage:23.1.2"
+    testImplementation "org.graalvm.sdk:nativeimage:23.1.2"
 
     testCompileOnly "org.projectlombok:lombok:$lombokVersion"
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"

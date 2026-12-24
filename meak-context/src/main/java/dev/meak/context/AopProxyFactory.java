@@ -9,12 +9,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 class AopProxyFactory {
@@ -26,9 +23,9 @@ class AopProxyFactory {
     }
 
     Object createProxyIfNeeded(Object target, Class<?> beanClass) {
-        Set<Class<?>> interfaces = proxyInterfaces(beanClass);
+        Set<Class<?>> interfaces = AdviceProxies.applicationInterfaces(beanClass);
         validateAdvicePlacement(beanClass, interfaces);
-        if (!hasAdvice(beanClass, interfaces)) {
+        if (!AdviceProxies.hasAdvice(beanClass, interfaces)) {
             return target;
         }
         var proxyInterfaces = new ArrayList<>(interfaces);
@@ -40,62 +37,8 @@ class AopProxyFactory {
         );
     }
 
-    private Set<Class<?>> proxyInterfaces(Class<?> beanClass) {
-        var interfaces = new LinkedHashSet<Class<?>>();
-        Class<?> current = beanClass;
-        while (current != null && !current.equals(Object.class)) {
-            for (Class<?> interf : current.getInterfaces()) {
-                collectProxyInterface(interf, interfaces);
-            }
-            current = current.getSuperclass();
-        }
-        return interfaces;
-    }
-
-    private void collectProxyInterface(Class<?> interf, Set<Class<?>> interfaces) {
-        if (isFrameworkMarkerInterface(interf)) {
-            return;
-        }
-        interfaces.add(interf);
-        for (Class<?> parent : interf.getInterfaces()) {
-            collectProxyInterface(parent, interfaces);
-        }
-    }
-
-    private boolean isFrameworkMarkerInterface(Class<?> interf) {
-        String packageName = Optional.ofNullable(interf.getPackage()).map(Package::getName).orElse("");
-        return packageName.startsWith("java.")
-                || packageName.startsWith("javax.")
-                || packageName.startsWith("jakarta.")
-                || packageName.startsWith("groovy.")
-                || packageName.startsWith("kotlin.")
-                || interf.equals(AutoCloseable.class);
-    }
-
-    private boolean hasAdvice(Class<?> beanClass, Set<Class<?>> interfaces) {
-        if (!adviceAnnotations(beanClass.getAnnotations()).isEmpty()) {
-            return true;
-        }
-        for (Method method : MethodUtils.allMethods(beanClass)) {
-            if (!adviceAnnotations(method.getAnnotations()).isEmpty()) {
-                return true;
-            }
-        }
-        for (Class<?> interf : interfaces) {
-            if (!adviceAnnotations(interf.getAnnotations()).isEmpty()) {
-                return true;
-            }
-            for (Method method : interf.getMethods()) {
-                if (!adviceAnnotations(method.getAnnotations()).isEmpty()) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     private void validateAdvicePlacement(Class<?> beanClass, Set<Class<?>> interfaces) {
-        if (!hasAdvice(beanClass, interfaces)) {
+        if (!AdviceProxies.hasAdvice(beanClass, interfaces)) {
             return;
         }
         if (interfaces.isEmpty()) {
@@ -103,7 +46,7 @@ class AopProxyFactory {
                     + " needs at least one non-framework interface because MEAK uses interface proxies");
         }
         for (Method method : MethodUtils.allMethods(beanClass)) {
-            if (!adviceAnnotations(method.getAnnotations()).isEmpty() && !isProxyInterfaceMethod(method, interfaces)) {
+            if (!AdviceProxies.adviceAnnotations(method.getAnnotations()).isEmpty() && !isProxyInterfaceMethod(method, interfaces)) {
                 throw new AppContextException("Advice method " + method
                         + " is not declared by any non-framework interface and can not be intercepted");
             }
@@ -129,12 +72,6 @@ class AopProxyFactory {
         } catch (NoSuchMethodException e) {
             return false;
         }
-    }
-
-    private List<Annotation> adviceAnnotations(Annotation[] annotations) {
-        return Arrays.stream(annotations)
-                .filter(annotation -> annotation.annotationType().isAnnotationPresent(UseAdvice.class))
-                .toList();
     }
 
     private Advice advice(Annotation annotation) {
@@ -205,10 +142,10 @@ class AopProxyFactory {
 
         private List<AdviceBinding> adviceBindings(Method interfaceMethod, Method targetMethod) {
             var annotations = new ArrayList<Annotation>();
-            annotations.addAll(proxyFactory.adviceAnnotations(beanClass.getAnnotations()));
-            annotations.addAll(proxyFactory.adviceAnnotations(interfaceMethod.getDeclaringClass().getAnnotations()));
-            annotations.addAll(proxyFactory.adviceAnnotations(interfaceMethod.getAnnotations()));
-            annotations.addAll(proxyFactory.adviceAnnotations(targetMethod.getAnnotations()));
+            annotations.addAll(AdviceProxies.adviceAnnotations(beanClass.getAnnotations()));
+            annotations.addAll(AdviceProxies.adviceAnnotations(interfaceMethod.getDeclaringClass().getAnnotations()));
+            annotations.addAll(AdviceProxies.adviceAnnotations(interfaceMethod.getAnnotations()));
+            annotations.addAll(AdviceProxies.adviceAnnotations(targetMethod.getAnnotations()));
             return annotations.stream()
                     .map(annotation -> new AdviceBinding(annotation, proxyFactory.advice(annotation)))
                     .toList();
