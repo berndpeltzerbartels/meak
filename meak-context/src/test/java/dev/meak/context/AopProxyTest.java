@@ -30,6 +30,20 @@ class AopProxyTest {
     }
 
     @Test
+    void nativeImageRegistrationUsesTheInterfacesOfTheRuntimeProxy() {
+        AppContext context = AppContext.builder()
+                .withSingletonClasses(Consumer.class, GreetingServiceImpl.class)
+                .build();
+        Object proxy = context.getSingleton(Consumer.class).greetingService;
+
+        assertEquals(java.util.List.of(proxy.getClass().getInterfaces()),
+                AdviceProxies.proxyInterfaces(GreetingServiceImpl.class));
+        assertEquals(java.util.List.of(GreetingService.class, MeakProxy.class),
+                AdviceProxies.proxyInterfaces(GreetingServiceImpl.class));
+        assertTrue(AdviceProxies.proxyInterfaces(Consumer.class).isEmpty());
+    }
+
+    @Test
     void createsAopProxyForBeanMethodReturnValue() {
         CountingAdvice.invocations = 0;
 
@@ -116,6 +130,22 @@ class AopProxyTest {
                 .build());
 
         assertTrue(exception.getMessage().contains("needs at least one non-framework interface"));
+    }
+
+    @Test
+    void overrideWithoutAdviceDoesNotInheritMethodAdvice() {
+        var context = AppContext.builder()
+                .withSingletonClasses(Consumer.class, PlainGreeting.class)
+                .build();
+        assertInstanceOf(PlainGreeting.class, context.getSingleton(Consumer.class).greetingService);
+        assertTrue(AdviceProxies.proxyInterfaces(PlainGreeting.class).isEmpty());
+    }
+
+    static class PlainGreeting extends GreetingServiceImpl {
+        @Override
+        public String greet(String name) {
+            return name;
+        }
     }
 
     static class Consumer {
