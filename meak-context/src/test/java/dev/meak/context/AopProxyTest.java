@@ -132,6 +132,22 @@ class AopProxyTest {
         assertTrue(exception.getMessage().contains("needs at least one non-framework interface"));
     }
 
+    @Test
+    void overrideWithoutAdviceDoesNotInheritMethodAdvice() {
+        var context = AppContext.builder()
+                .withSingletonClasses(Consumer.class, PlainGreeting.class)
+                .build();
+        assertInstanceOf(PlainGreeting.class, context.getSingleton(Consumer.class).greetingService);
+        assertTrue(AdviceProxies.proxyInterfaces(PlainGreeting.class).isEmpty());
+    }
+
+    static class PlainGreeting extends GreetingServiceImpl {
+        @Override
+        public String greet(String name) {
+            return name;
+        }
+    }
+
     static class Consumer {
         @Inject
         GreetingService greetingService;

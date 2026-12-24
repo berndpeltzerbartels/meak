@@ -56,8 +56,10 @@ public final class AdviceProxyFeature implements Feature {
                                 method.getReturnType());
                     }
                 }
-            } catch (LinkageError e) {
-                // An optional dependency of this class is missing; MEAK can not create it at runtime either.
+            } catch (NoClassDefFoundError e) {
+                // Optional dependencies may be absent. Other linkage errors must fail the build.
+                System.err.println("MEAK: incomplete advice proxy analysis for " + className
+                        + " (missing class: " + e.getMessage() + ")");
             }
         }
     }

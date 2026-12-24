@@ -1,6 +1,5 @@
 package dev.meak.context;
 
-import dev.meak.utils.lang.MethodUtils;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationHandler;
@@ -24,10 +23,10 @@ class AopProxyFactory {
 
     Object createProxyIfNeeded(Object target, Class<?> beanClass) {
         Set<Class<?>> interfaces = AdviceProxies.applicationInterfaces(beanClass);
-        validateAdvicePlacement(beanClass, interfaces);
         if (!AdviceProxies.hasAdvice(beanClass, interfaces)) {
             return target;
         }
+        validateAdvicePlacement(beanClass, interfaces);
         var proxyInterfaces = new ArrayList<>(interfaces);
         proxyInterfaces.add(MeakProxy.class);
         return Proxy.newProxyInstance(
@@ -38,14 +37,11 @@ class AopProxyFactory {
     }
 
     private void validateAdvicePlacement(Class<?> beanClass, Set<Class<?>> interfaces) {
-        if (!AdviceProxies.hasAdvice(beanClass, interfaces)) {
-            return;
-        }
         if (interfaces.isEmpty()) {
             throw new AppContextException("Advice on " + beanClass.getName()
                     + " needs at least one non-framework interface because MEAK uses interface proxies");
         }
-        for (Method method : MethodUtils.allMethods(beanClass)) {
+        for (Method method : AdviceProxies.effectiveMethods(beanClass)) {
             if (!AdviceProxies.adviceAnnotations(method.getAnnotations()).isEmpty() && !isProxyInterfaceMethod(method, interfaces)) {
                 throw new AppContextException("Advice method " + method
                         + " is not declared by any non-framework interface and can not be intercepted");
