@@ -4,7 +4,11 @@
 
 ### Fixed
 
-- Advice proxies such as `@Transactional` services work in MEAK Boot Native without handwritten `proxy-config.json`. The native-image build registers them from the generated component catalog with the same rules as the runtime. Remove manual entries like `[YourService, dev.meak.context.MeakProxy]` after upgrading.
+- Advice proxies such as `@Transactional` services work in MEAK Boot Native without handwritten `proxy-config.json`. The native-image build registers them from the generated component catalog with the same rules as the runtime.
+
+### Migration
+
+Remove manual advice proxy entries like `[YourService, dev.meak.context.MeakProxy]` after upgrading.
 
 ## 0.6.0
 
