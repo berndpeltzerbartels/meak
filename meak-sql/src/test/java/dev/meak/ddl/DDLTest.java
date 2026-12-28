@@ -13,6 +13,86 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DDLTest {
 
     @Test
+    void droppingAnOrdinaryIndexPreservesAnUnmarkedColumnWithTheHelperName() throws SQLException {
+        var db = new JdbcDataSource();
+        db.setURL("jdbc:h2:mem:ddl-helper-name");
+        try (var connection = db.getConnection(); var st = connection.createStatement()) {
+            String name = "meak_uq_b812b2889acc35b2a035c21cb27331cb";
+            st.execute("create table sessions(id integer, " + name + " integer generated always as (id + 1))");
+            st.execute("create index uq_sessions on sessions(id)");
+            var ddl = new DDL(db);
+            ddl.alterTable("sessions").dropIndex("uq_sessions").dropIndexIfExists("uq_sessions");
+            ddl.execute();
+            st.execute("insert into sessions(id) values(1)");
+            try (var row = st.executeQuery("select " + name + " from sessions")) {
+                assertTrue(row.next());
+                assertEquals(2, row.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void rendersExplicitNullabilityAndPreservesTypeOnlySyntax() {
+        var ddl = new DDL();
+        ddl.alterTable("accounts").alterColumn("team").nullable().varchar(20)
+                .alterColumn("team").notNull().varchar(20).alterColumn("team").varchar(20);
+        String alter = "alter table accounts alter column team ";
+        String type = alter + "type varchar(20)";
+        for (var dialect : SqlDialect.values()) {
+            var sql = ddl.statements(dialect);
+            switch (dialect) {
+                case H2, POSTGRESQL -> assertEquals(List.of(type,
+                        alter + (dialect == SqlDialect.H2 ? "set null" : "drop not null"),
+                        type, alter + "set not null", type), sql);
+                case MARIADB, MYSQL, SQL_SERVER -> {
+                    String change = dialect == SqlDialect.SQL_SERVER ? alter + "nvarchar(20)"
+                            : "alter table accounts modify column team varchar(20)";
+                    assertEquals(List.of(change + " null", change + " not null", change), sql);
+                }
+                case ORACLE -> {
+                    String change = "alter table accounts modify (team varchar2(20 char)";
+                    assertTrue(sql.get(0).contains("if state = 'Y'"));
+                    assertTrue(sql.get(0).contains(change + " null)"));
+                    assertTrue(sql.get(1).contains("if state = 'N'"));
+                    assertTrue(sql.get(1).contains(change + " not null)"));
+                    assertEquals(change + ")", sql.get(2));
+                }
+            }
+        }
+    }
+
+    @Test
+    void rendersConditionalUniqueIndexes() {
+        var ddl = new DDL();
+        ddl.alterTable("sessions").addUniqueIndexWhereNull("uq_sessions", "end_time", "game_id", "alias");
+        String prefix = "create unique index uq_sessions on sessions (";
+        String filtered = prefix + "game_id, alias) where end_time is null";
+        assertEquals(List.of(filtered), ddl.statements(SqlDialect.POSTGRESQL));
+        assertEquals(List.of(filtered), ddl.statements(SqlDialect.SQL_SERVER));
+        assertEquals(List.of(prefix + "case when end_time is null then game_id end, case when end_time is null then alias end)"),
+                ddl.statements(SqlDialect.ORACLE));
+        assertEquals(List.of(prefix + "game_id, alias, (case when end_time is null then 1 end))"), ddl.statements(SqlDialect.MYSQL));
+        String helper = "meak_uq_b812b2889acc35b2a035c21cb27331cb";
+        String add = "alter table sessions add column " + helper + " integer ";
+        String expr = "generated always as (case when end_time is null then 1 end)";
+        String marker = " comment 'meak:" + helper + "'";
+        String keys = "(game_id, alias, " + helper + ")";
+        assertEquals(List.of(add + "invisible " + expr + marker,
+                "create unique nulls distinct index uq_sessions on sessions " + keys), ddl.statements(SqlDialect.H2));
+        assertEquals(List.of(add + expr + " virtual invisible" + marker + ", add unique index uq_sessions " + keys),
+                ddl.statements(SqlDialect.MARIADB));
+    }
+
+    @Test
+    void requiresPortableIdentifiersAndAtLeastOneKey() {
+        var table = new DDL().alterTable("sessions");
+        assertThrows(IllegalArgumentException.class, () -> table.addUniqueIndexWhereNull("uq", "ended"));
+        assertThrows(IllegalArgumentException.class, () -> table.addUniqueIndexWhereNull("bad name", "ended", "id"));
+        assertThrows(IllegalArgumentException.class, () -> table.addUniqueIndexWhereNull("uq", "end time", "id"));
+        assertThrows(IllegalArgumentException.class, () -> table.addUniqueIndexWhereNull("uq", "ended", "id", "a,b"));
+    }
+
+    @Test
     void rendersCreateTableWithConstraintsAndRawSql() {
         DDL ddl = new DDL();
         Table tenants = ddl.createTableIfNotExists("tenants");
@@ -156,13 +236,15 @@ class DDLTest {
                 .dropForeignKey("tenants", "tenant_id")
                 .dropPrimaryKey("id");
 
+        var sql = new java.util.ArrayList<>(ddl.statements(SqlDialect.MARIADB));
+        assertTrue(sql.remove(2).contains("column_comment = 'meak:meak_uq_"));
         assertEquals(List.of(
                 "alter table items modify column name varchar(200)",
                 "drop index ix_items_name on items",
                 "drop index uq_items_code on items",
                 "alter table items drop foreign key fk_tenants_items_tenant_id",
                 "alter table items drop primary key"
-        ), ddl.statements(SqlDialect.MARIADB));
+        ), sql);
     }
 
     @Test

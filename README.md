@@ -2,6 +2,8 @@
 
 Build single-page applications in Java, Kotlin or Groovy with server-side controllers and HTML templates. MEAK handles navigation, form submission, validation feedback and partial updates. You can build the application with Gradle or Maven without npm, a separate frontend build or handwritten JavaScript.
 
+**[Build your app with MEAK Initializr →](https://meak.dev/initializr/)** Choose your language, runtime and database, then download the project.
+
 **Contents** · [Try it](#try-it) · [One interaction](#one-interaction) · [Why MEAK exists](#why-meak-exists) ·
 [Choose a runtime](#choose-a-runtime) · [Develop with an assistant](#develop-with-an-assistant) ·
 [Feature Index](#feature-index) · [User Documentation](#user-documentation) · [How-tos](#how-tos) ·
@@ -643,6 +645,7 @@ attribute.
 
 - [SQL overview](docs/user/sql.md)
 - [SQL DDL builder and change sets](docs/user/sql.md#ddl-builder-and-change-sets)
+- [Change column nullability and enforce uniqueness for active rows](docs/user/sql.md#column-nullability-and-conditional-unique-indexes)
 - [SQL `dev.meak.ddl.DDL`](docs/user/sql.md#ddl-builder-and-change-sets)
 - [SQL `dev.meak.ddl.@ChangeSet`](docs/user/sql.md#ddl-builder-and-change-sets)
 - [SQL `dev.meak.ddl.@Change`](docs/user/sql.md#ddl-builder-and-change-sets)

@@ -66,6 +66,13 @@ public class AlterTable {
         return this;
     }
 
+    /** Enforce uniqueness of the key columns only for rows where nullColumn is null.
+     * Use non-null key columns for consistent behavior across databases. */
+    public AlterTable addUniqueIndexWhereNull(String indexName, String nullColumn, String... columns) {
+        ddl.addOperation(new ConditionalUniqueIndex(tableName, indexName, nullColumn, columns));
+        return this;
+    }
+
     public AlterTable dropIndex(String indexName) {
         return dropIndex(indexName, false);
     }
@@ -163,6 +170,20 @@ public class AlterTable {
         private final AlterTable table;
         private final Column column;
 
+        private Nullability nullability = Nullability.UNSPECIFIED;
+
+        /** Allow nulls after the type change. Finish with a type method such as varchar(20). */
+        public ColumnChange nullable() {
+            nullability = Nullability.NULLABLE;
+            return this;
+        }
+
+        /** Require a value after the type change. Backfill existing nulls first. */
+        public ColumnChange notNull() {
+            nullability = Nullability.NOT_NULL;
+            return this;
+        }
+
         private ColumnChange(AlterTable table, String columnName) {
             this.table = table;
             this.column = new Column(new Table(table.tableName, false), columnName);
@@ -224,7 +245,7 @@ public class AlterTable {
         }
 
         private AlterTable apply() {
-            table.ddl.addOperation(new AlterColumnTypeOperation(table.tableName, column));
+            table.ddl.addOperation(new AlterColumnTypeOperation(table.tableName, column, nullability));
             return table;
         }
     }
@@ -249,23 +270,48 @@ public class AlterTable {
         }
     }
 
-    private record AlterColumnTypeOperation(String tableName, Column column) implements DDL.Operation {
+    private enum Nullability { UNSPECIFIED, NULLABLE, NOT_NULL }
+
+    private record AlterColumnTypeOperation(String tableName, Column column, Nullability nullability) implements DDL.Operation {
         @Override
         public List<String> statements(SqlDialect dialect) {
             column.validate();
-            return List.of("alter table " + DDL.sqlIdentifier(dialect, tableName)
-                    + alterTypeSql(dialect, column));
+            String table = DDL.sqlIdentifier(dialect, tableName);
+            String name = DDL.sqlIdentifier(dialect, column.name());
+            String alter = "alter table " + table;
+            String type = column.typeSql(dialect);
+            String suffix = switch (nullability) {
+                case UNSPECIFIED -> "";
+                case NULLABLE -> " null";
+                case NOT_NULL -> " not null";
+            };
+            return switch (dialect) {
+                case MYSQL, MARIADB -> List.of(alter + " modify column " + name + " " + type + suffix);
+                case SQL_SERVER -> List.of(alter + " alter column " + name + " " + type + suffix);
+                case H2, POSTGRESQL -> {
+                    String prefix = alter + " alter column " + name;
+                    String change = prefix + " type " + type;
+                    if (suffix.isEmpty()) yield List.of(change);
+                    String allow = dialect == SqlDialect.H2 ? " set null" : " drop not null";
+                    yield List.of(change, prefix + (nullability == Nullability.NULLABLE ? allow : " set not null"));
+                }
+                case ORACLE -> {
+                    String modify = alter + " modify (" + name + " " + type;
+                    if (suffix.isEmpty()) yield List.of(modify + ")");
+                    // Oracle rejects redundant NULL / NOT NULL clauses. Still apply the requested type.
+                    String target = nullability == Nullability.NULLABLE ? "Y" : "N";
+                    yield List.of("declare state char(1); begin select nullable into state from all_tab_columns"
+                            + " where owner = sys_context('USERENV','CURRENT_SCHEMA') and table_name = '"
+                            + oracleName(table) + "' and column_name = '" + oracleName(name) + "';"
+                            + " if state = '" + target + "' then execute immediate '" + modify + ")';"
+                            + " else execute immediate '" + modify + suffix + ")'; end if; end;");
+                }
+            };
         }
 
-        private String alterTypeSql(SqlDialect dialect, Column column) {
-            String columnName = DDL.sqlIdentifier(dialect, column.name());
-            String type = column.typeSql(dialect);
-            return switch (dialect) {
-                case ORACLE -> " modify (" + columnName + " " + type + ")";
-                case SQL_SERVER -> " alter column " + columnName + " " + type;
-                case H2, POSTGRESQL -> " alter column " + columnName + " type " + type;
-                case MYSQL, MARIADB -> " modify column " + columnName + " " + type;
-            };
+        private static String oracleName(String identifier) {
+            return identifier.startsWith("\"") ? identifier.substring(1, identifier.length() - 1)
+                    : identifier.toUpperCase(java.util.Locale.ROOT);
         }
     }
 
@@ -317,13 +363,13 @@ public class AlterTable {
             return switch (dialect) {
                 case SQL_SERVER -> List.of("drop index " + (ifExists ? "if exists " : "")
                         + DDL.sqlIdentifier(dialect, indexName) + " on " + DDL.sqlIdentifier(dialect, tableName));
-                case H2, POSTGRESQL, ORACLE -> List.of("drop index " + (ifExists ? "if exists " : "")
+                case H2, MARIADB -> ConditionalUniqueIndex.drop(dialect, tableName, indexName, ifExists);
+                case POSTGRESQL, ORACLE -> List.of("drop index " + (ifExists ? "if exists " : "")
                         + DDL.sqlIdentifier(dialect, indexName));
-                case MYSQL, MARIADB -> {
-                    String sql = "drop index " + (ifExists && dialect == SqlDialect.MARIADB ? "if exists " : "")
-                            + DDL.sqlIdentifier(dialect, indexName) + " on " + DDL.sqlIdentifier(dialect, tableName);
-                    yield ifExists && dialect == SqlDialect.MYSQL
-                            ? DDL.mysqlIndexGuard(tableName, indexName, false, sql) : List.of(sql);
+                case MYSQL -> {
+                    String sql = "drop index " + DDL.sqlIdentifier(dialect, indexName)
+                            + " on " + DDL.sqlIdentifier(dialect, tableName);
+                    yield ifExists ? DDL.mysqlIndexGuard(tableName, indexName, false, sql) : List.of(sql);
                 }
             };
         }

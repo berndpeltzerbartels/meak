@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- SQL migrations can change column nullability with `alterColumn(...).nullable()` or `.notNull()` before the type, and enforce uniqueness only while a column is null with `addUniqueIndexWhereNull(...)` on all six supported databases.
+
 ### Fixed
 
 - Retry a failed session check once when the event stream reconnects while the check is still pending. This lets the browser return to login if the session expired offline.

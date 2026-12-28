@@ -263,6 +263,52 @@ class CustomerStatusSchema {
 ```
 <!-- end-since -->
 
+<!-- since:0.7.1 -->
+### Column nullability and conditional unique indexes
+
+Since MEAK 0.7.1, finish an `alterColumn` change with the target type, even when only nullability changes.
+Use `nullable()` to allow a missing value. Before switching back with
+`ddl.alterTable("accounts").alterColumn("team").notNull().varchar(20)`, fill in all existing nulls.
+Omitting both modifiers keeps the previous type-only SQL. MySQL and MariaDB can make the column nullable
+when `MODIFY COLUMN` omits `NOT NULL`. Specify the desired nullability explicitly on those databases.
+
+Suppose the existing tables are `accounts(team)` and `sessions(game_id, alias, end_time)`.
+A player can reuse an alias after a session ends. Only one active session per game and alias is allowed.
+Use non-null key columns for consistent behavior across databases. The filter column must allow nulls.
+
+```java
+import dev.meak.ddl.Change;
+import dev.meak.ddl.ChangeSet;
+import dev.meak.ddl.DDL;
+
+@ChangeSet("session-rules")
+class SessionRules {
+    @Change("001-optional-team")
+    void allowUnassignedAccounts(DDL ddl) {
+        ddl.alterTable("accounts").alterColumn("team").nullable().varchar(20);
+    }
+
+    @Change("002-active-alias")
+    void uniqueActiveAlias(DDL ddl) {
+        ddl.alterTable("sessions")
+                .dropIndexIfExists("uq_sessions_game_id_alias")
+                .addUniqueIndexWhereNull("uq_sessions_game_id_alias", "end_time", "game_id", "alias");
+    }
+}
+```
+
+If another change set creates these tables, list its ID in `dependsOn`. The first index argument names
+the index, the second names the column tested for `IS NULL`, and the remaining arguments name the key columns.
+PostgreSQL and SQL Server use a filtered index. Oracle and MySQL 8.0.13+ use expressions.
+H2 and MariaDB add one invisible generated column. Use MEAK's `dropIndex` or `dropIndexIfExists`
+with the same index name to remove the index and its helper column.
+
+A failed migration stops startup. MEAK does not record the failed change or run subsequent changes.
+Some databases commit individual DDL statements. If duplicate active sessions prevent index creation,
+correct the data before restarting. The initial `dropIndexIfExists` also cleans up a leftover H2 helper
+when the change runs again.
+<!-- end-since -->
+
 ## Entity Mapping
 
 Annotate entities with `@Entity`. Field names map directly to column names, and camel-case field names also map to

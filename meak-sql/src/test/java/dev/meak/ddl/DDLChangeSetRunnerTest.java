@@ -14,6 +14,39 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DDLChangeSetRunnerTest {
 
+    @ChangeSet("active-sessions")
+    static class Sessions {
+        @Change("001-index")
+        void createIndex(DDL ddl) {
+            ddl.alterTable("sessions").dropIndexIfExists("uq_active")
+                    .addUniqueIndexWhereNull("uq_active", "end_time", "game_id");
+        }
+
+        @Change("002-followup")
+        void nextChange(DDL ddl) {
+            ddl.createTable("followup").addColumn("id").integer();
+        }
+    }
+
+    @Test
+    void duplicateActiveSessionsAbortMigrationUntilTheDataIsRepaired() throws SQLException {
+        var db = dataSource("ddl-active-sessions");
+        var runner = runner(db);
+        var changes = List.of(new Sessions());
+        try (var connection = db.getConnection(); var st = connection.createStatement()) {
+            st.execute("create table sessions(game_id integer, end_time integer)");
+            st.execute("insert into sessions values (1, null), (1, null)");
+            var failure = assertThrows(IllegalStateException.class, () -> runner.run(changes));
+            assertEquals("23505", ((SQLException) failure.getCause()).getSQLState());
+            assertEquals(0, count(db, "select count(*) from __meak_schema_change"));
+            assertEquals(0, count(db, "select count(*) from information_schema.tables where table_name = 'FOLLOWUP'"));
+            st.execute("update sessions set end_time = 1");
+        }
+        runner.run(changes);
+        runner.run(changes);
+        assertEquals(2, count(db, "select count(*) from __meak_schema_change"));
+    }
+
     @Test
     void runsPrerequisitesFirstAndChangesAlphabetically() throws SQLException {
         BaseSchema.invocations = 0;

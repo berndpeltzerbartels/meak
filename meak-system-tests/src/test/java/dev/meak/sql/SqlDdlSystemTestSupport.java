@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -96,6 +97,78 @@ abstract class SqlDdlSystemTestSupport {
 
         try (var connection = dataSource().getConnection()) {
             assertThat(indexExists(connection.getMetaData(), "app_users", "ix_app_users_email")).isFalse();
+        }
+    }
+
+    @Test
+    void changesNullabilityAndCanRepeatTheTargetState() throws SQLException {
+        var setup = new DDL(dataSource());
+        setup.alterTable("tenants").addColumn("team").nullable().varchar(10);
+        setup.sql("update tenants set team = 'blue'");
+        setup.execute();
+        for (boolean nullable : new boolean[]{false, true}) {
+            for (int length : new int[]{20, 25}) {
+                var change = new DDL(dataSource());
+                var column = change.alterTable("tenants").alterColumn("team");
+                (nullable ? column.nullable() : column.notNull()).varchar(length);
+                change.execute();
+                try (var connection = dataSource().getConnection(); var st = connection.createStatement();
+                     var rows = st.executeQuery("select team from tenants")) {
+                    var meta = rows.getMetaData();
+                    assertThat(meta.isNullable(1)).isEqualTo(nullable ? 1 : 0);
+                    assertThat(meta.getPrecision(1)).isEqualTo(length);
+                }
+            }
+        }
+    }
+
+    @Test
+    void enforcesUniquenessOnlyForActiveSessionsAndCleansUp() throws SQLException {
+        var setup = new DDL(dataSource());
+        setup.dropTableIfExists("sessions");
+        var sessions = setup.createTable("sessions");
+        sessions.addColumn("game_id").integer().notNull();
+        sessions.addColumn("alias").varchar(30).notNull();
+        sessions.addColumn("end_time").integer();
+        setup.execute();
+        String index = "uq_sessions_game_id_alias";
+        var create = new DDL(dataSource());
+        create.alterTable("sessions").dropIndexIfExists(index)
+                .addUniqueIndexWhereNull(index, "end_time", "game_id", "alias");
+        create.execute();
+        String insert = "insert into sessions(game_id, alias, end_time) values ";
+        try (var connection = dataSource().getConnection(); var st = connection.createStatement()) {
+            try (var rows = st.executeQuery("select * from sessions")) {
+                assertThat(rows.getMetaData().getColumnCount()).isEqualTo(3);
+            }
+            st.executeUpdate(insert + "(1, 'Ada', null)");
+            st.executeUpdate(insert + "(2, 'Ada', null)");
+            st.executeUpdate(insert + "(1, 'Ben', null)");
+            for (int i = 0; i < 3; i++) st.executeUpdate(insert + "(1, 'Ada', 1)");
+            assertThatThrownBy(() -> st.executeUpdate(insert + "(1, 'Ada', null)"))
+                    .isInstanceOf(SQLException.class).matches(e -> ((SQLException) e).getSQLState().startsWith("23"));
+            st.executeUpdate("update sessions set end_time = 2 where end_time is null");
+            st.executeUpdate(insert + "(1, 'Ada', null)");
+        }
+        var drop = new DDL(dataSource());
+        drop.alterTable("sessions").dropIndex(index);
+        drop.execute();
+        create.execute();
+        var cleanup = new DDL(dataSource());
+        cleanup.alterTable("sessions").dropIndexIfExists(index);
+        cleanup.execute();
+        cleanup.execute();
+        try (var connection = dataSource().getConnection(); var st = connection.createStatement()) {
+            st.executeUpdate(insert + "(1, 'Ada', null)");
+            assertThat(indexExists(connection.getMetaData(), "sessions", index)).isFalse();
+            if (List.of("H2", "MariaDB").contains(connection.getMetaData().getDatabaseProductName())) {
+                String schema = connection.getMetaData().getDatabaseProductName().equals("H2") ? "current_schema" : "database()";
+                try (var rows = st.executeQuery("select count(*) from information_schema.columns "
+                        + "where upper(table_name) = 'SESSIONS' and table_schema = " + schema)) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getInt(1)).isEqualTo(3);
+                }
+            }
         }
     }
 
