@@ -24,6 +24,32 @@ class RefreshEventTest {
     private IntegrationTestContext context;
 
     @Test
+    void frontletSubscriptionFollowsEachClientAcrossNavigationAndReturn() {
+        var first = context.openPage(MatchPage.class);
+        var second = context.openPage(MatchPage.class);
+        var board = context.getSingleton(ScoreBoard.class);
+        var events = context.getSingleton(TestRefreshEventPublisher.class);
+
+        first.getDocument().getElementById("summary-link").click();
+        board.setMinutes(12);
+        events.publishToAll("minutes-updated");
+        assertThat(first.getDocument().getElementById("minutes")).isNull();
+        assertThat(second.getDocument().getElementById("minutes").getInnerText()).isEqualTo("12");
+
+        first.openPage("/matchPage.html");
+        assertThat(first.getDocument().getElementById("minutes").getInnerText()).isEqualTo("12");
+        board.setMinutes(13);
+        events.publishToClient("minutes-updated", first.getLocalStorage().getItem("meak.clientId"));
+        assertThat(first.getDocument().getElementById("minutes").getInnerText()).isEqualTo("13");
+        assertThat(second.getDocument().getElementById("minutes").getInnerText()).isEqualTo("12");
+
+        board.setMinutes(14);
+        events.publishToAll("minutes-updated");
+        assertThat(first.getDocument().getElementById("minutes").getInnerText()).isEqualTo("14");
+        assertThat(second.getDocument().getElementById("minutes").getInnerText()).isEqualTo("14");
+    }
+
+    @Test
     void backgroundRefreshAndDirectClientNavigationShareOneJavascriptContext() throws Exception {
         var client = context.openPage(MatchPage.class);
         var publisher = context.getSingleton(TestRefreshEventPublisher.class);

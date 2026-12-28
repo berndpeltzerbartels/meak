@@ -20,12 +20,67 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SqlRequestConnectionLifecycleTest {
+
+    @Test
+    void overlappingRequestsCommitAndRollBackIndependently() throws Exception {
+        var dataSource = simpleDataSource("sql-overlapping-requests");
+        var service = context(dataSource).getSingleton(LifecyclePersonWriteService.class);
+        var inserted = new CountDownLatch(2);
+        var finish = new CountDownLatch(1);
+        Runnable afterInsert = () -> {
+            inserted.countDown();
+            try {
+                if (!finish.await(10, TimeUnit.SECONDS)) throw new AssertionError("Transactions never released");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(e);
+            }
+        };
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var commit = pool.submit(() -> inRequest(() -> service.insertThen(2L, "Grace", afterInsert)));
+            var rollback = pool.submit(() -> inRequest(() -> {
+                var error = assertThrows(IllegalStateException.class, () -> service.insertThen(3L, "Katherine", () -> {
+                    afterInsert.run();
+                    throw new IllegalStateException("cancelled");
+                }));
+                assertEquals("cancelled", error.getMessage());
+            }));
+            try {
+                if (!inserted.await(10, TimeUnit.SECONDS)) throw new AssertionError("Requests did not overlap");
+                assertEquals(List.of("Ada"), allNames(dataSource));
+            } finally {
+                finish.countDown();
+            }
+            commit.get(10, TimeUnit.SECONDS);
+            rollback.get(10, TimeUnit.SECONDS);
+            assertEquals(List.of("Ada", "Grace"), allNames(dataSource));
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static void inRequest(Runnable work) {
+        RequestContext.createInstance(null, null);
+        try {
+            work.run();
+        } finally {
+            try {
+                RequestContext.getInstance().closeResources(null);
+            } finally {
+                RequestContext.clear();
+            }
+        }
+    }
 
     @Test
     void requestScopedSimpleDataSourceReusesConnectionWithoutTransaction() throws Exception {
@@ -314,6 +369,9 @@ class LifecyclePersonReadServiceImpl implements LifecyclePersonReadService {
 
 interface LifecyclePersonWriteService {
     @Transactional
+    void insertThen(long id, String name, Runnable afterInsert);
+
+    @Transactional
     void insertTwoPeople();
 
     @Transactional
@@ -326,6 +384,12 @@ class LifecyclePersonWriteServiceImpl implements LifecyclePersonWriteService {
 
     LifecyclePersonWriteServiceImpl(LifecyclePersonRepository repository) {
         this.repository = repository;
+    }
+
+    @Override
+    public void insertThen(long id, String name, Runnable afterInsert) {
+        repository.insertPerson(id, name);
+        afterInsert.run();
     }
 
     @Override
