@@ -126,11 +126,20 @@ class FormHandler extends TagHandler {
         this.clearMessageHandlers();
         const descendantPromise = this.refreshDescendantHandlers(data);
         const actionFormData = this.actionFormData(data, formBindingKey);
+        // An input/change event can arrive while the form model is in flight.
+        // Track the whole binding so radio and checkbox groups stay consistent.
+        const edits = this.pendingModelEdits = new Set();
         const formDataPromise = actionFormData !== undefined
             ? Promise.resolve(this.refreshFormData(new Data(actionFormData || {})))
             : this.client.loadFormData(app.pageController.resolvedURL, this.frontletId(), formBindingKey, frontletParameters, this.modalParameters, this.formDataLoad(data))
-                .then(response => this.refreshFormData(this.subData(response, formBindingKey)));
-        return Promise.all([descendantPromise, formDataPromise]);
+                .then(response => {
+                    if (this.pendingModelEdits === edits) {
+                        this.refreshFormData(this.subData(response, formBindingKey), edits);
+                    }
+                });
+        return Promise.all([descendantPromise, formDataPromise]).finally(() => {
+            if (this.pendingModelEdits === edits) this.pendingModelEdits = undefined;
+        });
     }
 
     formDataLoad(data) {
@@ -167,6 +176,7 @@ class FormHandler extends TagHandler {
     }
 
     onFormValueChanges(handler) {
+        if (this.pendingModelEdits && handler.binding) this.pendingModelEdits.add(handler.binding);
         handler.errorBinding && this.resetMessageHandlers(handler.errorBinding);
     }
 

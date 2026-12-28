@@ -86,9 +86,10 @@ class TagHandler {
         return Promise.all(promises);
     }
 
-    refreshFormData(data) {
+    refreshFormData(data, editedBindings) {
         for (var handler of this.descendantHandlers) {
-            handler.refreshFormData(data);
+            if (editedBindings && editedBindings.has(handler.binding)) continue;
+            handler.refreshFormData(data, editedBindings);
         }
     }
 
