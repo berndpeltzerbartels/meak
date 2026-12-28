@@ -1,5 +1,6 @@
 package dev.meak.js;
 
+import dev.meak.context.PolyglotPromises;
 import dev.meak.resource.Resources;
 import dev.meak.test.dom.Document;
 import dev.meak.test.dom.Location;
@@ -690,6 +691,31 @@ class ApplicationSseTest {
         )).asString();
 
         assertThat(result).isEqualTo("true|0");
+    }
+
+    @Test
+    void recoveryDuringPendingCheckRetriesOnceOnlyAfterFailure() throws ScriptException {
+        var script = new Resources().getByPath("app.js").getContent() + """
+                async function scenario(fail, navigate) {
+                    const application = Object.create(Application.prototype);
+                    let count = 0;
+                    application.pageController = {
+                        resolvedURL: {},
+                        refreshCurrentPage() {
+                            count++;
+                            application.checkAuthenticationAfterSseError('/events', true);
+                            application.checkAuthenticationAfterSseError('/events', true);
+                            application.browserNavigationInProgress = navigate;
+                            return fail ? Promise.reject(new Error('offline')) : Promise.resolve();
+                        }
+                    };
+                    await application.checkAuthenticationAfterSseError('/events');
+                    return count;
+                }
+                Promise.all([scenario(true, false), scenario(false, false), scenario(true, true)])
+                    .then(counts => counts.join(','));
+                """;
+        assertThat(PolyglotPromises.await(JSUtil.execute(script)).toString()).isEqualTo("2,1,1");
     }
 
     @Test

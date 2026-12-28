@@ -103,21 +103,34 @@ class Application {
     checkAuthenticationAfterSseError(endpointUrl, recovered = false) {
         const now = Date.now();
         const retry = recovered && this.authenticationCheckFailed;
-        if (this.authenticationCheckRunning || (!retry && now - this.lastAuthenticationCheckAt < this.authenticationCheckIntervalMs)) {
+        if (this.authenticationCheckRunning) {
+            if (recovered) this.recoveredDuringAuthenticationCheck = true;
+            return;
+        }
+        if (!retry && now - this.lastAuthenticationCheckAt < this.authenticationCheckIntervalMs) {
             return;
         }
         if (!this.pageController || !this.pageController.resolvedURL) {
             return;
         }
         this.authenticationCheckRunning = true;
+        this.recoveredDuringAuthenticationCheck = false;
         this.authenticationCheckFailed = false;
         this.lastAuthenticationCheckAt = now;
-        this.pageController.refreshCurrentPage()
+        return this.pageController.refreshCurrentPage()
             .catch(() => {
                 // PageController has already reported the error. Retry when the stream recovers.
                 this.authenticationCheckFailed = true;
             })
-            .finally(() => this.authenticationCheckRunning = false);
+            .finally(() => {
+                this.authenticationCheckRunning = false;
+                // The stream can reopen before the failed HTTP check settles. Coalesce
+                // recoveries and bound the immediate retry even if it also fails.
+                if (!retry && this.authenticationCheckFailed && this.recoveredDuringAuthenticationCheck
+                        && !this.isBrowserNavigationInProgress()) {
+                    return this.checkAuthenticationAfterSseError(endpointUrl, true);
+                }
+            });
     }
 
     /**
