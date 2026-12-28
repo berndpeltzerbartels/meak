@@ -18,6 +18,8 @@ class HttpBodyValidationTest {
         var validator = new HttpBodyValidation(new ValidationPostProcessor(List.of()));
         var errors = validator.validateBody(new Mail("   ", List.of("a@example.org", "invalid", " "), "long"));
         assertEquals(List.of("from", "to[1]", "to[2]", "subject"), List.copyOf(errors.keySet()));
+        assertEquals(List.of("validation.mandatory"), errors.get("from"));
+        assertEquals(List.of("validation.mandatory"), errors.get("to[2]"));
         assertTrue(validator.validateBody(new Mail("a@example.org", List.of("a@example.org"), "abc")).isEmpty());
         assertTrue(validator.validateBody(null).containsKey("$"));
     }
