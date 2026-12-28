@@ -128,7 +128,9 @@ class FrontletContainerHandler extends TagHandler {
                 .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys))
                 .then(() => this.commitBuffer());
         } else {
-            const refresh = reloadTarget
+            // Push and action responses travel independently. If a push overtook the
+            // action, neither snapshot is guaranteed newer. Read the merged state once.
+            const refresh = reloadTarget || (response.actionSource && response.actionSource.refreshed(this))
                 ? this.reloadDataAndRefresh(this.parentData() || data)
                 : this.refreshDescendantHandlers(data);
             return refresh
@@ -288,6 +290,7 @@ class FrontletContainerHandler extends TagHandler {
     }
 
     refreshForUpdateEvent() {
+        this.eventRefresh = {};
         return this.reloadDataAndRefresh(this.parentData() || this.data);
     }
 

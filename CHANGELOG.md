@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Reload the affected frontlet model when a push refresh overtakes its action response, so a late reply cannot roll back the displayed state.
 - Discard late action and validation responses after frontlet navigation or closing a modal. Release the closed dialog's handlers and ignore callbacks from superseded SSE connections.
 - The integration-test DOM now detaches replaced content and inserts the children of a document fragment in order. Tests can check node membership with `contains` and `isConnected`.
 

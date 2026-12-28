@@ -113,14 +113,18 @@ class PageController {
     static actionSource(container) {
         if (!container) return undefined;
         const scope = container.actionScope;
-        return () => container.actionScope === scope;
+        const refresh = container.eventRefresh;
+        return {
+            isActive: () => container.actionScope === scope,
+            refreshed: target => target === container && container.eventRefresh !== refresh
+        };
     }
 
     static enqueueAction(response, task) {
         return PageController.enqueue(() => {
             // Different path variables can select a different object on the same controller.
             if (response.sourceURL && response.sourceURL !== app.pageController.resolvedURL) return;
-            if (response.sourceFrontletActive && !response.sourceFrontletActive()) return;
+            if (response.actionSource && !response.actionSource.isActive()) return;
             return task();
         });
     }

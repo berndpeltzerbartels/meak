@@ -150,14 +150,14 @@ class HttpClient extends Client {
 
     async frontletLinkAction(frontletInstance, frontletState, action, actionParameters, actionArguments) {
         const sourceURL = app.pageController.resolvedURL;
-        const sourceFrontletActive = PageController.actionSource(frontletInstance.containerHandler);
+        const actionSource = PageController.actionSource(frontletInstance.containerHandler);
         app.messageHandler.clearMessages();
         const request = this.createFrontletRequest(frontletInstance, frontletState, action, {}, actionParameters, actionArguments);
         try {
             const response = await this.httpConnector.post(this.resolveFrontletUri('/meak/frontlet/action', frontletInstance.frontlet.id), request, {});
             const result = await this.handleResponse(response);
             result.sourceURL = sourceURL;
-            result.sourceFrontletActive = sourceFrontletActive;
+            result.actionSource = actionSource;
             return result;
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/frontlet/action', error);

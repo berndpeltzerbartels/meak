@@ -224,6 +224,20 @@ class RenderQueueTest {
             """;
 
     @Test
+    void pushDuringActionReloadsOnlyTheAffectedContainerWithMergedParameters() throws ScriptException {
+        assertThat(run(DELEGATION_SETUP + """
+                const board = container('board', 'Board', {game:7});
+                const sidebar = container('sidebar', 'Sidebar', {});
+                const action = {...response('move'), actionSource:PageController.actionSource(board),
+                    frontletParameters:{turn:2}};
+                const other = {...response('level'), actionSource:PageController.actionSource(sidebar)};
+                const push = PageController.enqueue(() => board.refreshForUpdateEvent());
+                Promise.all([push, board.handleActionResponse(action), sidebar.handleActionResponse(other)])
+                    .then(() => calls.join(','));
+                """)).isEqualTo("board:reload:{\"game\":7},board:reload:{\"game\":7,\"turn\":2},sidebar:AFTER_ACTION:{}");
+    }
+
+    @Test
     void delegatedResponseOfTheSameControllerKeepsServerModelAndMergesParameters() throws ScriptException {
         assertThat(run(DELEGATION_SETUP + """
                 const origin = container('list', 'Detail', {});

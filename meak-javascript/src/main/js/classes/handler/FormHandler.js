@@ -24,12 +24,12 @@ class FormHandler extends TagHandler {
     submit(action, actionParameters = {}) {
         var resolvedUrl = app.pageController.resolvedURL;
         const container = this.targetContainerHandler();
-        const sourceFrontletActive = PageController.actionSource(container);
+        const actionSource = PageController.actionSource(container);
         this.resetMessageHandlers();
         return this.client.formAction(resolvedUrl, this.frontletId(), this.formData(), action, this.binding,
             this.frontletParameters || {}, this.modalParameters || {}, actionParameters, this.uploads())
             .then(response => {
-                response.sourceFrontletActive = sourceFrontletActive;
+                response.actionSource = actionSource;
                 return this.handleActionResponse(response, container);
             });
     }
