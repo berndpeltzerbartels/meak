@@ -1,6 +1,6 @@
 package dev.meak.server;
 
-import com.google.gson.Gson;
+import dev.meak.gson.GsonProvider;
 import dev.meak.context.Component;
 import dev.meak.gson.JsonMap;
 
@@ -10,7 +10,11 @@ import java.util.stream.Collectors;
 @Component
 class ControllerResultMapper {
 
-    private final Gson gson = new Gson();
+    private final GsonProvider gsonProvider;
+
+    ControllerResultMapper(GsonProvider gsonProvider) {
+        this.gsonProvider = gsonProvider;
+    }
 
     void mapMethodResultToControllerResult(ControllerMethodResult controllerMethodResult, ControllerResult controllerResult) {
         if (controllerMethodResult.getNextURL() != null) {
@@ -89,7 +93,7 @@ class ControllerResultMapper {
     private JsonMap toJsonValueMap(Map<?, ?> data) {
         JsonMap jsonMap = new JsonMap();
         for (Map.Entry<?, ?> entry : data.entrySet()) {
-            jsonMap.put(String.valueOf(entry.getKey()), gson.toJson(entry.getValue()));
+            jsonMap.put(String.valueOf(entry.getKey()), gsonProvider.getGson().toJson(entry.getValue()));
         }
         return jsonMap;
     }

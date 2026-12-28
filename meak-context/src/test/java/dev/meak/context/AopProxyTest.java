@@ -5,12 +5,51 @@ import org.junit.jupiter.api.Test;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.concurrent.*;
 
 import static java.lang.annotation.ElementType.METHOD;
 import static java.lang.annotation.ElementType.TYPE;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AopProxyTest {
+
+    @Test
+    void concurrentFirstCallsShareOneAdviceInstance() throws Exception {
+        var pool = Executors.newFixedThreadPool(8);
+        var barrier = new CyclicBarrier(8);
+        try {
+            var service = AppContext.builder().withSingletonClasses(ConcurrentServiceImpl.class)
+                    .build().getSingleton(ConcurrentService.class);
+            Callable<Object> request = () -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return service.advice();
+            };
+            var results = pool.invokeAll(java.util.Collections.nCopies(8, request), 10, TimeUnit.SECONDS);
+            Object instance = results.get(0).get();
+            assertInstanceOf(IdentityAdvice.class, instance);
+            for (var result : results) assertSame(instance, result.get());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    interface ConcurrentService {
+        @Identity Object advice();
+    }
+
+    static class ConcurrentServiceImpl implements ConcurrentService {
+        public Object advice() { return null; }
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(METHOD)
+    @UseAdvice(IdentityAdvice.class)
+    @interface Identity {}
+
+    static class IdentityAdvice implements Advice {
+        public Object around(AdviceInvocation invocation) { return this; }
+    }
+
 
     @Test
     void injectsAopProxyForInterfaceConsumer() {

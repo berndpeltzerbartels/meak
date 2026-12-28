@@ -98,6 +98,26 @@ class RenderQueueTest {
     }
 
     @Test
+    void repeatedNavigationToRemoteFrontletLoadsItsOwnModelWithNewParameters() throws ScriptException {
+        assertThat(run("""
+                app.client = {config:{getFrontletId: url => 'Quote'}};
+                const target = Object.create(FrontletContainerHandler.prototype);
+                target.currentFrontletId = () => 'Quote';
+                target.frontletParameters = {room:'A', obsolete:true};
+                target.frontletState = {};
+                target.refreshContainerId = () => {};
+                target.parentData = () => pc.page.data;
+                target.reloadDataAndRefresh = () => {
+                    calls.push('loaded:'+target.frontletParameters.room+':'+target.frontletParameters.obsolete);
+                    return Promise.resolve();
+                };
+                target.refreshDescendantHandlers = () => Promise.resolve(calls.push('empty action data'));
+                target.handleActionResponseNow({...response('select'), nextFrontletId:'/quote',
+                    frontletParameters:{room:'B'}}).then(() => calls.join(','));
+                """)).isEqualTo("loaded:B:undefined");
+    }
+
+    @Test
     void frontletActionWaitsBeforeChangingBindings() throws ScriptException {
         assertThat(run("""
                 const container = Object.create(FrontletContainerHandler.prototype);

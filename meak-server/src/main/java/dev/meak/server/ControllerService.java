@@ -1,6 +1,6 @@
 package dev.meak.server;
 
-import com.google.gson.Gson;
+import dev.meak.gson.GsonProvider;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import dev.meak.ModelDataLoad;
@@ -12,13 +12,15 @@ import dev.meak.utils.lang.StringUtils;
 import dev.meak.validation.ValidationFailedException;
 import dev.meak.validation.ValidatorMessageResolver;
 
+import java.util.Collection;
 import java.util.Set;
 
 @Slf4j
 @Component
 class ControllerService {
 
-    private final Gson gson = new Gson();
+    @Inject
+    private GsonProvider gsonProvider;
 
     @Inject
     private ControllerResponseMapper responseMapper;
@@ -40,6 +42,9 @@ class ControllerService {
 
     @Inject
     private ComponentHostResolver hostResolver;
+
+    @Inject
+    private Collection<DistributedHostsEndpoint> distributedEndpoints;
 
     @Inject
     private ValidatorMessageResolver validatorMessageResolver;
@@ -219,7 +224,7 @@ class ControllerService {
     }
 
     private String toRequestStorageValue(Object value) {
-        return value == null ? null : gson.toJson(value);
+        return value == null ? null : gsonProvider.getGson().toJson(value);
     }
 
     private void mapStoreData(ControllerResult source, ControllerResult target) {
@@ -259,13 +264,16 @@ class ControllerService {
         }
     }
 
-    private ControllerWrapper nextControllerWrapperAfterAction(@NonNull ControllerResult controllerResult) {
+    ControllerWrapper nextControllerWrapperAfterAction(@NonNull ControllerResult controllerResult) {
         if (StringUtils.isNotEmpty(controllerResult.getNextFrontletId())) {
             var frontlet = frontletControllerWrappers.findFrontletById(controllerResult.getNextFrontletId());
             if (frontlet.isPresent()) {
                 return frontlet.get();
             }
-            if (StringUtils.isNotEmpty(hostResolver.getFrontletHost(controllerResult.getNextFrontletId()))) {
+            // Only the browser has merged the remote /meak/config responses.
+            String target = controllerResult.getNextFrontletId();
+            if (StringUtils.isNotEmpty(hostResolver.getFrontletHost(target))
+                    || (target.startsWith("/") && !target.startsWith("//") && !distributedEndpoints.isEmpty())) {
                 return null;
             }
             throw new IllegalStateException("not a frontlet-controller:" + controllerResult.getNextFrontletId());

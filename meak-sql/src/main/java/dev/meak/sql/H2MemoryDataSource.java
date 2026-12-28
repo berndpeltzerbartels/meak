@@ -2,9 +2,6 @@ package dev.meak.sql;
 
 import javax.sql.DataSource;
 import java.io.PrintWriter;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
@@ -21,12 +18,15 @@ class H2MemoryDataSource implements DataSource {
 
     @Override
     public Connection getConnection() throws SQLException {
-        return nonClosingConnection(keepAliveConnection());
+        // The keeper owns the database lifetime, never a caller's transaction.
+        keepAliveConnection();
+        return delegate.getConnection();
     }
 
     @Override
     public Connection getConnection(String username, String password) throws SQLException {
-        return nonClosingConnection(keepAliveConnection(username, password));
+        keepAliveConnection(username, password);
+        return delegate.getConnection(username, password);
     }
 
     @Override
@@ -113,24 +113,6 @@ class H2MemoryDataSource implements DataSource {
         }
         shutdownHookRegistered = true;
         Runtime.getRuntime().addShutdownHook(new Thread(this::closeKeepAliveConnection, "meak-h2-memory-datasource-close"));
-    }
-
-    private static Connection nonClosingConnection(Connection connection) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class[]{Connection.class},
-                (proxy, method, args) -> invokeConnection(connection, method, args));
-    }
-
-    private static Object invokeConnection(Connection connection, Method method, Object[] args) throws Throwable {
-        if (method.getName().equals("close")) {
-            return null;
-        }
-        try {
-            return method.invoke(connection, args);
-        } catch (InvocationTargetException e) {
-            throw e.getCause();
-        }
     }
 
     private static void closeQuietly(Connection connection) {

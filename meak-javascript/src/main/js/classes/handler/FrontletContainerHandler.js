@@ -73,24 +73,27 @@ class FrontletContainerHandler extends TagHandler {
         return PageController.enqueueAction(response, () => this.handleActionResponseNow(response));
     }
 
-    handleActionResponseNow(response) {
+    handleActionResponseNow(response, delegated = false) {
         if (this.shouldDelegateToTargetContainer(response)) {
             var targetContainer = app.frontletContainers.get(response.frontletContainerId);
             if (targetContainer) {
-                return targetContainer.handleActionResponseNow(response);
+                return targetContainer.handleActionResponseNow(response, true);
             }
             console.warn('Target container not found:', response.frontletContainerId);
         }
         var data = response.data;
         const nextFrontletId = response.nextFrontletId ? app.client.config.getFrontletId(response.nextFrontletId) : undefined;
         const frontletChanges = !!nextFrontletId && nextFrontletId !== this.currentFrontletId();
-        data.load = frontletChanges ? 'INITIAL' : 'AFTER_ACTION';
+        // A navigated target needs its own model even when it is already visible.
+        // The originating action cannot provide the remote controller's data.
+        const reloadTarget = !!nextFrontletId && (delegated || nextFrontletId !== response.nextFrontletId);
+        data.load = frontletChanges || reloadTarget ? 'INITIAL' : 'AFTER_ACTION';
         data.actionFormData = response.formData;
         data.actionFormDataKeys = response.returnedFormDataKeys;
         updateStores(response);
         this.refreshContainerId(data);
 
-        this.frontletParameters = frontletChanges
+        this.frontletParameters = frontletChanges || reloadTarget
             ? this.parametersForNewFrontlet(response)
             : mergeObjects(this.frontletParameters, response.frontletParameters);
         if (!this.frontletState) {
@@ -112,8 +115,10 @@ class FrontletContainerHandler extends TagHandler {
                 .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys))
                 .then(() => this.commitBuffer());
         } else {
-            // Kein Frontlet-Wechsel: in-place refresh, kein DOM-Flackern
-            return this.refreshDescendantHandlers(data)
+            const refresh = reloadTarget
+                ? this.reloadDataAndRefresh(this.parentData() || data)
+                : this.refreshDescendantHandlers(data);
+            return refresh
                 .then(() => this.updatePageMetadata(response))
                 .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
                 .then(pageUpdated => this.handleFrontletContainerUpdates(pageUpdated, response.updateEventKeys));

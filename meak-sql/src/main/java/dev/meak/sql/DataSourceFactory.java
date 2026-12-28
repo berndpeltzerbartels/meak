@@ -102,10 +102,14 @@ class DataSourceFactory {
     }
 
     private String effectiveUrl() {
-        if (isH2MemoryUrl() && !hasDbCloseDelay()) {
-            return url + ";DB_CLOSE_DELAY=-1";
+        if (!isH2MemoryUrl()) return url;
+        // An unnamed H2 memory database is private to one JDBC connection.
+        String effective = url;
+        int prefix = "jdbc:h2:mem:".length();
+        if (url.length() == prefix || url.charAt(prefix) == ';') {
+            effective = url.substring(0, prefix) + java.util.UUID.randomUUID() + url.substring(prefix);
         }
-        return url;
+        return hasDbCloseDelay() ? effective : effective + ";DB_CLOSE_DELAY=-1";
     }
 
     private boolean isH2MemoryUrl() {

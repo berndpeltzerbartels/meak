@@ -8,14 +8,14 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 class AopProxyFactory {
     private final AppContext appContext;
-    private final Map<Class<? extends Advice>, Advice> adviceInstances = new HashMap<>();
+    private final Map<Class<? extends Advice>, Advice> adviceInstances = new ConcurrentHashMap<>();
 
     AopProxyFactory(AppContext appContext) {
         this.appContext = appContext;

@@ -83,6 +83,26 @@ class SimpleDataSourceTest {
     }
 
     @Test
+    void concurrentMemoryConnectionsDoNotShareTransactionState() throws Exception {
+        var source = (H2MemoryDataSource) dataSource("jdbc:h2:mem:separate-sessions");
+        try (var writer = source.getConnection(); var reader = source.getConnection()) {
+            writer.setAutoCommit(false);
+            assertTrue(reader.getAutoCommit());
+            try (var insert = writer.createStatement(); var query = reader.createStatement()) {
+                insert.execute("create table isolated_rows (id int)");
+                insert.execute("insert into isolated_rows values (1)");
+                try (var rows = query.executeQuery("select count(*) from isolated_rows")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+                writer.rollback();
+            }
+        } finally {
+            source.closeKeepAliveConnection();
+        }
+    }
+
+    @Test
     void createsH2MemoryDataSourceForH2MemoryDatabase() throws Exception {
         var dataSource = dataSource("jdbc:h2:mem:simple-datasource-h2-memory");
 
