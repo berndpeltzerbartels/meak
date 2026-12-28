@@ -272,8 +272,12 @@ class ControllerService {
             }
             // Only the browser has merged the remote /meak/config responses.
             String target = controllerResult.getNextFrontletId();
-            if (StringUtils.isNotEmpty(hostResolver.getFrontletHost(target))
-                    || (target.startsWith("/") && !target.startsWith("//") && !distributedEndpoints.isEmpty())) {
+            if (StringUtils.isNotEmpty(hostResolver.getFrontletHost(target))) {
+                return null;
+            }
+            if (target.startsWith("/") && !target.startsWith("//") && !distributedEndpoints.isEmpty()) {
+                // The browser reports the URL if no remote config lists it either.
+                log.debug("Frontlet URL {} is not served by this runtime; the browser resolves it from the remote hosts", target);
                 return null;
             }
             throw new IllegalStateException("not a frontlet-controller:" + controllerResult.getNextFrontletId());

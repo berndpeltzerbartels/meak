@@ -73,27 +73,39 @@ class FrontletContainerHandler extends TagHandler {
         return PageController.enqueueAction(response, () => this.handleActionResponseNow(response));
     }
 
-    handleActionResponseNow(response, delegated = false) {
+    /**
+     * @param {ServerResponse} response
+     * @param {String} [originFrontletId] frontlet that executed the action when another container delegated the response
+     */
+    handleActionResponseNow(response, originFrontletId = undefined) {
         if (this.shouldDelegateToTargetContainer(response)) {
             var targetContainer = app.frontletContainers.get(response.frontletContainerId);
             if (targetContainer) {
-                return targetContainer.handleActionResponseNow(response, true);
+                return targetContainer.handleActionResponseNow(response, this.currentFrontletId());
             }
             console.warn('Target container not found:', response.frontletContainerId);
         }
         var data = response.data;
         const nextFrontletId = response.nextFrontletId ? app.client.config.getFrontletId(response.nextFrontletId) : undefined;
         const frontletChanges = !!nextFrontletId && nextFrontletId !== this.currentFrontletId();
-        // A navigated target needs its own model even when it is already visible.
-        // The originating action cannot provide the remote controller's data.
-        const reloadTarget = !!nextFrontletId && (delegated || nextFrontletId !== response.nextFrontletId);
+        if (nextFrontletId && nextFrontletId.startsWith('/') && !app.client.config.frontletAttributes[nextFrontletId]) {
+            throw new Error('Frontlet URL ' + nextFrontletId + ' is neither served by this MEAK runtime nor listed '
+                + 'by any configured distributed host');
+        }
+        // The server leaves URLs it cannot resolve locally (remote frontlets) to the browser.
+        // Such a target needs its own model and parameter scope even when it is already visible.
+        const unresolvedTarget = !!nextFrontletId && nextFrontletId !== response.nextFrontletId;
+        // A delegated response from another controller carries no model for this frontlet.
+        // If the target is the action's own controller, the server already loaded its AFTER_ACTION model.
+        const foreignDelegation = !!nextFrontletId && !!originFrontletId && originFrontletId !== nextFrontletId;
+        const reloadTarget = unresolvedTarget || foreignDelegation;
         data.load = frontletChanges || reloadTarget ? 'INITIAL' : 'AFTER_ACTION';
         data.actionFormData = response.formData;
         data.actionFormDataKeys = response.returnedFormDataKeys;
         updateStores(response);
         this.refreshContainerId(data);
 
-        this.frontletParameters = frontletChanges || reloadTarget
+        this.frontletParameters = frontletChanges || unresolvedTarget
             ? this.parametersForNewFrontlet(response)
             : mergeObjects(this.frontletParameters, response.frontletParameters);
         if (!this.frontletState) {

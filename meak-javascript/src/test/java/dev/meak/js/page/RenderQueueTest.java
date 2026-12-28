@@ -117,6 +117,66 @@ class RenderQueueTest {
                 """)).isEqualTo("loaded:B:undefined");
     }
 
+    private static final String DELEGATION_SETUP = """
+            app.client = {config:{getFrontletId: id => id}};
+            function container(id, frontletId, parameters) {
+                const handler = Object.create(FrontletContainerHandler.prototype);
+                handler.containerId = id;
+                handler.currentFrontletId = () => frontletId;
+                handler.frontletParameters = parameters;
+                handler.frontletState = {};
+                handler.refreshContainerId = () => {};
+                handler.parentData = () => pc.page.data;
+                handler.reloadDataAndRefresh = () => {
+                    calls.push(id+':reload:'+JSON.stringify(handler.frontletParameters));
+                    return Promise.resolve();
+                };
+                handler.refreshDescendantHandlers = data => {
+                    calls.push(id+':'+data.load+':'+JSON.stringify(handler.frontletParameters));
+                    return Promise.resolve();
+                };
+                return handler;
+            }
+            """;
+
+    @Test
+    void delegatedResponseOfTheSameControllerKeepsServerModelAndMergesParameters() throws ScriptException {
+        assertThat(run(DELEGATION_SETUP + """
+                const origin = container('list', 'Detail', {});
+                const target = container('detail', 'Detail', {customerId:7});
+                app.frontletContainers.get = id => id === 'detail' ? target : undefined;
+                origin.handleActionResponseNow({...response('select'), nextFrontletId:'Detail',
+                    frontletContainerId:'detail', frontletParameters:{page:2}}).then(() => calls.join(','));
+                """)).isEqualTo("detail:AFTER_ACTION:{\"customerId\":7,\"page\":2}");
+    }
+
+    @Test
+    void delegatedResponseOfAnotherControllerReloadsTheVisibleTargetWithMergedParameters() throws ScriptException {
+        assertThat(run(DELEGATION_SETUP + """
+                const origin = container('list', 'CustomerList', {});
+                const target = container('detail', 'Detail', {customerId:7});
+                app.frontletContainers.get = id => id === 'detail' ? target : undefined;
+                origin.handleActionResponseNow({...response('select'), nextFrontletId:'Detail',
+                    frontletContainerId:'detail', frontletParameters:{page:2}}).then(() => calls.join(','));
+                """)).isEqualTo("detail:reload:{\"customerId\":7,\"page\":2}");
+    }
+
+    @Test
+    void unknownFrontletUrlDeferredByTheServerFailsWithAClearMessage() throws ScriptException {
+        assertThat(run(DELEGATION_SETUP + """
+                app.client.config.frontletAttributes = {Quote:{url:'/quote'}};
+                const target = container('main', 'Lobby', {});
+                let message;
+                try {
+                    target.handleActionResponseNow({...response('select'), nextFrontletId:'/qoute'});
+                } catch (e) {
+                    message = e.message;
+                }
+                Promise.resolve(message + '|' + calls.join(','));
+                """)).isEqualTo("Frontlet URL /qoute is neither served by this MEAK runtime nor listed "
+                + "by any configured distributed host|");
+    }
+
     @Test
     void frontletActionWaitsBeforeChangingBindings() throws ScriptException {
         assertThat(run("""

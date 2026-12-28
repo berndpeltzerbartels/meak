@@ -17,6 +17,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
@@ -34,6 +36,17 @@ public final class AdviceProxyFeature implements Feature {
     static final String CLASS_CATALOGS = "META-INF/meak/native/classes/";
 
     private final Set<List<Class<?>>> registered = new HashSet<>();
+    private final Function<Class<?>, List<Class<?>>> proxyInterfaces;
+    private final Consumer<Class<?>[]> proxyRegistration;
+
+    public AdviceProxyFeature() {
+        this(AdviceProxies::proxyInterfaces, RuntimeProxyCreation::register);
+    }
+
+    AdviceProxyFeature(Function<Class<?>, List<Class<?>>> proxyInterfaces, Consumer<Class<?>[]> proxyRegistration) {
+        this.proxyInterfaces = proxyInterfaces;
+        this.proxyRegistration = proxyRegistration;
+    }
 
     @Override
     public String getDescription() {
@@ -47,20 +60,35 @@ public final class AdviceProxyFeature implements Feature {
             if (type == null) {
                 continue;
             }
-            try {
+            tolerateMissingClasses(className, () -> {
                 register(type);
                 for (Method method : type.getDeclaredMethods()) {
-                    if (method.isAnnotationPresent(Bean.class) && !method.getReturnType().isPrimitive()) {
-                        register(method.getReturnType());
-                        access.registerSubtypeReachabilityHandler((duringAnalysis, subtype) -> register(subtype),
-                                method.getReturnType());
+                    Class<?> returnType = method.getReturnType();
+                    if (method.isAnnotationPresent(Bean.class) && !returnType.isPrimitive()) {
+                        register(returnType);
+                        // A handler for Object would analyze every reachable class of the image.
+                        if (returnType != Object.class) {
+                            access.registerSubtypeReachabilityHandler((duringAnalysis, subtype) -> registerReachableSubtype(subtype),
+                                    returnType);
+                        }
                     }
                 }
-            } catch (NoClassDefFoundError e) {
-                // Optional dependencies may be absent. Other linkage errors must fail the build.
-                System.err.println("MEAK: incomplete advice proxy analysis for " + className
-                        + " (missing class: " + e.getMessage() + ")");
-            }
+            });
+        }
+    }
+
+    /** Called by GraalVM during analysis, outside the catalog loop's error handling. */
+    void registerReachableSubtype(Class<?> subtype) {
+        tolerateMissingClasses(subtype.getName(), () -> register(subtype));
+    }
+
+    private static void tolerateMissingClasses(String className, Runnable analysis) {
+        try {
+            analysis.run();
+        } catch (NoClassDefFoundError e) {
+            // Optional dependencies may be absent. Other linkage errors must fail the build.
+            System.err.println("MEAK: incomplete advice proxy analysis for " + className
+                    + " (missing class: " + e.getMessage() + ")");
         }
     }
 
@@ -68,9 +96,9 @@ public final class AdviceProxyFeature implements Feature {
         if (beanClass.isInterface() || Modifier.isAbstract(beanClass.getModifiers())) {
             return;
         }
-        var interfaces = AdviceProxies.proxyInterfaces(beanClass);
+        var interfaces = proxyInterfaces.apply(beanClass);
         if (!interfaces.isEmpty() && registered.add(interfaces)) {
-            RuntimeProxyCreation.register(interfaces.toArray(Class[]::new));
+            proxyRegistration.accept(interfaces.toArray(Class[]::new));
         }
     }
 
