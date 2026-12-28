@@ -28,5 +28,11 @@
 <form m:binding="formObject" m:onchange-action="save">
     <input type="text" m:binding="property1" id="field-onchange-attribute"/>
 </form>
+<m:form binding="formObject" onchange-action="save">
+    <select m:binding="property1" id="select-onchange">
+        <option value="defaultValue">Default</option>
+        <option value="other" id="option-other">Other</option>
+    </select>
+</m:form>
 </body>
 </html>

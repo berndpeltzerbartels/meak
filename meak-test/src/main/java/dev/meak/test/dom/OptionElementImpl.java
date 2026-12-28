@@ -1,5 +1,6 @@
 package dev.meak.test.dom;
 
+import dev.meak.test.js.Event;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,19 +17,21 @@ public class OptionElementImpl extends ElementImpl implements OptionElement {
 
     @Override
     public void select() {
-        selected = true;
-        var select = findParentSelect();
-        if (select != null) {
-            select.updateSelectionState(this);
-        }
+        changeSelection(true);
     }
 
     @Override
     public void deselect() {
-        selected = false;
+        changeSelection(false);
+    }
+
+    private void changeSelection(boolean state) {
+        if (selected == state) return;
+        selected = state;
         var select = findParentSelect();
         if (select != null) {
             select.updateSelectionState(this);
+            select.fireEvent("change", new Event("change"));
         }
     }
 

@@ -562,6 +562,7 @@ attribute.
 - [`m:foreach`](docs/user/tags-and-attributes.md#iteration)
 - [`m:repeat`](docs/user/tags-and-attributes.md#iteration)
 - [`m:page`](docs/user/tags-and-attributes.md#page-navigation)
+- [`m:onchange-action`](docs/user/tags-and-attributes.md#forms)
 - [`m:action`](docs/user/tags-and-attributes.md#actions)
 - [`m:drag`](docs/user/tags-and-attributes.md#drag-and-drop-actions)
 - [`m:drop`](docs/user/tags-and-attributes.md#drag-and-drop-actions)

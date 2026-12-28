@@ -14,8 +14,7 @@ class FormHandler extends TagHandler {
         this.fileInputHandlers = [];
         this.globalMessageHandlers = [];
         this.messageHandlers = {};
-        this.refreshing = false;
-        this.actionOnChangeInProgress = false;
+        this.changeActionEdits = undefined;
         this.actionOnChangeQueued = false;
         if (!formTag.getAttribute('m:binding')) {
             throw new Error('form has no binding: ' + this.tag);
@@ -121,7 +120,6 @@ class FormHandler extends TagHandler {
      */
     refresh(data) {
         this.data = data;
-        this.refreshing = true;
         this.binding = this.bindingExpression.evaluate(data);
         this.actionOnChange = this.actionOnChangeExpression ? this.actionOnChangeExpression.evaluate(data) : null;
         if (this.binding.includes('?')) {
@@ -141,9 +139,15 @@ class FormHandler extends TagHandler {
         const actionFormData = this.actionFormData(data, formBindingKey);
         // An input/change event can arrive while the form model is in flight.
         // Track the whole binding so radio and checkbox groups stay consistent.
-        const edits = this.pendingModelEdits = new Set();
+        // An earlier change action can refresh this form before the next change is submitted.
+        // Keep newer input while still loading the other values from the reply.
+        const previousEdits = this.pendingModelEdits;
+        const edits = this.pendingModelEdits = new Set(this.changeActionEdits);
+        if (this.actionOnChangeQueued && previousEdits) {
+            previousEdits.forEach(binding => edits.add(binding));
+        }
         const formDataPromise = actionFormData !== undefined
-            ? Promise.resolve(this.refreshFormData(new Data(actionFormData || {})))
+            ? Promise.resolve(this.refreshFormData(new Data(actionFormData || {}), edits))
             : this.client.loadFormData(app.pageController.resolvedURL, this.frontletId(), formBindingKey, frontletParameters, this.modalParameters, this.formDataLoad(data))
                 .then(response => {
                     if (this.pendingModelEdits === edits) {
@@ -152,7 +156,6 @@ class FormHandler extends TagHandler {
                 });
         return Promise.all([descendantPromise, formDataPromise]).finally(() => {
             if (this.pendingModelEdits === edits) this.pendingModelEdits = undefined;
-            this.refreshing = false;
             this.runQueuedActionOnChange();
         });
     }
@@ -192,6 +195,7 @@ class FormHandler extends TagHandler {
 
     onFormValueChanges(handler, eventType) {
         if (this.pendingModelEdits && handler.binding) this.pendingModelEdits.add(handler.binding);
+        if (this.changeActionEdits && handler.binding) this.changeActionEdits.add(handler.binding);
         handler.errorBinding && this.resetMessageHandlers(handler.errorBinding);
         if (eventType === 'change') {
             this.runActionOnChange();
@@ -209,16 +213,16 @@ class FormHandler extends TagHandler {
         if (!this.actionOnChange) {
             return Promise.resolve();
         }
-        if (this.refreshing || this.actionOnChangeInProgress) {
+        if (this.pendingModelEdits || this.changeActionEdits) {
             this.actionOnChangeQueued = true;
             return Promise.resolve();
         }
         this.actionOnChangeQueued = false;
-        this.actionOnChangeInProgress = true;
+        this.changeActionEdits = new Set();
         return this.submit(this.actionOnChange)
             .catch(error => handleError(error))
             .finally(() => {
-                this.actionOnChangeInProgress = false;
+                this.changeActionEdits = undefined;
                 this.runQueuedActionOnChange();
             });
     }
@@ -227,7 +231,7 @@ class FormHandler extends TagHandler {
      * @private
      */
     runQueuedActionOnChange() {
-        if (this.actionOnChangeQueued && !this.refreshing && !this.actionOnChangeInProgress) {
+        if (this.actionOnChangeQueued && !this.pendingModelEdits && !this.changeActionEdits) {
             this.runActionOnChange();
         }
     }
