@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
 
 ### Added
 
@@ -12,6 +12,10 @@
 - Reload the affected frontlet model when a push refresh overtakes its action response, so a late reply cannot roll back the displayed state.
 - Discard late action and validation responses after frontlet navigation or closing a modal. Release the closed dialog's handlers and ignore callbacks from superseded SSE connections.
 - The integration-test DOM now detaches replaced content and inserts the children of a document fragment in order. Tests can check node membership with `contains` and `isConnected`.
+
+### Migration
+
+Existing applications need no changes. To use the new DDL methods, upgrade MEAK to 0.7.1 and add a new change to your schema history.
 
 ## 0.7.0
 
