@@ -8,6 +8,10 @@
 
 ### Fixed
 
+- Preserve edits made while a form is still loading its data.
+- Resolve delegated frontlet actions in the browser across services and avoid loading the same model twice.
+- Isolate concurrent H2 transactions and initialize advice instances safely across threads.
+- Allow native proxy discovery to continue when optional classes are absent.
 - Retry a failed session check once when the event stream reconnects while the check is still pending. This lets the browser return to login if the session expired offline.
 - Reload the affected frontlet model when a push refresh overtakes its action response, so a late reply cannot roll back the displayed state.
 - Discard late action and validation responses after frontlet navigation or closing a modal. Release the closed dialog's handlers and ignore callbacks from superseded SSE connections.
