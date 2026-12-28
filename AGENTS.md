@@ -232,7 +232,12 @@ The release flow is:
     If the changelog or docs were committed after the build, keep the original build SHA for tagging.
 12. Upload the release ZIP. Once publication is confirmed, create and push an annotated tag such as
     `v0.7.1` on the recorded build commit. Never move a published tag.
-13. Bring release fixes, changelog and docs back to `main` without losing concurrent development.
+13. After Maven Central publication, publish the same version to the Gradle Plugin Portal from the recorded
+    build commit with `./gradlew :meak-plugin:validatePlugins :meak-plugin:publishPlugins` once authorized.
+    Check https://plugins.gradle.org/plugin/dev.meak.plugin and the plugin marker metadata for the new version.
+    Verify that a consumer with an empty Gradle user home and default plugin repositories resolves the plugin
+    and exposes `meakValidate`. Maven Central resolution alone does not confirm portal activation.
+14. Bring release fixes, changelog and docs back to `main` without losing concurrent development.
     After confirmed publication, advance the development version on `main` to the next planned snapshot
     if needed and push `main`. For maintenance releases, preserve any newer development version.
 
