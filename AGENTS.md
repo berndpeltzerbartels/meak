@@ -175,17 +175,13 @@ checksums/signatures.
 Do not change the release mechanism just because ZIP upload feels old-fashioned. Replacing it already cost time and is
 not currently the goal.
 
-Create the feature branch as soon as the work topic is known. Do not keep topic work on `develop`, `main`, or a release
-branch while deciding what to do with it.
+Use `main` as the sole long-lived development branch and the default Buildmatrix reference.
+Start each task from an up-to-date `main` on a short-lived topic branch such as `feature/...` or `fix/...`.
+Reserve version branches for release preparation and maintenance.
 
-After a feature branch has been merged into `develop`, delete that feature branch locally and remotely unless there is
-an explicit reason to keep it. Keeping merged topic branches around creates avoidable archaeology later, especially
-after squash merges make commit identity a poor signal for whether the work is already contained.
-
-Normal development work happens on a topic branch. When the topic branch is clean and the agreed integration or full
-test picture has passed, treat that as the working confirmation for the topic, then merge the topic branch into
-`develop`, complete the changelog entry for the work now present on `develop`, push `develop`, and delete the topic
-branch. Keep repeating that branch-to-develop cycle until it is time to create a release branch.
+Once the agreed tests pass and the topic branch is clean, merge it into `main`, complete any relevant
+changelog entry and push `main`. Verify that the remote contains the work, then delete the topic branch
+locally and remotely unless there is an explicit reason to keep it.
 At the end of each completed development task, run `./gradlew publishToMavenLocal` so local consumer projects can use
 the freshly confirmed snapshot immediately.
 If the flow is healthy, there should normally be at most one active topic branch. When more than one exists, inspect and
@@ -197,23 +193,23 @@ promptly; commits should normally cover the whole repository state instead of ha
 partial commits when that has been explicitly agreed for the current task. If the tree is puzzling or dirty, clarify the
 state before continuing rather than building release assumptions on uncommitted files.
 
-A release candidate always starts from an up-to-date `develop`, not from a feature branch. Before creating a release
-branch, make sure all intended feature branches have been merged into `develop`; any exception must be explicit. Do not
+A release candidate always starts from an up-to-date `main`, not from a feature branch. Before creating a release
+branch, make sure all intended feature branches have been merged into `main`; any exception must be explicit. Do not
 declare a feature branch to be the release candidate by convenience.
 
 The first release-preparation step is always branch cleanup. Before changing versions, creating or updating a release
 branch, installing artifacts, or running release tests, fetch/prune all remotes and inspect both local and remote
 branches. Any remaining topic or feature branch must be understood carefully: if it contains intended release work, merge
-it into `develop`, push `develop`, and delete the branch locally and remotely. If a branch is deliberately excluded, record
+it into `main`, push `main`, and delete the branch locally and remotely. If a branch is deliberately excluded, record
 that reason before continuing. The release branch may only be created after this branch inventory is clean.
 
 The release flow is:
 
-1. Fetch/prune all remotes, inspect local and remote branches, merge intended feature branches into `develop`, and delete
+1. Fetch/prune all remotes, inspect local and remote branches, merge intended feature branches into `main`, and delete
    merged feature branches locally and remotely. Do not create or update a release branch until this cleanup is complete.
-2. Update `develop` from `origin/develop` and confirm the working tree is clean. Local `develop` and `origin/develop`
+2. Update `main` from `origin/main` and confirm the working tree is clean. Local `main` and `origin/main`
    should not diverge.
-3. Create the release branch directly from `develop` and push it immediately. Local and remote release branches should
+3. Create the release branch directly from `main` and push it immediately. Local and remote release branches should
    not diverge.
 4. Verify that the intended release version is set everywhere the release uses it, then run `./gradlew clean build
    publishToMavenLocal`.
@@ -232,14 +228,13 @@ The release flow is:
 9. After the ZIP has been confirmed, write the changelog for the release.
 10. After the ZIP has been confirmed, verify and update the release version in the docs. The docs must describe the
     released coordinates, not the previous patch version.
-11. Bring the confirmed release state from `develop` to `main` and push `main`. At this point `main` must still contain
-    the release version, so the uploaded ZIP and `main` describe the same release.
-12. Upload the release ZIP.
-13. Only after the release has really been uploaded and confirmed, bump `develop` to the next development version,
-    preferably the next minor `-SNAPSHOT`, and push `develop`. Do not make this post-release version bump earlier.
-
-After a correct release, `main` represents the uploaded release version. `develop` should match `main` until the
-post-release development version bump is made deliberately.
+11. Verify that the exact commit used to build the ZIP is on the remote release branch. Record its SHA.
+    If the changelog or docs were committed after the build, keep the original build SHA for tagging.
+12. Upload the release ZIP. Once publication is confirmed, create and push an annotated tag such as
+    `v0.7.1` on the recorded build commit. Never move a published tag.
+13. Bring release fixes, changelog and docs back to `main` without losing concurrent development.
+    After confirmed publication, advance the development version on `main` to the next planned snapshot
+    if needed and push `main`. For maintenance releases, preserve any newer development version.
 
 ## Open To-dos
 
