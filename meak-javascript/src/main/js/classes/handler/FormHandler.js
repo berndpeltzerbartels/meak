@@ -23,10 +23,15 @@ class FormHandler extends TagHandler {
 
     submit(action, actionParameters = {}) {
         var resolvedUrl = app.pageController.resolvedURL;
+        const container = this.targetContainerHandler();
+        const sourceFrontletActive = PageController.actionSource(container);
         this.resetMessageHandlers();
         return this.client.formAction(resolvedUrl, this.frontletId(), this.formData(), action, this.binding,
             this.frontletParameters || {}, this.modalParameters || {}, actionParameters, this.uploads())
-            .then(response => this.handleActionResponse(response, this.targetContainerHandler()));
+            .then(response => {
+                response.sourceFrontletActive = sourceFrontletActive;
+                return this.handleActionResponse(response, container);
+            });
     }
 
     onSubmit(event) {
@@ -199,8 +204,11 @@ class FormHandler extends TagHandler {
      */
     handleActionResponse(response, targetContainerHandler) {
         if (response.redirectUrl) {
-            updateStores(response);
-            return this.client.forward(response.redirectUrl);
+            // forward() can enqueue navigation itself. Release the queue before awaiting it.
+            return PageController.enqueueAction(response, () => {
+                updateStores(response);
+                return true;
+            }).then(active => active ? this.client.forward(response.redirectUrl) : undefined);
         }
         return PageController.enqueueAction(response, () => this.handleFormResponseNow(response, targetContainerHandler));
     }

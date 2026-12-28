@@ -110,10 +110,17 @@ class PageController {
         return PageController.enqueueAction(response, () => this.handleActionResponseNow(response));
     }
 
+    static actionSource(container) {
+        if (!container) return undefined;
+        const scope = container.actionScope;
+        return () => container.actionScope === scope;
+    }
+
     static enqueueAction(response, task) {
         return PageController.enqueue(() => {
             // Different path variables can select a different object on the same controller.
             if (response.sourceURL && response.sourceURL !== app.pageController.resolvedURL) return;
+            if (response.sourceFrontletActive && !response.sourceFrontletActive()) return;
             return task();
         });
     }

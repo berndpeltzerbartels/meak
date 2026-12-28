@@ -36,6 +36,61 @@ class ElementJsIntegrationTest {
     }
 
     @Test
+    void detachedTreeRetainsItsChildrenButLosesDocumentConnection() {
+        var result = JSUtil.execute("""
+                const main = document.getElementById('main');
+                const dialog = document.createElement('section');
+                const input = document.createElement('input');
+                dialog.appendChild(input);
+                const states = [input.isConnected];
+                main.appendChild(dialog);
+                states.push(input.isConnected, main.contains(input));
+                dialog.remove();
+                states.push(input.isConnected, main.contains(input), dialog.contains(input), dialog.contains(dialog));
+                main.appendChild(dialog);
+                states.push(input.isConnected, dialog.contains(null));
+                states.join(',');
+                """, context);
+        assertThat(result.asString()).isEqualTo("false,true,true,false,false,true,true,true,false");
+    }
+
+    @Test
+    void replacingMarkupDetachesOldNodesAndLinksReplacementText() {
+        var result = JSUtil.execute("""
+                const main = document.getElementById('main');
+                main.innerHTML = '<div>Old</div>';
+                const old = main.firstChild;
+                main.innerHTML = '<b>New</b>';
+                const replacement = main.firstChild;
+                const states = [main.childNodes.length, replacement.localName, old.parentNode === null];
+                main.textContent = 'Text';
+                states.push(replacement.parentNode === null, main.firstChild.parentNode === main);
+                main.textContent = '';
+                states.push(main.childNodes.length);
+                states.join(',');
+                """, context);
+        assertThat(result.asString()).isEqualTo("1,b,true,true,true,0");
+    }
+
+    @Test
+    void movingFragmentInsertsItsChildrenInOrderAndEmptiesIt() {
+        var result = JSUtil.execute("""
+                const main = document.getElementById('main');
+                const buffer = document.createDocumentFragment();
+                const label = document.createElement('label');
+                buffer.appendChild(label);
+                buffer.appendChild(document.createElement('input'));
+                main.appendChild(buffer);
+                const fields = document.createDocumentFragment();
+                fields.appendChild(document.createElement('span'));
+                main.insertBefore(fields, label);
+                [buffer.childNodes.length, fields.childNodes.length, main.childNodes.length,
+                    main.firstChild.localName, label.nextSibling.localName, label.parentNode === main].join(',');
+                """, context);
+        assertThat(result.asString()).isEqualTo("0,0,3,span,input,true");
+    }
+
+    @Test
     void testCreateElementSetAttributeGetAttribute() {
         JSUtil.execute("var div = document.createElement('div'); div.setAttribute('data-test', 'abc'); div.getAttribute('data-test');", context);
         var div = document.getElementById("main");

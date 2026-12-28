@@ -2,7 +2,13 @@ class TagHandlers {
 
     constructor() {
         this.rootHandlers = new Map();
-        this.handlers  = new Map();
+        this.handlers = new Map();
+    }
+
+    unmapTree(node) {
+        this.rootHandlers.delete(node);
+        this.handlers.delete(node);
+        for (const child of nodeListToArray(node.childNodes)) this.unmapTree(child);
     }
 
     mapHandler(element, handler) {

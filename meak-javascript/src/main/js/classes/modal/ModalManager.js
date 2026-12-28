@@ -92,9 +92,11 @@ class ModalManager {
         if (this.current.overlay.parentNode) {
             this.current.overlay.parentNode.removeChild(this.current.overlay);
         }
-        if (this.current.containerHandler && this.current.containerHandler.frontletInstance) {
-            this.current.containerHandler.frontletInstance.dispose();
+        if (this.current.containerHandler) {
+            this.current.containerHandler.dispose();
         }
+        // The pooled frontlet has been detached. Only the disposable shell remains.
+        this.tagHandlers.unmapTree(this.current.overlay);
         this.current = undefined;
     }
 

@@ -25,6 +25,29 @@ class ModalIntegrationTest {
     }
 
     @Test
+    void reopenedDialogBindsNewParametersAndKeepsWorkingAfterValidationAndClose() {
+        var doc = context.openPage("/modal-integration.html").getDocument();
+        doc.getElementById("open-modal-button").click();
+        doc.getInputElementById("modal-value").setValue("reserved");
+        doc.getElementById("modal-save").click();
+        assertThat(doc.getElementById("edit-error").getInnerText()).isNotBlank();
+        var oldDialog = doc.getElementsByClass("meak-modal-shell").get(0);
+        assertThat(oldDialog.isConnected()).isTrue();
+        doc.getElementsByClass("meak-modal-close").get(0).click();
+        assertThat(oldDialog.isConnected()).isFalse();
+        assertThat(doc.getElementById("modal-save")).isNull();
+        int loadsBeforeReopen = service.modalLoadCount();
+        doc.getElementById("open-modal-link").click();
+        assertThat(service.modalLoadCount()).isEqualTo(loadsBeforeReopen + 1);
+        assertThat(doc.getInputElementById("modal-value").getValue()).isEqualTo(service.modalSource());
+        assertThat(service.modalSource()).isEqualTo("link");
+        assertThat(doc.getElementById("edit-error").getInnerText()).isBlank();
+        doc.getInputElementById("modal-value").setValue("reopened");
+        doc.getElementById("modal-save").click();
+        assertThat(doc.getElementById("saved-value").getInnerText()).isEqualTo("reopened");
+    }
+
+    @Test
     void businessErrorRemainsInTheOpenModalUntilCorrected() {
         var doc = context.openPage("/modal-integration.html").getDocument();
         doc.getElementById("open-modal-button").click();

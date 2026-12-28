@@ -223,7 +223,7 @@ public class ElementImpl extends NodeImpl implements Element {
             setInnerText("");
             return;
         }
-        getChildNodes().clear();
+        removeChildren();
         if (needsMeakParserForSelectContent(html)) {
             appendChildrenParsedAsElementContent(html);
         } else {
@@ -356,9 +356,12 @@ public class ElementImpl extends NodeImpl implements Element {
     }
 
     void setTextContent(String text) {
-        getChildNodes().clear();
-        setFirstChild(new TextNodeImpl(text));
-        updateChildNodes();
+        removeChildren();
+        if (text != null && !text.isEmpty()) appendChild(new TextNodeImpl(text));
+    }
+
+    private void removeChildren() {
+        while (getFirstChild() != null) getFirstChild().remove();
     }
 
     ElementImpl findChildByName(String name) {

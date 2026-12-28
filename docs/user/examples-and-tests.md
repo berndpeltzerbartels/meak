@@ -331,6 +331,11 @@ Direct `context.invokeBackend(...)` calls still return the HTTP response for sta
 The rendered document supports DOM-style lookup and interaction. After opening a page, navigate by clicking links or
 buttons instead of calling `openPage` again in the same flow.
 
+To check that a dialog was removed, keep its element before closing it and assert that
+`dialog.isConnected()` returns false afterwards. Use `dialog.contains(child)` to check membership in
+the subtree, even when detached. In JavaScript tests, read `dialog.isConnected` as a boolean property.
+The test DOM uses GraalJS proxies. Use a real browser to measure garbage collection or retained listeners.
+
 ```java
 import org.junit.jupiter.api.Test;
 

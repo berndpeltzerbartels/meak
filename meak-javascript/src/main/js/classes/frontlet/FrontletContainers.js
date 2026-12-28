@@ -109,6 +109,14 @@ class FrontletContainers {
         this.containers[id] = { element: element, active: true };
     }
 
+    removeContainer(element, id) {
+        if (id) {
+            if (this.containers[id] && this.containers[id].element === element) delete this.containers[id];
+        } else {
+            this.anonymousContainers = this.anonymousContainers.filter(entry => entry.element !== element);
+        }
+    }
+
     deactivateAll() {
         for (var id of Object.keys(this.containers)) {
             this.containers[id].active = false;

@@ -68,7 +68,7 @@ class SseConnector {
                     resolve(false);
                     return;
                 }
-                if (this.shouldIgnoreConnectionError(endpointUrl, eventSource)) {
+                if (this.shouldIgnoreCallback(endpointUrl, eventSource)) {
                     resolve(false);
                     return;
                 }
@@ -84,11 +84,15 @@ class SseConnector {
             }, 5000);
             eventSource.onopen = () => {
                 clearTimeout(timeout);
+                if (this.shouldIgnoreCallback(endpointUrl, eventSource)) {
+                    resolve(false);
+                    return;
+                }
                 this.markConnected(endpointUrl, eventUrl);
                 resolve(true);
             };
             eventSource.onerror = () => {
-                if (this.shouldIgnoreConnectionError(endpointUrl, eventSource)) {
+                if (this.shouldIgnoreCallback(endpointUrl, eventSource)) {
                     clearTimeout(timeout);
                     resolve(false);
                     return;
@@ -108,7 +112,7 @@ class SseConnector {
         });
         this.connectionPromises[endpointUrl] = connectionPromise;
         eventSource.onmessage = (event) => {
-            this.handleMessage(event.data);
+            if (!this.shouldIgnoreCallback(endpointUrl, eventSource)) this.handleMessage(event.data);
         };
         return this.connectionPromises[endpointUrl];
     }
@@ -195,7 +199,7 @@ class SseConnector {
         app.checkAuthenticationAfterSseError(endpointUrl, recovered);
     }
 
-    shouldIgnoreConnectionError(endpointUrl, eventSource) {
+    shouldIgnoreCallback(endpointUrl, eventSource) {
         return this.browserNavigationInProgress
             || this.appBrowserNavigationInProgress()
             || this.eventSources[endpointUrl] !== eventSource;

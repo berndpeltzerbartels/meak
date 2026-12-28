@@ -30,7 +30,7 @@ public class DocumentImpl extends GraalVMProxy implements dev.meak.test.dom.Docu
      * Baut ein leeres Dokument mit einem Root-OpeningTag deiner Wahl.
      */
     public DocumentImpl(String rootTagName) {
-        this.documentElement = new ElementImpl(rootTagName);
+        this(new ElementImpl(rootTagName));
         // Location bleibt leer
     }
 
@@ -39,6 +39,7 @@ public class DocumentImpl extends GraalVMProxy implements dev.meak.test.dom.Docu
      */
     public DocumentImpl(ElementImpl documentElement) {
         this.documentElement = documentElement;
+        documentElement.markDocumentRoot();
     }
 
 

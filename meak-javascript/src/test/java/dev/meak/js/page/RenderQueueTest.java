@@ -54,6 +54,90 @@ class RenderQueueTest {
                 "window", new Window(new Location())))).toString();
     }
 
+    private String frontletScenario(String scenario) throws ScriptException {
+        return run("""
+                const container = Object.assign(Object.create(FrontletContainerHandler.prototype), {
+                    tag:{appendChild(child){child.parentNode=this;}, removeChild(){}},
+                    frontlets:{getFrontletInstance(id) {
+                        return {frontlet:{id},root:{},rootHandler:{},dispose(){}};
+                    }},
+                    addDescendantHandler(){}, removeDescendantHandler(){}, parentData(){},
+                    reloadDataAndRefresh(){return Promise.resolve();},
+                    handleActionResponseNow(reply){calls.push('applied:'+reply.data.source);}
+                });
+                function open(id, room) {
+                    return container.showFrontlet(id, new FrontletState(lobby, {room}));
+                }
+                open('Quote', 'A');
+                app.messageHandler = {clearMessages(){}};
+                const http = Object.assign(Object.create(HttpClient.prototype), {
+                    createFrontletRequest(){}, resolveFrontletUri(){}, createFormRequest(){}, resolveFormUri(){},
+                    httpConnector:{post(){return pending;}}, handleResponse(reply){return reply;},
+                    forward(url){calls.push('redirect:'+url);}
+                });
+                const button = Object.assign(Object.create(ActionButtonHandler.prototype), {client:http});
+                const form = Object.assign(Object.create(FormHandler.prototype), {
+                    client:http, resetMessageHandlers(){}, formData(){}, uploads(){},
+                    targetContainerHandler:()=>container, frontletId:()=>container.currentFrontletId(),
+                    refreshValidatorMessages(){calls.push('validation');}
+                });
+                function reply() {
+                    release({...response('A'), actionProcessing:'FRONTLET', validatorMessages:{isEmpty:()=>false}});
+                }
+                """ + scenario);
+    }
+
+    @Test
+    void queuedActionCannotWriteIntoReplacementFrontlet() throws ScriptException {
+        assertThat(frontletScenario("""
+                const action = button.frontletAction(container);
+                PageController.enqueue(() => open('Booking','B'));
+                reply();
+                action.then(() => container.currentFrontletId() + '/' + calls.join(','));
+                """)).isEqualTo("Booking/");
+    }
+
+    @Test
+    void validationCannotFollowSameFrontletToAnotherRoomAndBack() throws ScriptException {
+        assertThat(frontletScenario("""
+                const action = form.submit('save');
+                open('Quote','B');
+                open('Quote','A');
+                reply();
+                action.then(() => calls.join(','));
+                """)).isEmpty();
+    }
+
+    @Test
+    void staleFormRedirectCannotLeaveNewPage() throws ScriptException {
+        assertThat(frontletScenario("""
+                const action = form.submit('save');
+                pc.resolvedURL = game;
+                release({...response('A'), redirectUrl:'/old'});
+                action.then(() => calls.join(','));
+                """)).isEmpty();
+    }
+
+    @Test
+    void currentFormRedirectCanEnqueueItsOwnNavigation() throws ScriptException {
+        assertThat(frontletScenario("""
+                http.forward = url => PageController.enqueue(() => calls.push('redirect:'+url));
+                const action = form.submit('save');
+                release({...response('A'), redirectUrl:'/next'});
+                action.then(() => calls.join(','));
+                """)).isEqualTo("redirect:/next");
+    }
+
+    @Test
+    void ordinaryRefreshDoesNotDiscardPendingAction() throws ScriptException {
+        assertThat(frontletScenario("""
+                const action = button.frontletAction(container);
+                container.refreshForUpdateEvent();
+                reply();
+                action.then(() => calls.join(','));
+                """)).isEqualTo("applied:A");
+    }
+
     @Test
     void delayedLobbyRefreshCannotWriteIntoGamePage() throws ScriptException {
         assertThat(run("""

@@ -22,6 +22,28 @@ public abstract class NodeImpl extends GraalVMProxy implements Node {
     private NodeImpl firstChild;
     private final NodeList childNodes = new NodeList();
     private final int nodeType;
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    private boolean documentRoot;
+
+    void markDocumentRoot() {
+        documentRoot = true;
+    }
+
+    @Override
+    public boolean isConnected() {
+        return documentRoot || Node.super.isConnected();
+    }
+
+    // GraalVMProxy maps JavaBean getters to property names. JS reads node.isConnected.
+    public boolean getIsConnected() {
+        return isConnected();
+    }
+
+    @Override
+    public boolean contains(Node other) {
+        return Node.super.contains(other);
+    }
 
 
     public NodeImpl(int nodeType) {
@@ -48,7 +70,7 @@ public abstract class NodeImpl extends GraalVMProxy implements Node {
         }
 
         // 2) keep the jsoup backing node in sync when present
-        if (jsoupNode != null) {
+        if (jsoupNode != null && jsoupNode.parent() != null) {
             jsoupNode.remove(); // jsoup entfernt sich selbst aus dem Parent
         }
 
@@ -57,6 +79,11 @@ public abstract class NodeImpl extends GraalVMProxy implements Node {
 
     @Override
     public void appendChild(Node node) {
+        if (node.contains(this)) throw new IllegalArgumentException("Cannot insert an ancestor");
+        if (node instanceof DocumentFragmentImpl fragment) {
+            while (fragment.getFirstChild() != null) appendChild(fragment.getFirstChild());
+            return;
+        }
         var nodeImpl = (NodeImpl) node;
         if (nodeImpl.getParentNode() != null) {
             nodeImpl.remove();
@@ -89,6 +116,12 @@ public abstract class NodeImpl extends GraalVMProxy implements Node {
 
     @Override
     public void insertBefore(@NonNull Node before, Node marker) {
+        if (before == marker) return;
+        if (before.contains(this)) throw new IllegalArgumentException("Cannot insert an ancestor");
+        if (before instanceof DocumentFragmentImpl fragment) {
+            while (fragment.getFirstChild() != null) insertBefore(fragment.getFirstChild(), marker);
+            return;
+        }
         NodeImpl beforeImpl = (NodeImpl) before;
         NodeImpl markerImpl = (NodeImpl) marker;
         if (markerImpl == null) {

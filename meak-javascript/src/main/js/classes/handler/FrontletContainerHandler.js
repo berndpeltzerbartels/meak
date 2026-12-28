@@ -99,6 +99,7 @@ class FrontletContainerHandler extends TagHandler {
         // If the target is the action's own controller, the server already loaded its AFTER_ACTION model.
         const foreignDelegation = !!nextFrontletId && !!originFrontletId && originFrontletId !== nextFrontletId;
         const reloadTarget = unresolvedTarget || foreignDelegation;
+        if (reloadTarget) this.actionScope = {};
         data.load = frontletChanges || reloadTarget ? 'INITIAL' : 'AFTER_ACTION';
         data.actionFormData = response.formData;
         data.actionFormDataKeys = response.returnedFormDataKeys;
@@ -201,6 +202,7 @@ class FrontletContainerHandler extends TagHandler {
                 }
                 var frontletChanged = previousFrontletId !== this.currentFrontletId();
                 var parametersChanged = !this.sameParameters(previousFrontletParameters, this.frontletParameters);
+                if (parametersChanged) this.actionScope = {};
                 if (this.isAfterActionRefresh(data) && !frontletChanged && !parametersChanged) {
                     return this.refreshCurrentFrontletWithParentData(data);
                 }
@@ -297,6 +299,8 @@ class FrontletContainerHandler extends TagHandler {
      * @returns {Promise<void>}
      */
     showFrontlet(frontletId, frontletState) {
+        // Explicit navigation can reuse the same pooled instance, even for A -> B -> A.
+        this.actionScope = {};
         this.frontletState = frontletState;
         this.frontletParameters = frontletState.frontletParameters || {};
         this.modalParameters = frontletState.modalParameters || {};
@@ -304,6 +308,22 @@ class FrontletContainerHandler extends TagHandler {
         this.ensureFrontletBound(frontletId, true);
         this.frontletState = frontletState;
         return this.reloadDataAndRefresh(this.parentData());
+    }
+
+    dispose() {
+        this.actionScope = {};
+        if (this.containerRegistered) {
+            this.frontletContainers.removeContainer(this.tag, this.containerId);
+            this.containerRegistered = false;
+        }
+        const instance = this.frontletInstance;
+        if (instance) {
+            // The pool retains the reusable frontlet, not the surrounding dialog.
+            this.removeDescendantHandler(instance.rootHandler);
+            if (instance.root.parentNode === this.tag) this.tag.removeChild(instance.root);
+            instance.dispose();
+            this.frontletInstance = undefined;
+        }
     }
 
     changesFrontlet(frontletId) {
@@ -448,6 +468,7 @@ class FrontletContainerHandler extends TagHandler {
                 this.frontletInstance.dispose();
             }
         }
+        this.actionScope = {};
         this.frontletInstance = assertNotNull(this.frontlets.getFrontletInstance(frontletId), 'no such frontlet: ' + frontletId);
         this.frontletInstance.containerHandler = this;
         var frontletRoot = assertNotNull(this.frontletInstance.root, 'no frontlet root: ' + frontletId);

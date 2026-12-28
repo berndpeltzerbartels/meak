@@ -283,7 +283,7 @@ class ApplicationSseTest {
     }
 
     @Test
-    void reconnectEndpointRestoresPrimaryEventSourceReference() throws ScriptException {
+    void reconnectRestoresPrimaryReferenceAndIgnoresCallbacksFromRetiredStream() throws ScriptException {
         var localStorage = new LocalStorage();
         localStorage.setItem("meak.clientId", "test-client");
 
@@ -297,6 +297,8 @@ class ApplicationSseTest {
                 + Javascript.getScript(EVENT_REGISTRY, CLASSES, FUNCTIONS) + "\n"
 
                 + """
+                function setTimeout() { return 1; }
+                function clearTimeout() {}
                 class EventSource {
                     static CLOSED = 2;
 
@@ -318,7 +320,14 @@ class ApplicationSseTest {
                 var first = connector.eventSource;
                 connector.close();
                 connector.connectEndpoint('http://example.com/meak/events');
-                (first !== connector.eventSource) + '|' + (connector.eventSource !== null);
+                const replaced = connector.eventSource !== first && connector.eventSource !== null;
+                const keys = [];
+                connector.handleMessage = key => keys.push(key);
+                first.onmessage({data:'old'});
+                connector.eventSource.onmessage({data:'new'});
+                connector.close();
+                first.onopen();
+                replaced + '|' + keys.join(',') + '|' + connector.connected;
                 """;
 
         var result = JSUtil.execute(script, Map.of(
@@ -329,7 +338,7 @@ class ApplicationSseTest {
                 "console", new Console()
         )).asString();
 
-        assertThat(result).isEqualTo("true|true");
+        assertThat(result).isEqualTo("true|new|false");
     }
 
     @Test
