@@ -5,14 +5,27 @@
 ### Added
 
 - Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
+
+## 0.7.1
+
+### Added
+
 - SQL migrations can change column nullability with `alterColumn(...).nullable()` or `.notNull()` before the type, and enforce uniqueness only while a column is null with `addUniqueIndexWhereNull(...)` on all six supported databases.
 
 ### Fixed
 
+- Preserve edits made while a form is still loading its data.
+- Resolve delegated frontlet actions in the browser across services and avoid loading the same model twice.
+- Isolate concurrent H2 transactions and initialize advice instances safely across threads.
+- Allow native proxy discovery to continue when optional classes are absent.
 - Retry a failed session check once when the event stream reconnects while the check is still pending. This lets the browser return to login if the session expired offline.
 - Reload the affected frontlet model when a push refresh overtakes its action response, so a late reply cannot roll back the displayed state.
 - Discard late action and validation responses after frontlet navigation or closing a modal. Release the closed dialog's handlers and ignore callbacks from superseded SSE connections.
 - The integration-test DOM now detaches replaced content and inserts the children of a document fragment in order. Tests can check node membership with `contains` and `isConnected`.
+
+### Migration
+
+Existing applications need no changes. To use the new DDL methods, upgrade MEAK to 0.7.1 and add a new change to your schema history.
 
 ## 0.7.0
 
