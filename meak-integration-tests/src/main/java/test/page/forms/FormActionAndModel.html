@@ -20,5 +20,13 @@
     </div>
 
 </m:form>
+
+<m:form binding="formObject" onchange-action="save">
+    <input type="text" m:binding="property1" id="field-onchange-element"/>
+</m:form>
+
+<form m:binding="formObject" m:onchange-action="save">
+    <input type="text" m:binding="property1" id="field-onchange-attribute"/>
+</form>
 </body>
 </html>

@@ -1552,6 +1552,33 @@ class MeakValidateProcessorTest {
                 .anyMatch(error -> error.contains("Unknown MEAK attribute m:iff on <m:if>"));
     }
 
+    @Test
+    void acceptsOnchangeActionOnFormsOnly() throws IOException {
+        Path template = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(template.getParent());
+        Files.writeString(template, """
+                <html xmlns:m="https://meak.dev/xsd"><body>
+                    <form m:binding="customer" m:onchange-action="save">
+                        <select m:binding="country" m:onchange-action="save"></select>
+                    </form>
+                    <m:form binding="customer" onchange-action="save"></m:form>
+                </body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.Action;
+                import dev.meak.FormData;
+                import dev.meak.Page;
+                @Page("/probe.html") class ProbePage {
+                    @FormData("customer") Customer customer() { return new Customer(); }
+                    @Action("save") void save(@FormData("customer") Customer customer) {}
+                }
+                class Customer { public String country; }
+                """, "-Ameak.allErrors=true");
+        assertThat(errorMessages(diagnostics)).hasSize(1)
+                .allMatch(error -> error.contains("m:onchange-action is only supported on <form>."));
+    }
+
     private void writeInvalidTemplate() throws IOException {
         Path templateFile = tempDir.resolve("src/main/java/example/ProbePage.html");
         Files.createDirectories(templateFile.getParent());

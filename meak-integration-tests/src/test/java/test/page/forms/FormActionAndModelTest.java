@@ -44,4 +44,34 @@ class FormActionAndModelTest {
         assertThat(modelData).isEqualTo("Processed: input from submit");
         assertThat(client.getDocument().getElementById("other").getInnerText()).isEqualTo("Other model call 2");
     }
+
+    @Test
+    void onchangeActionOnFormElementSubmitsConfiguredAction() {
+        var client = context.openPage("/formActionAndModel.html");
+
+        client.getDocument().getInputElementById("field-onchange-element").setValue("input from change");
+
+        assertThat(client.getDocument().getElementById("result").getInnerText()).isEqualTo("Processed: input from change");
+        assertThat(client.getDocument().getElementById("other").getInnerText()).isEqualTo("Other model call 2");
+    }
+
+    @Test
+    void onchangeActionAttributeOnHtmlFormSubmitsConfiguredAction() {
+        var client = context.openPage("/formActionAndModel.html");
+
+        client.getDocument().getInputElementById("field-onchange-attribute").setValue("input from attribute");
+
+        assertThat(client.getDocument().getElementById("result").getInnerText()).isEqualTo("Processed: input from attribute");
+        assertThat(client.getDocument().getElementById("other").getInnerText()).isEqualTo("Other model call 2");
+    }
+
+    @Test
+    void changeWithoutOnchangeActionDoesNotSubmit() {
+        var client = context.openPage("/formActionAndModel.html");
+
+        client.getDocument().getInputElementById("field1").setValue("typed only");
+
+        assertThat(client.getDocument().getElementById("result").getInnerText()).isEqualTo("Loaded from model method");
+        assertThat(client.getDocument().getElementById("other").getInnerText()).isEqualTo("Other model call 1");
+    }
 }

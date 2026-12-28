@@ -4,6 +4,7 @@
 
 ### Added
 
+- Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
 - SQL migrations can change column nullability with `alterColumn(...).nullable()` or `.notNull()` before the type, and enforce uniqueness only while a column is null with `addUniqueIndexWhereNull(...)` on all six supported databases.
 
 ### Fixed

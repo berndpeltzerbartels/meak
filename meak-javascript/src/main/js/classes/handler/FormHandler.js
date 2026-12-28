@@ -14,10 +14,16 @@ class FormHandler extends TagHandler {
         this.fileInputHandlers = [];
         this.globalMessageHandlers = [];
         this.messageHandlers = {};
+        this.refreshing = false;
+        this.actionOnChangeInProgress = false;
+        this.actionOnChangeQueued = false;
         if (!formTag.getAttribute('m:binding')) {
             throw new Error('form has no binding: ' + this.tag);
         }
         this.bindingExpression = new TextContentParser(formTag.getAttribute('m:binding')).parse();
+        this.actionOnChangeExpression = formTag.getAttribute('m:onchange-action')
+            ? new TextContentParser(formTag.getAttribute('m:onchange-action')).parse()
+            : null;
         formTag.addEventListener('submit', event => Promise.resolve(this.onSubmit(event)).catch(error => handleError(error)));
     }
 
@@ -115,7 +121,9 @@ class FormHandler extends TagHandler {
      */
     refresh(data) {
         this.data = data;
+        this.refreshing = true;
         this.binding = this.bindingExpression.evaluate(data);
+        this.actionOnChange = this.actionOnChangeExpression ? this.actionOnChangeExpression.evaluate(data) : null;
         if (this.binding.includes('?')) {
             throw new Error('Invalid form binding "' + this.binding + '". Use the @FormData name alone. '
                 + 'Pass action inputs with <m:parameter> on the submit button or frontlet inputs on the opener.');
@@ -144,6 +152,8 @@ class FormHandler extends TagHandler {
                 });
         return Promise.all([descendantPromise, formDataPromise]).finally(() => {
             if (this.pendingModelEdits === edits) this.pendingModelEdits = undefined;
+            this.refreshing = false;
+            this.runQueuedActionOnChange();
         });
     }
 
@@ -180,9 +190,46 @@ class FormHandler extends TagHandler {
         this.formElementHandlers[binding].push(handler);
     }
 
-    onFormValueChanges(handler) {
+    onFormValueChanges(handler, eventType) {
         if (this.pendingModelEdits && handler.binding) this.pendingModelEdits.add(handler.binding);
         handler.errorBinding && this.resetMessageHandlers(handler.errorBinding);
+        if (eventType === 'change') {
+            this.runActionOnChange();
+        }
+    }
+
+    /**
+     * Submits the form with the action from m:onchange-action after a field change.
+     * A change during a form refresh or a running change action is queued and submitted once afterwards,
+     * so the action always receives the latest field values.
+     * @private
+     * @returns {Promise}
+     */
+    runActionOnChange() {
+        if (!this.actionOnChange) {
+            return Promise.resolve();
+        }
+        if (this.refreshing || this.actionOnChangeInProgress) {
+            this.actionOnChangeQueued = true;
+            return Promise.resolve();
+        }
+        this.actionOnChangeQueued = false;
+        this.actionOnChangeInProgress = true;
+        return this.submit(this.actionOnChange)
+            .catch(error => handleError(error))
+            .finally(() => {
+                this.actionOnChangeInProgress = false;
+                this.runQueuedActionOnChange();
+            });
+    }
+
+    /**
+     * @private
+     */
+    runQueuedActionOnChange() {
+        if (this.actionOnChangeQueued && !this.refreshing && !this.actionOnChangeInProgress) {
+            this.runActionOnChange();
+        }
     }
 
     onMessageHandlerRefreshed(handler, binding) {

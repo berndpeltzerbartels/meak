@@ -13,7 +13,7 @@ class TemplateValidationRules {
             "m:action", "m:binding", "m:default-frontlet", "m:drag", "m:drop",
             "m:error-binding", "m:error-class", "m:error-style", "m:foreach",
             "m:frontlet", "m:frontlet-container", "m:if", "m:include", "m:message-for",
-            "m:logout", "m:modal", "m:page", "m:repeat", "m:scroll-to-top", "m:selection-class",
+            "m:logout", "m:modal", "m:onchange-action", "m:page", "m:repeat", "m:scroll-to-top", "m:selection-class",
             "m:selection-group", "m:src", "m:storage-binding", "m:target-container"
     );
     static final Set<String> FRAMEWORK_ELEMENTS = Set.of(
@@ -289,6 +289,7 @@ class TemplateValidationRules {
         LOGOUT("m:logout is only supported on <button>.", Set.of("m:logout"), Set.of("button")),
         LINK_TARGETS("m:page, m:frontlet, and m:modal are only supported on <a> and <button>.", Set.of("m:page", "m:frontlet", "m:modal"), LINK_TAGS),
         ACTION_TARGET("m:action is only supported on <a>, <button>, and <submit>.", Set.of("m:action"), Set.of("a", "button", "submit")),
+        ONCHANGE_ACTION("m:onchange-action is only supported on <form>.", Set.of("m:onchange-action"), Set.of("form", "m:form")),
         FORM_BINDING("m:binding on form fields is only supported on <form>, <input>, <textarea>, <select>, and <label>.", Set.of("m:binding"), FORM_FIELD_TAGS);
 
         private final String message;
