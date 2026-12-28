@@ -8,10 +8,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 abstract class SqlSystemTestSupport {
     PersonRepository repository;
@@ -24,6 +28,50 @@ abstract class SqlSystemTestSupport {
     void setUp() throws SQLException {
         createSchema();
         repository = SQLRepositoryProxyFactory.<PersonRepository>standalone(dataSource()).createProxy(PersonRepository.class);
+    }
+
+    @Test
+    void overlappingRepositoryTransactionsKeepRollbackLocal() throws Exception {
+        var bothUpdated = new CyclicBarrier(2);
+        Runnable awaitBoth = () -> {
+            try {
+                bothUpdated.await(15, TimeUnit.SECONDS);
+            } catch (Exception failure) {
+                throw new AssertionError("Transactions did not overlap", failure);
+            }
+        };
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var committed = pool.submit(() -> repository.renameAndRun(1L, "Augusta", awaitBoth));
+            var cancelled = pool.submit(() -> {
+                assertThatThrownBy(() ->
+                        repository.renameAndRun(2L, "Cancelled", () -> {
+                            awaitBoth.run();
+                            throw new IllegalStateException("cancel");
+                        })).isInstanceOf(IllegalStateException.class).hasMessage("cancel");
+                // Reuse the same worker immediately after rollback.
+                assertThat(repository.nameById(2L)).isEqualTo("Grace");
+                repository.renameAndRun(2L, "Hopper", () -> {});
+            });
+            committed.get(25, TimeUnit.SECONDS);
+            cancelled.get(25, TimeUnit.SECONDS);
+            assertThat(repository.nameById(1L)).isEqualTo("Augusta");
+            assertThat(repository.nameById(2L)).isEqualTo("Hopper");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void caughtNestedFailureRollsBackBothWrites() {
+        repository.renameAndRun(1L, "Outer", () -> {
+            assertThatThrownBy(() ->
+                    repository.renameAndRun(2L, "Inner", () -> {
+                        throw new IllegalStateException("cancel nested");
+                    })).isInstanceOf(IllegalStateException.class).hasMessage("cancel nested");
+        });
+        assertThat(repository.nameById(1L)).isEqualTo("Ada");
+        assertThat(repository.nameById(2L)).isEqualTo("Grace");
     }
 
     @Test
@@ -237,6 +285,13 @@ abstract class SqlSystemTestSupport {
 
     @Repository
     interface PersonRepository extends CrudRepository<Person, Long> {
+        @Transactional
+        default void renameAndRun(long id, String name, Runnable afterWrite) {
+            rename(id, name);
+            assertThat(nameById(id)).isEqualTo(name);
+            afterWrite.run();
+        }
+
         @Select("select first_name from people where id = {id}")
         String nameById(@Param("id") long id);
 
