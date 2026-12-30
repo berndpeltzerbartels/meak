@@ -33,7 +33,11 @@ class TOTPProvisioningServiceTest {
         assertThat(uri).contains("&issuer=Test%20App");
         assertThat(store.encryptedSecrets.get("mara")).isNotBlank();
         assertThat(store.encryptedSecrets.get("mara")).doesNotContain("otpauth");
-        assertThat(encryption.decrypt(store.encryptedSecrets.get("mara"))).isEqualTo(service.getOrCreateSecret("mara"));
+        String stored = store.encryptedSecrets.get("mara");
+        assertThat(uri.contains("secret=" + encryption.decrypt(stored) + "&")).isTrue();
+        org.junit.jupiter.api.Assertions.assertThrows(TOTPProvisioningService.AlreadyEnrolled.class,
+                () -> service.provisioningUri("mara"));
+        assertThat(store.encryptedSecrets.get("mara").equals(stored)).isTrue();
     }
 
     private static class MemoryStore implements TOTPStore {

@@ -45,7 +45,11 @@ class TOTPSetupController {
         if (!localCredentialService.validateCredentials(credentials.getUsername(), credentials.getPassword())) {
             return TOTPSetupResult.error(message("totp.setup.invalidCredentials", userContext));
         }
-        return TOTPSetupResult.qrCode(credentials.getUsername(), enrollmentService.qrCodeDataUrl(credentials.getUsername()));
+        try {
+            return TOTPSetupResult.qrCode(credentials.getUsername(), enrollmentService.qrCodeDataUrl(credentials.getUsername()));
+        } catch (TOTPProvisioningService.AlreadyEnrolled e) {
+            return TOTPSetupResult.error(message("totp.setup.alreadyEnrolled", userContext));
+        }
     }
 
     @ModelData("totpSetupTitle")
