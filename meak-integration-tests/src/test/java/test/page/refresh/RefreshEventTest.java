@@ -24,6 +24,21 @@ class RefreshEventTest {
     private IntegrationTestContext context;
 
     @Test
+    void pushPreservesEditedFieldsButReloadsUntouchedFields() {
+        var client = context.openPage(MatchPage.class);
+        var document = client.getDocument();
+        document.getInputElementById("goals").setValue("3");
+        context.getSingleton(MatchPage.class).team = "Away";
+        context.simulatePushEvent("score-updated");
+        context.simulatePushEvent("score-updated");
+        assertThat(document.getInputElementById("goals").getValue()).isEqualTo("3");
+        assertThat(document.getInputElementById("team").getValue()).isEqualTo("Away");
+        client.openPage("/matchSummary.html");
+        client.openPage("/matchPage.html");
+        assertThat(client.getDocument().getInputElementById("goals").getValue()).isEqualTo("0");
+    }
+
+    @Test
     void frontletSubscriptionFollowsEachClientAcrossNavigationAndReturn() {
         var first = context.openPage(MatchPage.class);
         var second = context.openPage(MatchPage.class);

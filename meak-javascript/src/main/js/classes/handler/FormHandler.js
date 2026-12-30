@@ -115,7 +115,10 @@ class FormHandler extends TagHandler {
      */
     refresh(data) {
         this.data = data;
+        const previousBinding = this.binding;
         this.binding = this.bindingExpression.evaluate(data);
+        const push = this.binding === previousBinding && app.pageController.pushRefresh;
+        if (!push || !this.draftFields) this.draftFields = new Set();
         if (this.binding.includes('?')) {
             throw new Error('Invalid form binding "' + this.binding + '". Use the @FormData name alone. '
                 + 'Pass action inputs with <m:parameter> on the submit button or frontlet inputs on the opener.');
@@ -127,24 +130,34 @@ class FormHandler extends TagHandler {
         this.formElementHandlers = {};
         this.fileInputHandlers = [];
         data.validationPath = '/' + formBindingKey;
-        this.resetMessageHandlers();
+        if (!push) this.resetMessageHandlers();
         this.clearMessageHandlers();
         const descendantPromise = this.refreshDescendantHandlers(data);
         const actionFormData = this.actionFormData(data, formBindingKey);
         // An input/change event can arrive while the form model is in flight.
         // Track the whole binding so radio and checkbox groups stay consistent.
         const edits = this.pendingModelEdits = new Set();
+        this.draftFields.forEach(binding => edits.add(binding));
         const formDataPromise = actionFormData !== undefined
-            ? Promise.resolve(this.refreshFormData(new Data(actionFormData || {})))
+            ? Promise.resolve(this.applyModel(new Data(actionFormData || {})))
             : this.client.loadFormData(app.pageController.resolvedURL, this.frontletId(), formBindingKey, frontletParameters, this.modalParameters, this.formDataLoad(data))
                 .then(response => {
                     if (this.pendingModelEdits === edits) {
-                        this.refreshFormData(this.subData(response, formBindingKey), edits);
+                        this.applyModel(this.subData(response, formBindingKey), edits);
                     }
                 });
         return Promise.all([descendantPromise, formDataPromise]).finally(() => {
             if (this.pendingModelEdits === edits) this.pendingModelEdits = undefined;
         });
+    }
+
+    applyModel(model, edits) {
+        this.applyingModel = true;
+        try {
+            this.refreshFormData(model, edits);
+        } finally {
+            this.applyingModel = false;
+        }
     }
 
     formDataLoad(data) {
@@ -181,6 +194,8 @@ class FormHandler extends TagHandler {
     }
 
     onFormValueChanges(handler) {
+        if (this.applyingModel) return;
+        if (this.draftFields && handler.binding) this.draftFields.add(handler.binding);
         if (this.pendingModelEdits && handler.binding) this.pendingModelEdits.add(handler.binding);
         handler.errorBinding && this.resetMessageHandlers(handler.errorBinding);
     }
@@ -218,6 +233,7 @@ class FormHandler extends TagHandler {
         if (!response.validatorMessages.isEmpty()) {
             return Promise.resolve();
         }
+        if (this.draftFields) this.draftFields.clear();
         switch (response.actionProcessing) {
             case 'NONE':
                 return Promise.resolve();

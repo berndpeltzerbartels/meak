@@ -8,6 +8,12 @@ import dev.meak.RefreshOnUpdateEvents;
 @RefreshOnUpdateEvents("score-updated")
 class MatchPage {
 
+    record Prediction(String team, String goals) {}
+    String team = "Home";
+
+    @dev.meak.FormData("prediction")
+    Prediction prediction() { return new Prediction(team, "0"); }
+
     @ModelData("matchTitle")
     String getMatchTitle() {
         return "Home FC vs. Away United";
