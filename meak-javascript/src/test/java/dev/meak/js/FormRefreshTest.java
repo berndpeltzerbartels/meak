@@ -55,6 +55,37 @@ class FormRefreshTest {
     }
 
     @Test
+    void editDuringFrontletEventLoadSurvivesItsSubsequentFormLoad() throws ScriptException {
+        assertThat(run("""
+                const initial = form.refresh(new Data({}));
+                requests[0].complete();
+                initial.then(async () => {
+                    let release;
+                    app.client = {loadFrontletData: () => new Promise(resolve => release = resolve)};
+                    const sidebar = Object.assign(Object.create(FrontletContainerHandler.prototype), {
+                        frontletState: {}, frontletInstance: {}, parentData: () => new Data({}),
+                        frontletParameters: {}, modalParameters: {},
+                        refreshDescendantHandlers(data) {
+                            const refresh = form.refresh(data);
+                            requests[1].complete('4');
+                            return refresh;
+                        }
+                    });
+                    const update = sidebar.refreshForUpdateEvent();
+                    level.value = '8';
+                    form.onFormValueChanges(level, 'input');
+                    release({data: new Data({})});
+                    await update;
+                    const kept = level.value;
+                    const ordinary = form.refresh(new Data({}));
+                    requests[2].complete('5');
+                    await ordinary;
+                    return kept + '/' + level.value;
+                });
+                """)).isEqualTo("8/5");
+    }
+
+    @Test
     void olderModelArrivingLastCannotReplaceNewerModel() throws ScriptException {
         assertThat(run("""
                 const older = form.refresh(new Data({}));
