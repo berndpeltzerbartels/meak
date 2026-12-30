@@ -41,6 +41,14 @@ class TOTPSetupControllerTest {
     }
 
     @Test
+    void existingEnrollmentCannotBeDisplayedAgainWithPasswordAlone() {
+        assertThat(controller.setup(credentials("alice"), userContext()).isHasQrCode()).isTrue();
+        var again = controller.setup(credentials("alice"), userContext());
+        assertThat(again.isHasError()).isTrue();
+        assertThat(again.getQrCodeDataUrl()).isNull();
+    }
+
+    @Test
     void freshPageModelDoesNotExposePreviousQrCode() {
         TOTPSetupResult alice = controller.setup(credentials("alice"), userContext());
 

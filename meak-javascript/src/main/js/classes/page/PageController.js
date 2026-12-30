@@ -192,9 +192,15 @@ class PageController {
         // Resolve subscriptions only once the previous action has finished navigating.
         return PageController.enqueue(async () => {
             if (!this.resolvedURL) return false;
-            if (await this.handleUpdateEventsNow(eventIds)) return true;
-            await app.frontletContainers.handleUpdateEventsNow(eventIds);
-            return false;
+            // The navigation queue serializes this whole refresh, including descendant frontlets.
+            this.pushRefresh = true;
+            try {
+                if (await this.handleUpdateEventsNow(eventIds)) return true;
+                await app.frontletContainers.handleUpdateEventsNow(eventIds);
+                return false;
+            } finally {
+                this.pushRefresh = false;
+            }
         });
     }
 
