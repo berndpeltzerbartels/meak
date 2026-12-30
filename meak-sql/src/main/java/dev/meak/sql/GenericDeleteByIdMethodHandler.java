@@ -58,7 +58,7 @@ class GenericDeleteByIdMethodHandler implements SQLMethodHandler {
         var children = new ArrayList<DeleteRelation>();
         for (EntityRelationGraph.CollectionRelation relation : graph.collectionRelations(mapping, primaryKey)) {
             DeleteNode childNode = deleteNode(graph, relation.childMapping(), relation.childPrimaryKey(), new HashSet<>(path));
-            children.add(new DeleteRelation(relation, childNode, selectChildPrimaryKeysSql(relation), deleteChildrenSql(relation)));
+            children.add(new DeleteRelation(relation, childNode, relation.selectChildPrimaryKeysSql(), relation.deleteChildrenSql()));
         }
         return new DeleteNode(mapping, primaryKey, List.copyOf(children));
     }
@@ -105,19 +105,8 @@ class GenericDeleteByIdMethodHandler implements SQLMethodHandler {
         }
     }
 
-    private String selectChildPrimaryKeysSql(EntityRelationGraph.CollectionRelation relation) {
-        return "select " + relation.childPrimaryKey().columnName()
-                + " from " + relation.childMapping().tableName()
-                + " where " + relation.foreignKeyColumn() + " = ?";
-    }
-
-    private String deleteChildrenSql(EntityRelationGraph.CollectionRelation relation) {
-        return "delete from " + relation.childMapping().tableName()
-                + " where " + relation.foreignKeyColumn() + " = ?";
-    }
-
     private String deleteByPrimaryKeySql(EntitySQLMapping mapping, EntitySQLMapping.Property primaryKey) {
-        return "delete from " + mapping.tableName() + " where " + primaryKey.columnName() + " = ?";
+        return "delete from " + mapping.sqlTable() + " where " + mapping.sqlColumn(primaryKey) + " = ?";
     }
 
     private record DeleteNode(EntitySQLMapping mapping, EntitySQLMapping.Property primaryKey,

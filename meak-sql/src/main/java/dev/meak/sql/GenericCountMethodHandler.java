@@ -21,7 +21,7 @@ class GenericCountMethodHandler implements SQLMethodHandler {
     @Override
     public void init(Method method) {
         this.mapping = new EntitySQLMapping(entityType);
-        this.sql = "select count(*) from " + mapping.tableName();
+        this.sql = "select count(*) from " + mapping.resolveTable(dataSource);
     }
 
     @Override

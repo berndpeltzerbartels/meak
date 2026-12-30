@@ -31,7 +31,8 @@ class EntityRelationGraph {
     }
 
     List<EntitySQLMapping.Property> primaryKeys(EntitySQLMapping mapping) throws SQLException {
-        List<String> primaryKeyColumns = primaryKeyColumns(mapping.tableName());
+        mapping.resolveIdentifiers(metaData);
+        List<String> primaryKeyColumns = primaryKeyColumns(mapping.physicalTable());
         if (primaryKeyColumns.isEmpty()) {
             throw new IllegalStateException("No primary key for table " + mapping.tableName());
         }
@@ -256,6 +257,21 @@ class EntityRelationGraph {
                               List<EntitySQLMapping.Property> nonPrimaryKeyChildProperties,
                               String foreignKeyColumn, EntitySQLMapping.Property parentPrimaryKey,
                               boolean deleteCascades) {
+        String sqlPrimaryKey() {
+            return childMapping.sqlColumn(childPrimaryKey);
+        }
+
+        String sqlForeignKey() {
+            return childMapping.sqlColumn(foreignKeyColumn);
+        }
+
+        String selectChildPrimaryKeysSql() {
+            return "select " + sqlPrimaryKey() + " from " + childMapping.sqlTable() + " where " + sqlForeignKey() + " = ?";
+        }
+
+        String deleteChildrenSql() {
+            return "delete from " + childMapping.sqlTable() + " where " + sqlForeignKey() + " = ?";
+        }
     }
 
     private record ForeignKeyColumns(String foreignColumn, String primaryColumn, short deleteRule) {

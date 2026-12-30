@@ -6,6 +6,12 @@
 
 - Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
 
+### Fixed
+
+- Frontlet forms now use the frontlet’s declared storage and client state keys when loading and submitting.
+- An unchecked checkbox now binds to `false` for a primitive `boolean` record component.
+- SQL migrations and generated repository statements now quote names such as `date`, `order` and `group` consistently across supported databases.
+
 ## 0.7.1
 
 ### Added

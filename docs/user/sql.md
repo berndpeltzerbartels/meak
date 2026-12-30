@@ -326,6 +326,10 @@ Use `@Column` when the database column name does not follow those conventions. U
 that are not backed by a column. `@NoColumn` is explicit SQL documentation: the property is never read from or written
 to SQL, even if a matching column exists. `@Ignore` is still supported as an older equivalent.
 
+Supply names without SQL delimiters in migrations, `@Entity` and `@Column`. For example, use `@Column("order")`.
+MEAK adds the database-specific delimiters for common SQL keywords such as `order`, `group` and `date` in generated
+SQL. In handwritten SQL, including queries in `@Select` and `@Update`, include the delimiters yourself.
+
 MEAK distinguishes three mapped property kinds:
 
 - SQL-simple values such as strings, numbers, booleans, enums, UUIDs, and date/time values are mapped as normal JDBC

@@ -53,10 +53,10 @@ class UpdateMethodHandler implements SQLMethodHandler {
         List<SQLMethodSupport.BindParameter> statementBindParameters = generatedKeyInsert
                 ? generatedKeyBindParameters(unsetGeneratedKeys)
                 : bindParameterIndexes;
-        String statementSql = generatedKeyInsert ? insertSql(mapping, generatedInsertProperties(unsetGeneratedKeys)) : sql;
+        String statementSql = generatedKeyInsert ? mapping.insertSql(generatedInsertProperties(unsetGeneratedKeys)) : sql;
         try (var connection = dataSource.getConnection();
             var statement = generatedKeyInsert
-                    ? connection.prepareStatement(statementSql, generatedPrimaryKey.columnNames(unsetGeneratedKeys))
+                    ? connection.prepareStatement(statementSql, generatedPrimaryKey.columnNames(mapping, unsetGeneratedKeys))
                     : connection.prepareStatement(statementSql)) {
             bind(statement, safeArgs, statementBindParameters);
             int updateCount = statement.executeUpdate();
@@ -124,7 +124,7 @@ class UpdateMethodHandler implements SQLMethodHandler {
             var persistedProperties = graph.saveProperties(mapping);
             if (method.isAnnotationPresent(Insert.class)) {
                 this.autoBindProperties = persistedProperties;
-                this.sql = insertSql(mapping, autoBindProperties);
+                this.sql = mapping.insertSql(autoBindProperties);
                 var generated = new ArrayList<EntitySQLMapping.Property>();
                 for (EntitySQLMapping.Property primaryKey : primaryKeys) {
                     if (generatedPrimaryKey.isAutoIncrement(connection, mapping, primaryKey)) {
@@ -166,34 +166,16 @@ class UpdateMethodHandler implements SQLMethodHandler {
         return List.copyOf(properties);
     }
 
-    private String insertSql(EntitySQLMapping mapping, List<EntitySQLMapping.Property> properties) {
-        var columns = new StringJoiner(", ");
-        var placeholders = new StringJoiner(", ");
-        for (EntitySQLMapping.Property property : properties) {
-            columns.add(property.columnName());
-            placeholders.add("?");
-        }
-        return "insert into " + mapping.tableName() + " (" + columns + ") values (" + placeholders + ")";
-    }
-
     private String updateSql(EntitySQLMapping mapping, List<EntitySQLMapping.Property> persistedProperties,
                              List<EntitySQLMapping.Property> primaryKeys) {
         var setClause = new StringJoiner(", ");
         persistedProperties.stream()
                 .filter(property -> !primaryKeys.contains(property))
-                .forEach(property -> setClause.add(property.columnName() + " = ?"));
+                .forEach(property -> setClause.add(mapping.sqlColumn(property) + " = ?"));
         if (setClause.length() == 0) {
             throw new IllegalStateException("@Update needs at least one non-primary-key property for " + mapping.tableName());
         }
-        return "update " + mapping.tableName() + " set " + setClause + " where " + whereClause(primaryKeys);
-    }
-
-    private String whereClause(List<EntitySQLMapping.Property> primaryKeys) {
-        var where = new StringJoiner(" and ");
-        for (EntitySQLMapping.Property primaryKey : primaryKeys) {
-            where.add(primaryKey.columnName() + " = ?");
-        }
-        return where.toString();
+        return "update " + mapping.sqlTable() + " set " + setClause + " where " + mapping.whereClause(primaryKeys);
     }
 
     private String sql(Method method) {

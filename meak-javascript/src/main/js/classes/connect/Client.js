@@ -293,13 +293,12 @@ class Client {
         request.load = load || 'INITIAL';
         request.zoneId = this.zoneId;
         request.type = request.frontletId ? 'frontlet' : 'page';
-        if (frontletId) { // TODO write a test
+        if (frontletId) {
             request.sessionStorageData = this.sessionStorageDataFrontlet(frontletId);
             request.localStorageData = this.localStorageDataFrontlet(frontletId);
             request.clientStateData = this.clientStateDataFrontlet(frontletId);
             request.globalVariableData = this.globalVariableDataFrontlet(frontletId);
-        }
-        if (normalizedPath) {// TODO write a test
+        } else if (normalizedPath) {
             request.sessionStorageData = this.sessionStorageDataPage(normalizedPath);
             request.localStorageData = this.localStorageDataPage(normalizedPath);
             request.clientStateData = this.clientStateDataPage(normalizedPath);

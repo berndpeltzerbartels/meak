@@ -1,19 +1,18 @@
 package dev.meak.ddl;
 
+import dev.meak.sql.internal.SqlIdentifiers;
+
 import java.sql.SQLException;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
 
 public class DDL {
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
-    private static final Set<String> RESERVED_WORDS = Set.of(
-            "constraint", "foreign", "group", "index", "key", "order", "primary", "select", "table", "user");
 
     private final DataSource dataSource;
     private final List<Operation> operations = new ArrayList<>();
@@ -118,14 +117,7 @@ public class DDL {
     }
 
     static String sqlIdentifier(SqlDialect dialect, String identifier) {
-        if (!isReservedWord(identifier) && !(dialect == SqlDialect.ORACLE && identifier.startsWith("_"))) {
-            return identifier;
-        }
-        return switch (dialect) {
-            case SQL_SERVER -> "[" + identifier + "]";
-            case H2, POSTGRESQL, ORACLE -> "\"" + identifier + "\"";
-            case MYSQL, MARIADB -> "`" + identifier + "`";
-        };
+        return SqlIdentifiers.forDialect(dialect).render(identifier);
     }
 
     // MySQL lacks conditional index DDL. Keep offline scripts and JDBC execution identical.
@@ -138,10 +130,6 @@ public class DDL {
                 "execute meak_index_stmt",
                 "deallocate prepare meak_index_stmt",
                 "set @meak_index_sql = null");
-    }
-
-    private static boolean isReservedWord(String identifier) {
-        return RESERVED_WORDS.contains(identifier.toLowerCase(Locale.ROOT));
     }
 
     void addOperation(Operation operation) {

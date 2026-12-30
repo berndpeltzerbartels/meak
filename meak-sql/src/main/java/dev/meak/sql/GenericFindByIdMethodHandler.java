@@ -29,7 +29,7 @@ class GenericFindByIdMethodHandler implements SQLMethodHandler {
         } catch (SQLException e) {
             throw new RuntimeException("Could not read primary-key metadata for " + mapping.tableName(), e);
         }
-        this.sql = "select * from " + mapping.tableName() + " where " + primaryKey.columnName() + " = ?";
+        this.sql = "select * from " + mapping.sqlTable() + " where " + mapping.sqlColumn(primaryKey) + " = ?";
     }
 
     @Override

@@ -74,7 +74,7 @@ class SaveMethodHandler implements SQLMethodHandler {
                 .filter(property -> !primaryKeys.contains(property))
                 .toList();
         this.existsSql = existsSql(mapping, primaryKeys);
-        this.insertSql = insertSql(mapping, saveProperties);
+        this.insertSql = mapping.insertSql(saveProperties);
         this.updateSql = updateSql(mapping, primaryKeys, nonPrimaryKeys);
         returnMapper.init(method, "@Save");
     }
@@ -187,8 +187,8 @@ class SaveMethodHandler implements SQLMethodHandler {
                 .toList()
                 : saveProperties;
         try (var statement = generatedInsert
-                ? connection.prepareStatement(insertSql(mapping, insertProperties),
-                generatedPrimaryKey.columnNames(unsetGeneratedKeys))
+                ? connection.prepareStatement(mapping.insertSql(insertProperties),
+                generatedPrimaryKey.columnNames(mapping, unsetGeneratedKeys))
                 : connection.prepareStatement(insertSql)) {
             int index = 1;
             for (EntitySQLMapping.Property property : insertProperties) {
@@ -279,17 +279,7 @@ class SaveMethodHandler implements SQLMethodHandler {
     }
 
     private String existsSql(EntitySQLMapping mapping, List<EntitySQLMapping.Property> primaryKeys) {
-        return "select 1 from " + mapping.tableName() + " where " + whereClause(primaryKeys);
-    }
-
-    private String insertSql(EntitySQLMapping mapping, List<EntitySQLMapping.Property> properties) {
-        var columns = new StringJoiner(", ");
-        var placeholders = new StringJoiner(", ");
-        for (EntitySQLMapping.Property property : properties) {
-            columns.add(property.columnName());
-            placeholders.add("?");
-        }
-        return "insert into " + mapping.tableName() + " (" + columns + ") values (" + placeholders + ")";
+        return "select 1 from " + mapping.sqlTable() + " where " + mapping.whereClause(primaryKeys);
     }
 
     private String updateSql(EntitySQLMapping mapping, List<EntitySQLMapping.Property> primaryKeys,
@@ -299,17 +289,9 @@ class SaveMethodHandler implements SQLMethodHandler {
         }
         var setClause = new StringJoiner(", ");
         for (EntitySQLMapping.Property property : nonPrimaryKeys) {
-            setClause.add(property.columnName() + " = ?");
+            setClause.add(mapping.sqlColumn(property) + " = ?");
         }
-        return "update " + mapping.tableName() + " set " + setClause + " where " + whereClause(primaryKeys);
-    }
-
-    private String whereClause(List<EntitySQLMapping.Property> primaryKeys) {
-        var where = new StringJoiner(" and ");
-        for (EntitySQLMapping.Property primaryKey : primaryKeys) {
-            where.add(primaryKey.columnName() + " = ?");
-        }
-        return where.toString();
+        return "update " + mapping.sqlTable() + " set " + setClause + " where " + mapping.whereClause(primaryKeys);
     }
 
     private record CollectionSavePlan(EntityRelationGraph.CollectionRelation relation,
@@ -320,31 +302,31 @@ class SaveMethodHandler implements SQLMethodHandler {
         }
 
         private static String existsSql(EntityRelationGraph.CollectionRelation relation) {
-            return "select 1 from " + relation.childMapping().tableName()
-                    + " where " + relation.childPrimaryKey().columnName() + " = ?";
+            return "select 1 from " + relation.childMapping().sqlTable()
+                    + " where " + relation.sqlPrimaryKey() + " = ?";
         }
 
         private static String insertSql(EntityRelationGraph.CollectionRelation relation) {
             var columns = new StringJoiner(", ");
             var placeholders = new StringJoiner(", ");
             for (EntitySQLMapping.Property property : relation.childProperties()) {
-                columns.add(property.columnName());
+                columns.add(relation.childMapping().sqlColumn(property));
                 placeholders.add("?");
             }
-            columns.add(relation.foreignKeyColumn());
+            columns.add(relation.sqlForeignKey());
             placeholders.add("?");
-            return "insert into " + relation.childMapping().tableName()
+            return "insert into " + relation.childMapping().sqlTable()
                     + " (" + columns + ") values (" + placeholders + ")";
         }
 
         private static String updateSql(EntityRelationGraph.CollectionRelation relation) {
             var setClause = new StringJoiner(", ");
             for (EntitySQLMapping.Property property : relation.nonPrimaryKeyChildProperties()) {
-                setClause.add(property.columnName() + " = ?");
+                setClause.add(relation.childMapping().sqlColumn(property) + " = ?");
             }
-            setClause.add(relation.foreignKeyColumn() + " = ?");
-            return "update " + relation.childMapping().tableName()
-                    + " set " + setClause + " where " + relation.childPrimaryKey().columnName() + " = ?";
+            setClause.add(relation.sqlForeignKey() + " = ?");
+            return "update " + relation.childMapping().sqlTable()
+                    + " set " + setClause + " where " + relation.sqlPrimaryKey() + " = ?";
         }
     }
 }
