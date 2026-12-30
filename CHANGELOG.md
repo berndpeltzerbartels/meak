@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- TOTP enrollment only displays the QR code once. Existing secrets cannot be retrieved by submitting the setup form again.
+
 - Frontlet forms now use the frontlet’s declared storage and client state keys when loading and submitting.
 - An unchecked checkbox now binds to `false` for a primitive `boolean` record component.
 - SQL migrations and generated repository statements now quote names such as `date`, `order` and `group` consistently across supported databases.

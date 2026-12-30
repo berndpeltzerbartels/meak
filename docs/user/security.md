@@ -859,8 +859,8 @@ MEAK rejects a repeated code from the same 30-second window.
 ```
 
 The endpoint requires an authenticated user. It creates a secret for that user if none exists yet, stores the encrypted
-secret through `TOTPStore`, and returns an SVG QR code containing the standard `otpauth://` URI. Applications can show
-that SVG on their own account/security page.
+secret through `TOTPStore`, and returns an SVG QR code containing the standard `otpauth://` URI. For an existing enrollment it returns HTTP 409. The setup page also refuses to show an existing QR code again.
+Use an explicit enrollment action and let the user scan the code before leaving the page.
 
 `meak-totp` also provides `/totp-setup.html` as a default setup page. It uses the same basic CSS hooks as the default
 login page (`container`, `form_container`, `form-group`, `form-control`, `btn`, `btn-primary`) plus TOTP-specific hooks

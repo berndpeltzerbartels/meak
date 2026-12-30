@@ -23,7 +23,12 @@ class TOTPQRCodeController {
         if (!userContext.isAuthenticated()) {
             return ResponseEntity.status(401, "");
         }
-        String svg = enrollmentService.qrCodeSvg(userContext.getUserId());
+        String svg;
+        try {
+            svg = enrollmentService.qrCodeSvg(userContext.getUserId());
+        } catch (TOTPProvisioningService.AlreadyEnrolled e) {
+            return ResponseEntity.status(409, "");
+        }
         return ResponseEntity.ok(svg)
                 .addHeader("Cache-Control", "no-store");
     }
