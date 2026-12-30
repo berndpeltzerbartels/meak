@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Frontlet forms now use the frontlet’s declared storage and client state keys when loading and submitting.
+- An unchecked checkbox now binds to `false` for a primitive `boolean` record component.
+
 ## 0.7.1
 
 ### Added

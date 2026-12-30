@@ -40,6 +40,26 @@ class ResponseStoreDataIntegrationTest {
         assertTargetPage(client, "frontlet");
     }
 
+    @Test
+    void frontletFormLoadsStorageKeysDeclaredOnlyByTheFrontlet() {
+        var doc = context().openPage(ResponseStoreDataSourcePage.class).getDocument();
+        doc.getElementById("frontlet").click();
+
+        assertThat(doc.getInputElementById("draft-text").getValue())
+                .isEqualTo("frontlet-session/frontlet-local/frontlet-client");
+    }
+
+    @Test
+    void frontletFormActionReceivesItsOwnStorageAlongWithTheEditedValue() {
+        var doc = context().openPage(ResponseStoreDataSourcePage.class).getDocument();
+        doc.getElementById("frontlet").click();
+        doc.getInputElementById("draft-text").setValue("edited");
+        doc.getElementById("save-draft").click();
+
+        assertThat(doc.getInputElementById("draft-text").getValue())
+                .isEqualTo("edited/frontlet-session/frontlet-local/frontlet-client");
+    }
+
     private IntegrationTestContext context() {
         return IntegrationTestContext.builder()
                 .withSingleton(ResponseStoreDataSourcePage.class)

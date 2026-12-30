@@ -127,7 +127,9 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
             Class<?> componentType = component.getType();
 
             if (values.containsKey(componentName)) {
-                args[i] = values.get(componentName);
+                // Unchecked checkboxes are sent as null. A primitive record component cannot receive null.
+                Object value = values.get(componentName);
+                args[i] = componentType == boolean.class && value == null ? Boolean.FALSE : value;
             } else {
                 // Missing field - check if mandatory
                 if (mandatoryComponentNames.contains(componentName)) {
