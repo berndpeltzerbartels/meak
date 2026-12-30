@@ -291,7 +291,8 @@ class FrontletContainerHandler extends TagHandler {
 
     refreshForUpdateEvent() {
         this.eventRefresh = {};
-        return this.reloadDataAndRefresh(this.parentData() || this.data);
+        // An action can trigger this refresh without going through the SSE connector.
+        return this.reloadDataAndRefresh(this.parentData() || this.data, true);
     }
 
     /**
@@ -565,11 +566,11 @@ class FrontletContainerHandler extends TagHandler {
     /**
      * @private
      */
-    reloadDataAndRefresh(parentData) {
-        return this.doLoad(parentData);
+    reloadDataAndRefresh(parentData, eventRefresh = false) {
+        return this.doLoad(parentData, eventRefresh);
     }
 
-    doLoad(parentData) {
+    doLoad(parentData, eventRefresh = false) {
         if (this.frontletInstance) {
             const response = app.currentResponse;
             this.lastModelLoadGeneration = app.frontletLoadGeneration;
@@ -583,7 +584,15 @@ class FrontletContainerHandler extends TagHandler {
                 .then(data => this.attachParentData(data, parentData))
                 .then(data => this.updateFrontletStateData(data))
                 .then(data => this.mergeParameters(data))
-                .then(data => this.refreshDescendantHandlers(data).then(() => data))
+                .then(async data => {
+                    data.frontletEventRefresh = eventRefresh;
+                    try {
+                        await this.refreshDescendantHandlers(data);
+                        return data;
+                    } finally {
+                        data.frontletEventRefresh = false;
+                    }
+                })
                 .catch(e => reportError(e));
         }
         return Promise.resolve();

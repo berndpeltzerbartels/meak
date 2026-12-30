@@ -122,8 +122,9 @@ class FormHandler extends TagHandler {
         this.data = data;
         const previousBinding = this.binding;
         this.binding = this.bindingExpression.evaluate(data);
-        const push = this.binding === previousBinding && app.pageController.pushRefresh;
-        if (!push || !this.draftFields) this.draftFields = new Set();
+        const eventRefresh = this.binding === previousBinding
+            && (data.frontletEventRefresh || app.pageController.pushRefresh);
+        if (!eventRefresh || !this.draftFields) this.draftFields = new Set();
         this.actionOnChange = this.actionOnChangeExpression ? this.actionOnChangeExpression.evaluate(data) : null;
         if (this.binding.includes('?')) {
             throw new Error('Invalid form binding "' + this.binding + '". Use the @FormData name alone. '
@@ -136,7 +137,7 @@ class FormHandler extends TagHandler {
         this.formElementHandlers = {};
         this.fileInputHandlers = [];
         data.validationPath = '/' + formBindingKey;
-        if (!push) this.resetMessageHandlers();
+        if (!eventRefresh) this.resetMessageHandlers();
         this.clearMessageHandlers();
         const descendantPromise = this.refreshDescendantHandlers(data);
         const actionFormData = this.actionFormData(data, formBindingKey);
