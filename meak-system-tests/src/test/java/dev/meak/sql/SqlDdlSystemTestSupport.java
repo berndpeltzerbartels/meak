@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +41,45 @@ abstract class SqlDdlSystemTestSupport {
         users.addForeignKey(tenantPk, userTenantId);
         ddl.sql("insert into tenants (id, name) values (1, 'Default')");
         ddl.execute();
+    }
+
+    @Entity("group")
+    record Booking(@dev.meak.sql.Column("key") long id, LocalDate date, String order) {}
+
+    @Repository
+    interface Bookings extends CrudRepository<Booking, Long> {
+        @Insert void insert(Booking booking);
+        @Update int update(Booking booking);
+    }
+
+    @Test
+    void repositoryUsesTheSameReservedIdentifiersAsDdl() {
+        var ddl = new DDL(dataSource());
+        ddl.dropTableIfExists("group");
+        var table = ddl.createTable("group");
+        table.addColumn("key").bigint().primaryKey();
+        table.addColumn("date").date();
+        table.addColumn("order").varchar(40);
+        ddl.execute();
+        try {
+            var bookings = SQLRepositoryProxyFactory.<Bookings>standalone(dataSource()).createProxy(Bookings.class);
+            var first = new Booking(1, LocalDate.of(2026, 12, 30), "first");
+            var second = new Booking(2, first.date().plusDays(1), "second");
+            bookings.insert(first);
+            assertThat(bookings.findById(1L)).contains(first);
+            var revised = new Booking(1, second.date(), "updated");
+            assertThat(bookings.update(revised)).isOne();
+            assertThat(bookings.findAll()).containsExactly(revised);
+            bookings.save(first);
+            bookings.save(second);
+            assertThat(bookings.count()).isEqualTo(2);
+            assertThat(bookings.findById(1L)).contains(first);
+            assertThat(bookings.delete(first)).isTrue();
+            assertThat(bookings.deleteById(2L)).isTrue();
+            assertThat(bookings.count()).isZero();
+        } finally {
+            new DDL(dataSource()).dropTable("group").execute();
+        }
     }
 
     @Test

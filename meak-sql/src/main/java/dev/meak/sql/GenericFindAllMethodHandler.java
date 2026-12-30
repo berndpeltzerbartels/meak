@@ -21,7 +21,7 @@ class GenericFindAllMethodHandler implements SQLMethodHandler {
     @Override
     public void init(Method method) {
         this.mapping = new EntitySQLMapping(entityType);
-        this.sql = "select * from " + mapping.tableName();
+        this.sql = "select * from " + mapping.resolveTable(dataSource);
     }
 
     @Override

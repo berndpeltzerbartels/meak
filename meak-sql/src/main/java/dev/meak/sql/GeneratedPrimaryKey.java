@@ -16,13 +16,13 @@ class GeneratedPrimaryKey {
             return false;
         }
         try (ResultSet columns = connection.getMetaData().getColumns(null, null,
-                mapping.tableName(), primaryKey.columnName())) {
+                mapping.physicalTable(), mapping.physicalColumn(primaryKey))) {
             if (columns.next()) {
                 return "YES".equalsIgnoreCase(columns.getString("IS_AUTOINCREMENT"));
             }
         }
         try (ResultSet columns = connection.getMetaData().getColumns(null, null,
-                mapping.tableName().toUpperCase(Locale.ROOT), primaryKey.columnName().toUpperCase(Locale.ROOT))) {
+                mapping.physicalTable().toUpperCase(Locale.ROOT), mapping.physicalColumn(primaryKey).toUpperCase(Locale.ROOT))) {
             return columns.next() && "YES".equalsIgnoreCase(columns.getString("IS_AUTOINCREMENT"));
         }
     }
@@ -48,9 +48,9 @@ class GeneratedPrimaryKey {
         return List.copyOf(unset);
     }
 
-    String[] columnNames(List<EntitySQLMapping.Property> generatedKeys) {
+    String[] columnNames(EntitySQLMapping mapping, List<EntitySQLMapping.Property> generatedKeys) {
         return generatedKeys.stream()
-                .map(EntitySQLMapping.Property::columnName)
+                .map(mapping::physicalColumn)
                 .toArray(String[]::new);
     }
 

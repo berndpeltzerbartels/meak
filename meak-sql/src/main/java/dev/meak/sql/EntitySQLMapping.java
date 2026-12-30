@@ -1,16 +1,29 @@
 package dev.meak.sql;
 
+import dev.meak.sql.internal.SqlIdentifiers;
 import dev.meak.utils.lang.FieldUtil;
+
+import javax.sql.DataSource;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
+import java.sql.DatabaseMetaData;
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.StringJoiner;
 
 class EntitySQLMapping {
 
     private final Class<?> type;
     private final String tableName;
     private final List<Property> properties;
+
+    private SqlIdentifiers identifiers;
+    private String physicalTable;
+    private Map<String, String> physicalColumns = Map.of();
 
     EntitySQLMapping(Class<?> type) {
         this.type = type;
@@ -20,6 +33,80 @@ class EntitySQLMapping {
         }
         this.tableName = entity.value();
         this.properties = type.isRecord() ? recordProperties(type) : fieldProperties(type);
+    }
+
+    // JDBC expects unquoted names. Resolve their stored case before adding SQL delimiters:
+    // an existing unquoted date can be DATE while a quoted "date" stays lowercase.
+    void resolveIdentifiers(DatabaseMetaData metadata) throws SQLException {
+        identifiers = SqlIdentifiers.forDatabase(metadata);
+        if (!identifiers.needsQuotes(tableName) && properties.stream().noneMatch(p -> identifiers.needsQuotes(p.columnName()))) {
+            return;
+        }
+        physicalColumns = new HashMap<>();
+        readColumns(metadata, tableName);
+        if (physicalTable == null && metadata.storesUpperCaseIdentifiers()) {
+            readColumns(metadata, tableName.toUpperCase(Locale.ROOT));
+        }
+    }
+
+    private void readColumns(DatabaseMetaData metadata, String table) throws SQLException {
+        try (var columns = metadata.getColumns(null, null, table, null)) {
+            while (columns.next()) {
+                // In JDBC metadata patterns, an underscore also matches other characters.
+                if (!table.equals(columns.getString("TABLE_NAME"))) continue;
+                physicalTable = table;
+                String name = columns.getString("COLUMN_NAME");
+                physicalColumns.put(name.toLowerCase(Locale.ROOT), name);
+            }
+        }
+    }
+
+    String physicalTable() {
+        return physicalTable == null ? tableName : physicalTable;
+    }
+
+    String physicalColumn(Property property) {
+        String name = property.columnName();
+        return physicalColumns.getOrDefault(name.toLowerCase(Locale.ROOT), name);
+    }
+
+    // count and findAll do not need column metadata or a second connection for ordinary table names.
+    String resolveTable(DataSource source) {
+        if (!SqlIdentifiers.mayNeedQuotes(tableName)) return tableName;
+        try (var connection = source.getConnection()) {
+            resolveIdentifiers(connection.getMetaData());
+            return sqlTable();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not resolve table " + tableName, e);
+        }
+    }
+
+    String sqlTable() {
+        return identifiers.render(physicalTable());
+    }
+
+    String sqlColumn(Property property) {
+        return identifiers.render(physicalColumn(property));
+    }
+
+    String sqlColumn(String column) {
+        return identifiers.render(column);
+    }
+
+    String whereClause(List<Property> keys) {
+        var where = new StringJoiner(" and ");
+        for (var key : keys) where.add(sqlColumn(key) + " = ?");
+        return where.toString();
+    }
+
+    String insertSql(List<Property> columns) {
+        var names = new StringJoiner(", ");
+        var values = new StringJoiner(", ");
+        for (var column : columns) {
+            names.add(sqlColumn(column));
+            values.add("?");
+        }
+        return "insert into " + sqlTable() + " (" + names + ") values (" + values + ")";
     }
 
     String tableName() {

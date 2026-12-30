@@ -427,6 +427,23 @@ class DDLTest {
     }
 
     @Test
+    void quotesDateAndOrderWithoutQuotingTheDateType() {
+        var ddl = new DDL();
+        var table = ddl.createTable("bookings");
+        table.addColumn("date").date();
+        table.addColumn("order").integer();
+        for (var dialect : SqlDialect.values()) {
+            String columns = switch (dialect) {
+                case H2, POSTGRESQL, ORACLE -> "\"date\" date, \"order\" ";
+                case MARIADB, MYSQL -> "`date` date, `order` ";
+                case SQL_SERVER -> "[date] date, [order] ";
+            };
+            var sql = ddl.statements(dialect).get(0);
+            assertTrue(sql.contains(columns), sql);
+        }
+    }
+
+    @Test
     void executesReservedIdentifierQuotingAgainstH2() throws SQLException {
         JdbcDataSource dataSource = new JdbcDataSource();
         dataSource.setURL("jdbc:h2:mem:ddl-reserved-identifiers-test;DB_CLOSE_DELAY=-1");
