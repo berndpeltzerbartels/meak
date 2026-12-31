@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-Choose one runtime, then add the features your application uses. The tables list the direct dependencies for MEAK 0.7.2. All MEAK artifacts use the group `dev.meak`. An API page names the JAR that defines a type. The runtime or feature module often provides that JAR already.
+Choose one runtime, then add the features your application uses. The tables list the direct dependencies for MEAK 0.7.3. All MEAK artifacts use the group `dev.meak`. An API page names the JAR that defines a type. The runtime or feature module often provides that JAR already.
 
 ## Choose a runtime
 
