@@ -6,6 +6,8 @@
 
 - Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
 
+## 0.7.2
+
 ### Fixed
 
 - A frontlet refresh triggered by an action now keeps edits made while its model is loading.
@@ -14,6 +16,10 @@
 - Frontlet forms now use the frontlet’s declared storage and client state keys when loading and submitting.
 - An unchecked checkbox now binds to `false` for a primitive `boolean` record component.
 - SQL migrations and generated repository statements now quote names such as `date`, `order` and `group` consistently across supported databases.
+
+### Migration
+
+If your application calls the TOTP provisioning endpoint, scan the QR code from the first successful response. A repeat request for an enrolled account now returns HTTP 409. Use your account recovery process if a user loses access to their authenticator.
 
 ## 0.7.1
 
