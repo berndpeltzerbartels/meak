@@ -21,68 +21,40 @@ public class SelectElementImpl extends ElementImpl implements SelectElement {
 
 
     @Override
+    public Object getMember(String key) {
+        // Array.from needs indexed access to the selected options in GraalJS.
+        return "selectedOptions".equals(key) ? selectedOptions.list() : super.getMember(key);
+    }
+
+    @Override
     public void setValue(String value) {
-        var options = this.getElementsByTagName("option");
-        for (var i = 0; i < options.length; i++) {
+        var options = getOptions();
+        boolean matched = false;
+        for (int i = 0; i < options.length; i++) {
             var option = (OptionElementImpl) options.item(i);
-            if (!isMultiple()) {
+            option.selected = !matched && value != null && value.equals(option.getValue());
+            matched |= option.selected;
+        }
+        updateSelectionState(null);
+    }
+
+    void updateSelectionState(OptionElementImpl changed) {
+        var options = getOptions();
+        selectedOptions.clear();
+        selectedIndex = -1;
+        for (int i = 0; i < options.length; i++) {
+            var option = (OptionElementImpl) options.item(i);
+            if (!isMultiple() && changed != null && changed.selected && option != changed) {
                 option.selected = false;
             }
-            if (value.equals(option.getValue())) {
-                option.selected = true;
-                updateSelectionState(option);
-                return;
-            }
-        }
-        this.value = value;
-    }
-
-
-    void updateSelectionState(OptionElementImpl optionElement) {
-        if (isMultiple()) {
-            updateMultipleSelectionState(optionElement);
-        } else {
-            updateSingleSelectionState(optionElement);
-        }
-    }
-
-    void updateSingleSelectionState(OptionElementImpl optionElement) {
-        selectedOptions.clear();
-        selectedIndex = -1; // Reset selected index
-        var options = this.getElementsByTagName("option");
-        for (var i = 0; i < options.length; i++) {
-            var option = (OptionElement) options.item(i);
-            if (option.isSelected()) {
+            if (option.selected) {
+                if (selectedIndex < 0) selectedIndex = i;
                 selectedOptions.addNode(option);
-                this.value = option.getAttribute("value");
-                this.selectedIndex = i;
-                return;
             }
         }
-    }
-
-    void updateMultipleSelectionState(OptionElement option) {
-        var selectedList = this.selectedOptions.list();
-        selectedOptions.clear();
-        for (var i = 0; i < getOptions().length; i++) {
-            var opt = (OptionElementImpl) getOptions().item(i);
-            if (opt.isSelected()) {
-                selectedOptions.addNode(opt);
-                // Update the value attribute by concatenating selected option values
-
-                if (opt == option) {
-                    this.selectedIndex = i;
-                }
-            } else {
-                // If the option is not selected, we remove it from the selected options
-                selectedList.remove(opt);
-            }
-        }
-        if (selectedList.isEmpty()) {
-            this.selectedIndex = -1;
-        }
-        value = selectedList.stream().filter(OptionElementImpl.class::isInstance).map(OptionElementImpl.class::cast).
-                map(OptionElementImpl::getValue).collect(Collectors.joining(","));
+        value = selectedOptions.stream()
+                .map(option -> ((OptionElementImpl) option).getValue())
+                .collect(Collectors.joining(","));
     }
 
     // called by graalvm
@@ -91,7 +63,7 @@ public class SelectElementImpl extends ElementImpl implements SelectElement {
         return this.getElementsByTagName("option");
     }
 
-    private boolean isMultiple() {
-        return "multiple".equals(getAttribute("multiple"));
+    public boolean isMultiple() {
+        return multiple || hasAttribute("multiple");
     }
 }

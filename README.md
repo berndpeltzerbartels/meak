@@ -95,7 +95,25 @@ See the [Maven goals](docs/user/gradle-plugin.md#maven-plugin) for code generati
 
 ## One interaction
 
-In a Java application, place these files under a package scanned by your runtime. Assume the root package is `example`. A request supplies the seat count. The controller keeps no shared visitor state.
+For a new MEAK Boot project, add this entry point. Skip it if your application already has one.
+
+`src/main/java/example/Application.java`
+
+```java
+package example;
+
+import dev.meak.boot.MeakBootApplication;
+import dev.meak.boot.MeakBootRunner;
+
+@MeakBootApplication
+public class Application {
+    public static void main(String[] args) {
+        MeakBootRunner.run(Application.class, args);
+    }
+}
+```
+
+Place the page and its template in the same package, here `example`. A request supplies the seat count. The controller keeps no shared visitor state.
 
 `src/main/java/example/WorkshopPage.java`
 
@@ -199,7 +217,7 @@ transactions and DDL change sets. `meak-mongodb` provides MongoDB document repos
 event-driven UI refreshes.
 
 The SQL DDL API is part of that model. Instead of hiding schema changes behind an ORM session, applications declare
-explicit, ordered Java change sets with `dev.meak.ddl.@ChangeSet`, `dev.meak.ddl.@Change` and `dev.meak.ddl.DDL`.
+explicit, ordered Java change sets with `@ChangeSet`, `@Change` and `DDL`.
 MEAK renders them for H2, MariaDB, MySQL, PostgreSQL, Oracle and Microsoft SQL Server, chosen from the active
 connection, and records executed changes in the database. See [DDL change sets](docs/user/sql.md#ddl-builder-and-change-sets).
 
@@ -211,7 +229,7 @@ Larger applications can group controllers, templates, services and repositories 
 
 ## Schedule background jobs
 
-In MEAK Boot, add `dev.meak.context.Scheduled` to a parameterless `void` method on a component.
+In MEAK Boot, add `@Scheduled` to a parameterless `void` method on a component.
 Use `fixedDelay` or `fixedRate` with an explicit `timeUnit` for intervals.
 
 `@Scheduled(at = "*:15")` runs once an hour at 15 minutes past.
@@ -551,7 +569,7 @@ attribute.
 - [Forms](docs/user/tags-and-attributes.md#forms)
 - [Validation message tags and attributes](docs/user/tags-and-attributes.md#validation-messages)
 - [Error highlighting with `m:error-class` and `m:error-style`](docs/user/tags-and-attributes.md#validation-messages)
-- [Dynamic classes with `m:class`](docs/user/tags-and-attributes.md#dynamic-classes)
+- [Selection styling with `m:selection-class` and `m:selection-group`](docs/user/tags-and-attributes.md#dynamic-classes)
 - [Client state and storage bindings](docs/user/tags-and-attributes.md#client-state)
 - [Raw trusted content with `m:raw`](docs/user/tags-and-attributes.md#raw-content)
 
@@ -646,9 +664,9 @@ attribute.
 - [SQL overview](docs/user/sql.md)
 - [SQL DDL builder and change sets](docs/user/sql.md#ddl-builder-and-change-sets)
 - [Change column nullability and enforce uniqueness for active rows](docs/user/sql.md#column-nullability-and-conditional-unique-indexes)
-- [SQL `dev.meak.ddl.DDL`](docs/user/sql.md#ddl-builder-and-change-sets)
-- [SQL `dev.meak.ddl.@ChangeSet`](docs/user/sql.md#ddl-builder-and-change-sets)
-- [SQL `dev.meak.ddl.@Change`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [SQL `DDL`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [SQL `@ChangeSet`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [SQL `@Change`](docs/user/sql.md#ddl-builder-and-change-sets)
 - [SQL `@Entity`](docs/user/sql.md#entity-mapping)
 - [SQL `@Column`](docs/user/sql.md#entity-mapping)
 - [SQL `@Ignore`](docs/user/sql.md#entity-mapping)
@@ -696,7 +714,7 @@ attribute.
 - [`@Get`, `@Post`, `@Put`, `@Delete`, `@Head`, `@Options`, `@Trace`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@RequestBody`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@RequestHeader`, `@ResponseHeader`, `@CookieValue`, `@BearerToken`](docs/user/annotations.md#plain-http-endpoint-annotations)
-- [`@UrlParameter` and `dev.meak.http.PathVariable`](docs/user/annotations.md#plain-http-endpoint-annotations)
+- [`@UrlParameter` and `@PathVariable`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Produces`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@PublicResources`](docs/user/annotations.md#plain-http-endpoint-annotations)
 
@@ -725,7 +743,7 @@ attribute.
 - [Integration-test browser model](docs/user/advanced/integration-test-browser.md)
 - [Drag and drop integration tests](docs/user/drag-and-drop.md#testing)
 - [`@MeakTest`](docs/user/examples-and-tests.md)
-- [`dev.meak.test.Mock`, `dev.meak.test.Spy`, and `dev.meak.test.Captor`](docs/user/examples-and-tests.md)
+- [`@Mock`, `@Spy`, and `@Captor`](docs/user/examples-and-tests.md)
 - [Gradle plugin and tools](docs/user/gradle-plugin.md)
 - [`meakTemplates`](docs/user/gradle-plugin.md#meaktemplates)
 - [`meakDomain`](docs/user/gradle-plugin.md#meakdomain)
@@ -736,8 +754,7 @@ attribute.
 
 ## Annotation Index
 
-This index lists the public annotations a user can encounter. When two modules use the same simple name, the package is
-shown in the link text.
+Annotations are grouped by module. For names shared by multiple modules, such as `@PathVariable` and `@Delete`, see the [Java import reference](docs/user/annotations.md#java-import-reference).
 
 ### MEAK Controller API
 
@@ -766,6 +783,7 @@ shown in the link text.
 - [`@Roles`](docs/user/security.md#page-and-action-roles)
 - [`@Route`](docs/user/routers.md#how-routing-works)
 - [`@Router`](docs/user/routers.md)
+- [`@ServerOnly`](docs/user/security.md#keep-fields-on-the-server)
 - [`@SessionStorage`](docs/user/annotations.md#browser-storage-parameters)
 - [`@SharedValue`](docs/user/annotations.md#shared-values)
 - [`@Title`](docs/user/annotations.md#method-annotations)
@@ -811,7 +829,7 @@ shown in the link text.
 - [`@Post`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Put`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@MeakHttpApplication`](docs/user/howtos.md#build-an-http-service)
-- [`dev.meak.http.@Delete`](docs/user/annotations.md#plain-http-endpoint-annotations)
+- [`@Delete`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Head`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Options`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Trace`](docs/user/annotations.md#plain-http-endpoint-annotations)
@@ -821,17 +839,17 @@ shown in the link text.
 - [`@CookieValue`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@BearerToken`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@UrlParameter`](docs/user/annotations.md#plain-http-endpoint-annotations)
-- [`dev.meak.http.@PathVariable`](docs/user/annotations.md#plain-http-endpoint-annotations)
+- [`@PathVariable`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@Produces`](docs/user/annotations.md#plain-http-endpoint-annotations)
 - [`@PublicResources`](docs/user/annotations.md#plain-http-endpoint-annotations)
 
 ### SQL
 
-- [`dev.meak.ddl.@Change`](docs/user/sql.md#ddl-builder-and-change-sets)
-- [`dev.meak.ddl.@ChangeSet`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [`@Change`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [`@ChangeSet`](docs/user/sql.md#ddl-builder-and-change-sets)
 - [`@Column`](docs/user/sql.md#entity-mapping)
-- [`dev.meak.sql.@Delete`](docs/user/sql.md#delete)
-- [`dev.meak.ddl.DDL`](docs/user/sql.md#ddl-builder-and-change-sets)
+- [`@Delete`](docs/user/sql.md#delete)
+- [`DDL`](docs/user/sql.md#ddl-builder-and-change-sets)
 - [`@Entity`](docs/user/sql.md#entity-mapping)
 - [`@Function`](docs/user/sql.md#functions-and-stored-procedures)
 - [`@Ignore`](docs/user/sql.md#entity-mapping)
@@ -860,9 +878,9 @@ shown in the link text.
 ### Test Support
 
 - [`@MeakTest`](docs/user/examples-and-tests.md)
-- [`dev.meak.test.@Mock`](docs/user/examples-and-tests.md)
-- [`dev.meak.test.@Spy`](docs/user/examples-and-tests.md)
-- [`dev.meak.test.@Captor`](docs/user/examples-and-tests.md)
+- [`@Mock`](docs/user/examples-and-tests.md)
+- [`@Spy`](docs/user/examples-and-tests.md)
+- [`@Captor`](docs/user/examples-and-tests.md)
 
 ## Work On MEAK
 

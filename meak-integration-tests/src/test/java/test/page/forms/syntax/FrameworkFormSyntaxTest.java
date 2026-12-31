@@ -78,4 +78,19 @@ class FrameworkFormSyntaxTest {
         assertThat(service.saved().getChoices()).containsExactly("alpha", "beta");
         assertThat(service.saved().getStatus()).isEqualTo("PUBLISHED");
     }
+
+    @Test
+    void selectingAnEarlierOptionClearsTheLaterSelection() {
+        var doc = context.openPage(FrameworkFormSyntaxPage.class).getDocument();
+        var options = doc.getElementById("category").querySelectorAll("option");
+        var first = (OptionElement) options.get(0);
+        var last = (OptionElement) options.get(1);
+        last.select();
+        assertThat(last.isSelected()).isTrue();
+        first.select();
+        assertThat(last.isSelected()).isFalse();
+        assertThat(first.isSelected()).isTrue();
+        first.deselect();
+        assertThat(first.isSelected()).isFalse();
+    }
 }

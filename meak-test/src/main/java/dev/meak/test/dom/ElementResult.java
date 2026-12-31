@@ -63,7 +63,7 @@ public class ElementResult {
     }
 
     public ElementResult assertTagName(String name) {
-        assertTrue(element, element.getChildElements().isEmpty(), "Expected element to have tag name '%s'", name);
+        DomAssert.assertTagName(element, name);
         return this;
     }
 

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Tickets</title></head>
+<body>
+<main id="shop">
+    <button id="solo" m:action="buy"><m:parameter name="seats" value="1"/>One seat</button>
+    <button id="pair" m:action="buy"><m:parameter name="seats" value="2"/>Two seats</button>
+    <output id="receipt" aria-live="polite">${receipt}</output>
+</main>
+</body>
+</html>

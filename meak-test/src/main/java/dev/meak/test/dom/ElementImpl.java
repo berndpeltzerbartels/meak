@@ -35,6 +35,18 @@ public class ElementImpl extends NodeImpl implements Element {
         this.localName = localName;
     }
 
+    public boolean isDisabled() {
+        return hasAttribute("disabled");
+    }
+
+    public void setDisabled(boolean disabled) {
+        if (disabled) {
+            attributes.put("disabled", "");
+        } else {
+            attributes.remove("disabled");
+        }
+    }
+
     @Override
     public void setAttribute(String name, String value) {
         if (name.equals("class")) {
@@ -49,7 +61,7 @@ public class ElementImpl extends NodeImpl implements Element {
         if (getGetters().containsKey(name) && !getSetters().containsKey(name)) {
             throw new IllegalStateException("Attribute '" + name + "' is defined as a getter but not as a setter.");
         }
-        if (!"setAttribute".equals(name) && getSetters().containsKey(name)) {
+        if (!"setAttribute".equals(name) && !"disabled".equals(name) && getSetters().containsKey(name)) {
             var setter = getSetters().get(name);
             MethodUtils.doInvoke(this, setter, TypeUtils.convertSimple(value, setter.getParameterTypes()[0]));
         }

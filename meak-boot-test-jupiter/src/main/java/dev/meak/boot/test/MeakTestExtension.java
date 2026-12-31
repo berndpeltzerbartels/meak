@@ -142,7 +142,7 @@ public class MeakTestExtension implements TestInstanceFactory, ParameterResolver
 
     private Class<?> captorType(Field field) {
         Type type = field.getGenericType();
-        if (!(type instanceof ParameterizedType parameterizedType)) {
+        if (field.getType() != ArgumentCaptor.class || !(type instanceof ParameterizedType parameterizedType)) {
             throw new TestInstantiationException("@Captor field must use ArgumentCaptor<T>: " + field);
         }
         Type capturedType = parameterizedType.getActualTypeArguments()[0];
