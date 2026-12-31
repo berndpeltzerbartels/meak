@@ -45,9 +45,4 @@ public class ContactFormFrontlet {
         contactService.save(contact);
         return ContactListFrontlet.class;
     }
-
-    @Action("cancel")
-    public Class<?> cancel() {
-        return ContactListFrontlet.class;
-    }
 }

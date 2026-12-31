@@ -41,15 +41,20 @@ class RootPageService {
                 .stream()
                 .sorted(Comparator.comparingInt(this::cssOrder).thenComparing(Resource::getResourcePath))
                 .map(resource -> resource.getResourcePath().substring(CUSTOM_PUBLIC_RESOURCE_PATH.length()))
-                .filter(cssPaths::add)
-                .forEach(cssPath -> addCssLink(cssPath, rootPageDocument));
+                .forEach(cssPaths::add);
+        // Keep runtime styles and app overrides when replacing the optional theme.
+        if (cssPaths.contains("/meak-theme-replacement.css") && cssPaths.contains("/default-theme.css")) {
+            cssPaths.remove("/default-theme.css");
+            cssPaths.remove("/meak.css");
+        }
+        cssPaths.forEach(cssPath -> addCssLink(cssPath, rootPageDocument));
     }
 
     private int cssOrder(Resource resource) {
         return switch (resource.getResourcePath()) {
             case "public/default-theme.css" -> 0;
             case "public/default-main.css" -> 5;
-            case "public/meak.css" -> 10;
+            case "public/meak.css", "public/meak-theme-replacement.css" -> 10;
             case "public/theme.css" -> 100;
             default -> 50;
         };

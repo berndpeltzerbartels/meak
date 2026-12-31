@@ -17,16 +17,14 @@ public class DashboardFrontlet {
         return new DashboardStats(
                 contactService.count(),
                 contactService.countByType(ContactType.CUSTOMER),
-                contactService.countByType(ContactType.LEAD),
-                15 // Mock data for activities
+                contactService.countByType(ContactType.LEAD)
         );
     }
 
     public record DashboardStats(
             long totalContacts,
             long customers,
-            long leads,
-            int recentActivities
+            long leads
     ) {
     }
 }

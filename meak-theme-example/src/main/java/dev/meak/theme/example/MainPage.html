@@ -1,33 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:m="https://meak.dev/xsd">
+<html lang="en" xmlns:m="https://meak.dev/xsd" xmlns:xt="https://meak.dev/theme">
 <head>
-    <meta charset="UTF-8">
     <title>${title}</title>
 </head>
 <body>
-<div class="wrapper">
-
-    <!-- Navigation 123 -->
-    <nav class="nav">
-        <ul>
-            <li><a m:frontlet="DashboardFrontlet" m:target-container="main">Dashboard</a></li>
-            <li><a m:frontlet="ContactListFrontlet" m:target-container="main">Contacts</a></li>
-            <li><a m:frontlet="ContactFormFrontlet" m:target-container="main">Add Contact</a></li>
-            <li><a href="#">More</a>
-                <ul>
-                    <li><a href="#">Companies</a></li>
-                    <li><a href="#">Activities</a></li>
-                    <li><a href="#">Reports</a></li>
-                </ul>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Main Content Area -->
-    <div class="maincontent">
-        <m:frontlet-container container-id="main" default-frontlet="DashboardFrontlet"/>
-    </div>
-
-</div>
+<xt:navigation aria-label="Contact manager">
+    <xt:nav-item frontlet="DashboardFrontlet" m:target-container="main" label="Overview"/>
+    <xt:nav-item frontlet="ContactListFrontlet" m:target-container="main" label="Contacts"/>
+    <xt:nav-item frontlet="ContactFormFrontlet" m:target-container="main" label="New contact"/>
+</xt:navigation>
+<main class="wrapper">
+    <m:frontlet-container container-id="main" default-frontlet="ContactListFrontlet"/>
+</main>
 </body>
 </html>

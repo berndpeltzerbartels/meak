@@ -16,6 +16,7 @@ class ThemeIntegrationPage {
     CustomerForm customer() {
         var customer = new CustomerForm();
         customer.name = "Ada";
+        customer.status = Status.ACTIVE;
         customer.stage = "LEAD";
         return customer;
     }
@@ -38,8 +39,24 @@ class ThemeIntegrationPage {
     }
 
     static class CustomerForm {
+        Status status;
         String name;
         String stage;
+    }
+
+    enum Status {
+        PENDING("Pending"), ACTIVE("Active");
+
+        final String displayName;
+
+        Status(String displayName) {
+            this.displayName = displayName;
+        }
+    }
+
+    @ModelData("statuses")
+    List<Status> statuses() {
+        return List.of(Status.values());
     }
 
     record StageOption(String code, String label) {

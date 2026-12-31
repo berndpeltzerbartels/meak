@@ -176,6 +176,20 @@ class ThemeDocumentTransformerTest {
     }
 
     @Test
+    void allowsUnbrandedNavigationAndFullWidthFieldsInWideGrids() {
+        var document = parser.parse("""
+                <html><body>
+                    <xt:navigation logo="none"><xt:nav-item href="/" label="Home"/></xt:navigation>
+                    <xt:grid columns="11"><xt:input binding="name" title="Name" span="11"/></xt:grid>
+                </body></html>
+                """);
+        var html = transformer.transform(document).toHtml();
+        assertTrue(html.contains("data-no-logo="));
+        assertFalse(html.contains("<img"));
+        assertTrue(html.contains("span11"));
+    }
+
+    @Test
     void rendersTheDefaultMeakNavigationLogo() {
         var document = parser.parse("<html><body><xt:navigation></xt:navigation></body></html>");
 

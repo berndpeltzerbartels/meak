@@ -7,24 +7,32 @@
   /* Sizing */
   --base-font: 18px;
   --form-font: 16px;
-  --line-height: 1.6;
-  --container-pad: 16px;
+  --line-height: 1.65;
+  --container-pad: clamp(16px, 4vw, 40px);
   --grid-gap: 16px;
   --radius: 8px;
   --ctrl-h: 48px;
 
-  /* Colors */
-  --text: #202020;
-  --muted: #555;
-  --border: #e5e7eb;
-  --field-border: #ccc;
-  --accent: #f00;
+  /* meak.dev palette */
+  --text: #122344;
+  --muted: #4f5c70;
+  --border: #dde4ee;
+  --field-border: #8391a6;
+  --accent: #a5212d;
+  --on-accent: #fff;
   --bg: #fff;
-  --bg-secondary: #f9fafb;
-  --hover: #f3f4f6;
+  --surface: var(--bg);
+  --bg-secondary: #f1f4f8;
+  --hover: var(--bg-secondary);
+  --error: #b42332;
+  --success: #176044;
+  --warning: #884809;
 
-  /* Navigation */
-  --nav-h: 56px;
+  --nav-bg: #122344;
+  --nav-text: #fff;
+  --nav-highlight: #ff8f89;
+  --nav-h: 68px;
   --submenu-minw: 180px;
   --submenu-maxw: 320px;
+  --content-width: 1200px;
 }
