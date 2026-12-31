@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import lombok.extern.java.Log;
 import dev.meak.validation.RequestBodyValidator;
+import dev.meak.UserContext;
 import dev.meak.Upload;
 import dev.meak.UploadConfiguration;
 import dev.meak.UploadedFile;
@@ -46,6 +47,9 @@ public class RestControllerServiceImpl implements RestControllerService {
     @Inject
     private List<RequestBodyValidator> bodyValidators = List.of();
 
+    @Inject
+    private List<HttpUserContextInitializer> userInitializers = List.of();
+
     private final boolean healthEnabled = Boolean.parseBoolean(ApplicationProperties.getProperty("meak.health.enabled"));
 
     @Inject
@@ -72,6 +76,9 @@ public class RestControllerServiceImpl implements RestControllerService {
 
     @Init
     void initMethods() {
+        if (userInitializers.size() > 1) {
+            throw new IllegalStateException("Multiple HTTP user context initializers");
+        }
         methods = new HashMap<>();
         controllerByClass = new HashMap<>();
 
@@ -169,6 +176,7 @@ public class RestControllerServiceImpl implements RestControllerService {
 
     @Override
     public void doInvocation(HttpRequest request, HttpResponse response) {
+        UserContext.clear();
         try {
             if (uploadConfiguration != null) {
                 UploadLimits.validateRequestSize(request, uploadConfiguration);
@@ -178,6 +186,8 @@ public class RestControllerServiceImpl implements RestControllerService {
             response.setStatusCode(413);
             response.setContentType(ContentType.TEXT_PLAIN);
             response.setBody(e.getMessage());
+        } finally {
+            UserContext.clear();
         }
     }
 
@@ -232,20 +242,24 @@ public class RestControllerServiceImpl implements RestControllerService {
         Object controllerInstance = context.controllerInstance();
         MethodMatchResult match = context.matchResult();
 
+        var cookies = parseCookies(request.getHeader("Cookie"));
+        for (var initializer : userInitializers) {
+            initializer.initialize(request, cookies);
+        }
         Object[] args;
         try {
-            args = prepareParameters(method, request, response, match);
+            args = prepareParameters(method, request, response, match, cookies);
         } catch (com.google.gson.JsonParseException invalidJson) {
             badRequest(response, Map.of("$", List.of("invalid.json")));
             return;
         }
 
         RequestContext.createInstance(request, response);
-        eventEmitter.emitEvent(new RequestContextCreatedEvent(RequestContext.getInstance()));
 
         Object result;
         Throwable failure = null;
         try {
+            eventEmitter.emitEvent(new RequestContextCreatedEvent(RequestContext.getInstance()));
             Parameter[] parameters = method.getParameters();
             for (int i = 0; i < parameters.length; i++) {
                 RequestBody body = parameters[i].getAnnotation(RequestBody.class);
@@ -316,12 +330,11 @@ public class RestControllerServiceImpl implements RestControllerService {
         return Optional.empty();
     }
 
-    private Object[] prepareParameters(Method method, HttpRequest request, HttpResponse response, MethodMatchResult match) {
+    private Object[] prepareParameters(Method method, HttpRequest request, HttpResponse response, MethodMatchResult match, Map<String, String> cookies) {
         Parameter[] parameters = method.getParameters();
         Object[] args = new Object[parameters.length];
 
         Map<String, String> pathVariables = match.getPathVariables();
-        Map<String, String> cookies = parseCookies(request.getHeader("Cookie"));
 
         for (int i = 0; i < parameters.length; i++) {
             args[i] = resolveArgument(parameters[i], request, response, pathVariables, cookies, method);

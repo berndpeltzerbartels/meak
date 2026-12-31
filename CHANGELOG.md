@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint. Upgrade all MEAK modules together and restart the application.
+
 ## 0.7.2
 
 ### Fixed

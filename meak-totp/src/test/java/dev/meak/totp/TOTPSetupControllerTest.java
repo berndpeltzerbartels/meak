@@ -2,6 +2,14 @@ package dev.meak.totp;
 
 import dev.meak.UserContext;
 import dev.meak.auth.LocalCredentialService;
+import dev.meak.auth.LocalTokenService;
+import dev.meak.auth.UserAccountImpl;
+import dev.meak.context.HttpTestRequest;
+import dev.meak.context.HttpTestResponse;
+import dev.meak.http.HttpMethod;
+import dev.meak.http.RequestContext;
+import dev.meak.http.RestControllerService;
+import dev.meak.server.LocalUrlHolder;
 import dev.meak.context.AppContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +46,30 @@ class TOTPSetupControllerTest {
     void tearDown() {
         System.clearProperty("meak.totp.encryption-key");
         System.clearProperty("meak.totp.issuer");
+    }
+
+    @Test
+    void qrEndpointUsesOnlyTheCurrentRequestsSignedCookie() {
+        context.getSingleton(LocalUrlHolder.class).setLocalUrl("http://localhost:4711");
+        var account = new UserAccountImpl();
+        account.setUserId("alice");
+        account.setRoles(Set.of("USER"));
+        var token = context.getSingleton(LocalTokenService.class).newTokens(account).getAccessToken();
+        var authenticated = Map.of("Cookie", "access_token=" + token);
+        assertThat(qrStatus(authenticated)).isEqualTo(200);
+        assertThat(qrStatus(Map.of())).isEqualTo(401);
+        assertThat(qrStatus(Map.of("Cookie", "access_token=invalid"))).isEqualTo(401);
+        assertThat(qrStatus(authenticated)).isEqualTo(409);
+    }
+
+    private int qrStatus(Map<String, String> headers) {
+        var request = new HttpTestRequest(HttpMethod.GET, "/meak/totp/qr.svg", null, headers);
+        var response = new HttpTestResponse();
+        context.getSingleton(RestControllerService.class).doInvocation(request, response);
+        assertThat(RequestContext.getInstance()).isNull();
+        assertThat(UserContext.getInstance().isAuthenticated()).isFalse();
+        assertThat(UserContext.getInstance().getRoles()).isEmpty();
+        return response.getStatusCode();
     }
 
     @Test

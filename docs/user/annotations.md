@@ -326,6 +326,29 @@ clients, webhooks, scripts, or integration partners.
 | `@Produces` | Declares the response content type. |
 | `@PublicResources` | Exposes public static resources. |
 
+In MEAK Boot and MEAK Spring 0.7.3, `UserContext.getInstance()` inside a MEAK HTTP controller
+uses only the current request's MEAK session. Without authentication the user is anonymous.
+Check authentication and roles explicitly on this release line. HTTP controller parameters of type
+`UserContext` and declarative HTTP access checks with `@Roles` or `@Authenticated` are not available in 0.7.x.
+
+```java
+import dev.meak.UserContext;
+import dev.meak.http.Controller;
+import dev.meak.http.Get;
+import dev.meak.http.ResponseEntity;
+
+@Controller
+class AdminApi {
+    @Get("/api/admin/status")
+    ResponseEntity<?> status() {
+        var user = UserContext.getInstance();
+        if (!user.isAuthenticated()) return ResponseEntity.status(401, "");
+        if (!user.getRoles().contains("ADMIN")) return ResponseEntity.status(403, "");
+        return ResponseEntity.noContent();
+    }
+}
+```
+
 Plain HTTP controllers are still MEAK components, so constructor injection works as usual. They do not render templates
 and they do not participate in page/frontlet model loading. The method return value is written as the HTTP response body.
 

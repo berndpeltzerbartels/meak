@@ -1,5 +1,13 @@
 package dev.meak.spring;
 
+import dev.meak.UserContext;
+import dev.meak.UserContextImpl;
+import dev.meak.auth.token.UserSecurityService;
+import dev.meak.context.IntegrationTestContext;
+import dev.meak.http.Controller;
+import dev.meak.http.Get;
+import dev.meak.http.RequestContext;
+import dev.meak.http.ResponseEntity;
 import jakarta.servlet.FilterChain;
 import dev.meak.UploadConfiguration;
 import dev.meak.http.ContentType;
@@ -39,6 +47,62 @@ class SpringFilterTest {
         filter.setUploadConfiguration(uploadConfiguration);
         when(localUrlHolder.localUrlIsSet()).thenReturn(true);
         when(uploadConfiguration.getMaxRequestSize()).thenReturn(1024L);
+    }
+
+    @Controller
+    static class IdentityController {
+        @Get("/identity")
+        ResponseEntity<String> identity() {
+            var user = UserContext.getInstance();
+            return ResponseEntity.ok(user.isAuthenticated() ? user.getUserId() : "anonymous");
+        }
+    }
+
+    @Test
+    void clearsStaleUserBeforeDispatchAndAfterAnException() {
+        var context = IntegrationTestContext.builder().withoutPackage("dev.meak.sql")
+                .withoutPackage("dev.meak.ddl").withSingleton(IdentityController.class).build();
+        filter.setRestControllerService(context.getSingleton(RestControllerService.class));
+        UserContextImpl.getInstance().setClientId("previous-request");
+        var response = new MockHttpServletResponse();
+        assertThatThrownBy(() -> filter.doFilter(new MockHttpServletRequest("GET", "/identity") {
+            @Override
+            public String getHeader(String name) {
+                if ("Cookie".equalsIgnoreCase(name)) {
+                    assertThat(UserContext.getInstance().getClientId()).isNull();
+                    UserContextImpl.getInstance().setClientId("failed-request");
+                    throw new IllegalStateException("cookie read failed");
+                }
+                return super.getHeader(name);
+            }
+        }, response, chain)).isInstanceOf(IllegalStateException.class).hasMessage("cookie read failed");
+        assertThat(UserContext.getInstance().getClientId()).isNull();
+        assertThat(RequestContext.getInstance()).isNull();
+    }
+
+    @Test
+    void isolatesUsersAcrossServletRequestsAndBeforeSpringFallback() throws Exception {
+        UserSecurityService security = (token, attributes) -> {
+            if ("test-cookie".equals(token.getAccessToken())) attributes.setUserId("alice");
+        };
+        var context = IntegrationTestContext.builder().withoutPackage("dev.meak.sql")
+                .withoutPackage("dev.meak.ddl").withSingleton(IdentityController.class)
+                .withMock(UserSecurityService.class, security).build();
+        filter.setRestControllerService(context.getSingleton(RestControllerService.class));
+        for (String cookie : new String[]{"test-cookie", "", "invalid", "test-cookie"}) {
+            var request = new MockHttpServletRequest("GET", "/identity");
+            if (!cookie.isEmpty()) request.addHeader("Cookie", "access_token=" + cookie);
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request, response, chain);
+            assertThat(response.getContentAsString()).isEqualTo(cookie.equals("test-cookie") ? "alice" : "anonymous");
+            assertThat(RequestContext.getInstance()).isNull();
+            assertThat(UserContext.getInstance().isAuthenticated()).isFalse();
+        }
+        var missing = new MockHttpServletRequest("GET", "/other");
+        filter.doFilter(missing, new MockHttpServletResponse(), (req, res) -> {
+            assertThat(RequestContext.getInstance()).isNull();
+            assertThat(UserContext.getInstance().isAuthenticated()).isFalse();
+        });
     }
 
     @Test
