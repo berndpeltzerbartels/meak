@@ -72,6 +72,33 @@ class RootPageServiceTest {
         }
     }
 
+    @Test
+    void replacesOnlyTheThemeAndPreservesApplicationOverrides() throws Exception {
+        var root = resourceRoot("theme");
+        write(root, "index.html", "<html><head></head><body></body></html>");
+        for (String file : new String[]{"theme", "app", "meak", "default-main", "default-theme"}) {
+            write(root, "public/" + file + ".css", "");
+        }
+        try (var loader = new URLClassLoader(new java.net.URL[]{root.toUri().toURL()},
+                Thread.currentThread().getContextClassLoader())) {
+            withContextClassLoader(loader, () -> {
+                var service = new RootPageService(new Resources());
+                service.init();
+                assertThat(service.getRootPageHtml()).containsSubsequence("/default-theme.css",
+                        "/default-main.css", "/meak.css", "/app.css", "/theme.css");
+                return service.getRootPageHtml();
+            });
+            write(root, "public/meak-theme-replacement.css", "");
+            var html = withContextClassLoader(loader, () -> {
+                var service = new RootPageService(new Resources());
+                service.init();
+                return service.getRootPageHtml();
+            });
+            assertThat(html).doesNotContain("/default-theme.css", "/meak.css")
+                    .containsSubsequence("/default-main.css", "/meak-theme-replacement.css", "/app.css", "/theme.css");
+        }
+    }
+
     private Path resourceRoot(String directory) throws Exception {
         var root = tempDir.resolve(directory);
         Files.createDirectories(root);

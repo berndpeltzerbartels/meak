@@ -60,7 +60,7 @@ public class ThemeTemplateValidationExtension implements TemplateValidationExten
     private void validateField(Element element, List<String> messages, String tagName) {
         require(element, messages, "binding", tagName + " requires binding.");
         require(element, messages, "title", tagName + " requires title.");
-        requireNumberIfPresent(element, messages, "span", 1, 9, tagName + " span must be a number between 1 and 9.");
+        requireNumberIfPresent(element, messages, "span", 1, 11, tagName + " span must be a number between 1 and 11.");
     }
 
     private void validateOptionField(Element element, List<String> messages, String tagName) {

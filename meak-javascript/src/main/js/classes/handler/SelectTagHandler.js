@@ -39,7 +39,7 @@ class SelectTagHandler extends InputTagHandler {
         const isArray = Array.isArray(value);
         for (const option of this.optionElements()) {
             if (isArray) {
-                option.selected = value.includes(option.value);
+                option.selected = value.some(item => this.isEqual(option.value, item));
             } else if (value === null) {
                 option.selected = (option.value === '' || option.value === null);
             } else {
@@ -61,19 +61,12 @@ class SelectTagHandler extends InputTagHandler {
         return options;
     }
 
-    /**
- * Compares two values for equality, treating numbers and strings with the same content as equal.
- * @private
- * @param {any} v1
- * @param {any} v2
- * @returns {boolean}
- */
-isEqual(v1, v2) {
-    // Treat null and undefined as not equal to anything except themselves
-    if (!isSet(v1)) {
-        return !isSet(v2);
+    // MEAK serializes enum fields as objects, but option values are strings.
+    isEqual(optionValue, value) {
+        if (!isSet(value)) {
+            return !isSet(optionValue);
+        }
+        const key = typeof value === 'object' && typeof value.name === 'string' ? value.name : value;
+        return String(optionValue) === String(key);
     }
-    // Compare as strings
-    return String(v1) === String(v2);
-}
 }

@@ -40,5 +40,6 @@ class ThemeIntegrationTest {
         assertNotNull(page.savedCustomer());
         assertEquals("Grace", page.savedCustomer().name);
         assertEquals("CUSTOMER", page.savedCustomer().stage);
+        assertEquals(ThemeIntegrationPage.Status.ACTIVE, page.savedCustomer().status);
     }
 }
