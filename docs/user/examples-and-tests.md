@@ -123,6 +123,7 @@ MEAK may need to call the factory to identify the actual implementation. Mock th
 
 ```java
 import dev.meak.boot.test.MeakTest;
+import dev.meak.context.Inject;
 import dev.meak.context.IntegrationTestContext;
 import org.junit.jupiter.api.Test;
 
@@ -133,7 +134,7 @@ class ProductPageTest {
 
     private IntegrationTestContext context;
 
-    @dev.meak.context.Inject
+    @Inject
     private ProductService productService;
 
     @Test

@@ -65,9 +65,7 @@ If those files are available on the classpath, they are bundled into `/bundle.mi
 
 At the moment, the classpath-list mechanism is the reliable and recommended way to add custom JavaScript.
 
-The relevant loader is:
-
-- `dev.meak.js.JavascriptExtensionLoader`
+[JavascriptExtensionLoader](src/main/java/dev/meak/js/JavascriptExtensionLoader.java) loads the extensions.
 
 If you want a predictable result today, prefer `META-INF/meak/js/extensions`.
 
