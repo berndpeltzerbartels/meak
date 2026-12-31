@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Choices</title></head>
+<body>
+<form m:binding="selection">
+    <select multiple="multiple" m:binding="codes" id="codes">
+        <option id="a" value="a">Alpha</option>
+        <option id="b" value="b">Beta</option>
+        <option id="c" value="c">Gamma</option>
+    </select>
+    <button id="submit" m:action="save">Save</button>
+</form>
+</body>
+</html>

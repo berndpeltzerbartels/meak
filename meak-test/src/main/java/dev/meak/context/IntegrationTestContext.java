@@ -18,6 +18,8 @@ import dev.meak.test.js.LocalStorage;
 import dev.meak.test.js.SessionStorage;
 
 import java.lang.annotation.Annotation;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -104,8 +106,14 @@ public class IntegrationTestContext {
     public TestClient openPage(String uri, Map<String, Object> parameters) {
         synchronized (SYNC_LOCK) {
             if (!parameters.isEmpty()) {
-                uri += "?";
-                uri += parameters.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining("&"));
+                int fragment = uri.indexOf('#');
+                String base = fragment < 0 ? uri : uri.substring(0, fragment);
+                String separator = !base.contains("?") ? "?" : base.endsWith("?") || base.endsWith("&") ? "" : "&";
+                String query = parameters.entrySet().stream()
+                        .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
+                                + URLEncoder.encode(String.valueOf(e.getValue()), StandardCharsets.UTF_8))
+                        .collect(Collectors.joining("&"));
+                uri = base + separator + query + uri.substring(base.length());
             }
             var client = nextClient();
             client.getTestEnvironment().openPage(uri);

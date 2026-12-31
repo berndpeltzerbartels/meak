@@ -7,9 +7,9 @@ import dev.meak.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 @Getter
 public class HttpTestResponse implements HttpResponse {
@@ -18,7 +18,7 @@ public class HttpTestResponse implements HttpResponse {
     private String body;
     private ContentType contentType;
     private String redirectLocation;
-    private final Map<String, List<String>> headers = new HashMap<>();
+    private final Map<String, List<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     @Override
     public void onUnhandledControllerFailure(Throwable failure) {

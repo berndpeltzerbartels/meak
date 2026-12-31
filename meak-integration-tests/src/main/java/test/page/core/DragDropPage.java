@@ -24,8 +24,10 @@ class DragDropPage {
     }
 
     @Action
-    void move(@ClientId String clientId, @ActionParameter("from") String from, @ActionParameter("to") String to) {
+    @ModelData("movedBy")
+    String move(@ClientId String clientId, @ActionParameter("from") String from, @ActionParameter("to") String to) {
         service.move(from, to);
+        return clientId;
     }
 
     @Action

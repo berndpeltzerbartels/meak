@@ -11,6 +11,12 @@
 
 - Form and action binding reuses field and record metadata, including for types without protected fields. Typed HTTP JSON requests reject protected names while reading the body, without building an intermediate JSON tree.
 
+### Fixed
+
+- The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
+- Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.
+- The JUnit extension reports invalid `@Captor` field types during test setup.
+
 ## 0.7.2
 
 ### Fixed

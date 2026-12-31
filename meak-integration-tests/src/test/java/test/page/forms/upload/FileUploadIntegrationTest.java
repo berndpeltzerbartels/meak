@@ -8,6 +8,7 @@ import dev.meak.context.IntegrationTestContext;
 import dev.meak.http.ContentType;
 import dev.meak.http.HttpMethod;
 import dev.meak.http.RestControllerService;
+import dev.meak.test.dom.InputElement;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -132,5 +133,18 @@ class FileUploadIntegrationTest {
         public long getMaxRequestSize() {
             return 1024;
         }
+    }
+
+    @Test
+    void uploadWithoutExplicitTypeCopiesTheSelectedBytes() {
+        var context = IntegrationTestContext.builder().withSingleton(FileUploadPage.class).build();
+        var doc = context.openPage(FileUploadPage.class).getDocument();
+        var file = doc.getElementById("attachment", InputElement.class);
+        var bytes = "first".getBytes(StandardCharsets.UTF_8);
+        file.setFile("readme.txt", bytes);
+        bytes[0] = 'X';
+        doc.getInputElementById("description").setValue("copy");
+        doc.getElementById("save").click();
+        assertThat(doc.getElementById("result").getInnerText()).isEqualTo("copy:readme.txt:first");
     }
 }

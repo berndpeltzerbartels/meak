@@ -8,6 +8,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FrontletContainerScrollTest {
 
     @Test
+    void attributeContainerRequestsScrollOnlyWhenSwitchingFrontlets() {
+        var context = IntegrationTestContext.builder()
+                .withSingleton(ScrollTestPage.class)
+                .withSingleton(ScrollTestFrontlet.class)
+                .withSingleton(ScrollTestFrontlet2.class)
+                .build();
+        var client = context.openPage(ScrollTestPage.class);
+        assertThat(client.getWindow().getScrollToCallCount()).isZero();
+
+        var window = client.getWindow();
+        window.scrollTo(15, 320);
+        client.getDocument().getElementById("switch-panel").click();
+        assertThat(window.getScrollToCallCount()).isEqualTo(2);
+        assertThat(window.getScrollX()).isZero();
+        assertThat(window.getScrollY()).isZero();
+
+        window.scrollTo(0, 170);
+        client.getDocument().getElementById("switch-panel").click();
+        assertThat(window.getScrollToCallCount()).isEqualTo(3);
+        assertThat(window.getScrollY()).isEqualTo(170);
+    }
+
+    @Test
     void frontletContainerWithScrollToTop() {
         var context = IntegrationTestContext.builder()
                 .withSingleton(ScrollTestPage.class)
