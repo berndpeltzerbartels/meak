@@ -1,5 +1,6 @@
 package dev.meak.http;
 
+import dev.meak.RequestScope;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -12,14 +13,12 @@ import java.util.function.Supplier;
 
 @Getter
 @RequiredArgsConstructor
-public class RequestContext {
+public class RequestContext extends RequestScope {
     private final HttpRequest request;
     private final HttpResponse response;
 
     private final Map<String, Object> attributes = new HashMap<>();
     private final List<RequestContextResource> resources = new ArrayList<>();
-
-    private static final ThreadLocal<RequestContext> context = new ThreadLocal<>();
 
     public void setAttribute(String name, Object value) {
         attributes.put(name, value);
@@ -65,18 +64,18 @@ public class RequestContext {
     }
 
     public static RequestContext getInstance() {
-        return context.get();
+        return currentScope() instanceof RequestContext request ? request : null;
     }
 
     public static void createInstance(HttpRequest request, HttpResponse response) {
-        context.set(new RequestContext(request, response));
+        bindScope(new RequestContext(request, response));
     }
 
     public static void removeInstance() {
-        context.remove();
+        clearScope();
     }
 
     public static void clear() {
-        context.remove();
+        clearScope();
     }
 }

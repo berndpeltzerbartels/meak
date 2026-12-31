@@ -62,6 +62,30 @@ class RestControllerServiceIntegrationTest {
         }
 
         @Test
+        void standaloneHttpDoesNotTrustCookiesOrReadProtectedBodiesWithoutAuthentication() {
+            when(request.getHttpMethod()).thenReturn(HttpMethod.POST);
+            when(request.getPath()).thenReturn("/api/protected");
+            when(request.getHeader("Cookie")).thenReturn("access_token=unverified");
+
+            restControllerService.doInvocation(request, response);
+
+            verify(response).setStatusCode(401);
+            verify(request, never()).getBody();
+            verify(request, never()).getBodyAsString();
+            verify(testController, never()).protectedPost(any(), any());
+            verifyNoInteractions(responseWriter);
+            assertNull(RequestContext.getInstance());
+        }
+
+        @Test
+        void standaloneHttpInjectsAnonymousUserIntoPublicEndpoint() {
+            when(request.getHttpMethod()).thenReturn(HttpMethod.GET);
+            when(request.getPath()).thenReturn("/api/identity");
+            restControllerService.doInvocation(request, response);
+            verify(responseWriter).write(eq(true), any(Method.class), eq(request), eq(response));
+        }
+
+        @Test
         @DisplayName("should invoke correct method for static path")
         void shouldInvokeCorrectMethodForStaticPath() {
             when(request.getHttpMethod()).thenReturn(HttpMethod.GET);

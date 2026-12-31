@@ -4,6 +4,8 @@
 
 ### Added
 
+- Plain MEAK HTTP endpoints accept a `UserContext` parameter and enforce `@Authenticated` and `@Roles`. Review existing controller and method annotations before upgrading. Protected requests return HTTP 401 or 403.
+
 - Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
 - Mark fields and record components with `@ServerOnly` to omit them from MEAK JSON and reject submitted values. Template generation skips these fields and `meakValidate` reports bindings to them.
 
@@ -12,6 +14,8 @@
 - Form and action binding reuses field and record metadata, including for types without protected fields. Typed HTTP JSON requests reject protected names while reading the body, without building an intermediate JSON tree.
 
 ### Fixed
+
+- MEAK Boot and Spring isolate HTTP user identities per request, including requests handled on a reused worker thread. Upgrade the framework modules together.
 
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.

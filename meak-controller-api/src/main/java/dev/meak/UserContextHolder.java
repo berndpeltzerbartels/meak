@@ -6,21 +6,33 @@ import java.util.Set;
 
 final class UserContextHolder {
 
-    private static final ThreadLocal<UserContext> USER_CONTEXT = ThreadLocal.withInitial(EmptyUserContext::new);
+    private static final UserContext ANONYMOUS = new EmptyUserContext();
 
     private UserContextHolder() {
     }
 
     static UserContext getInstance() {
-        return USER_CONTEXT.get();
+        var scope = RequestScope.currentScope();
+        return scope == null || scope.user == null ? ANONYMOUS : scope.user;
     }
 
     static void setInstance(UserContext userContext) {
-        USER_CONTEXT.set(userContext);
+        var scope = RequestScope.currentScope();
+        if (scope == null) {
+            // Direct controller calls without an HTTP adapter.
+            scope = new RequestScope();
+            RequestScope.bindScope(scope);
+        }
+        scope.user = userContext;
     }
 
     static void clear() {
-        USER_CONTEXT.remove();
+        var scope = RequestScope.currentScope();
+        if (scope != null && scope.getClass() == RequestScope.class) {
+            RequestScope.clearScope();
+        } else if (scope != null) {
+            scope.user = null;
+        }
     }
 
     private static final class EmptyUserContext implements UserContext {

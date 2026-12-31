@@ -13,7 +13,7 @@ public class SecurityAttributesImpl implements SecurityAttributes {
     private final TokenStatus tokenStatus;
     private final UserSecurityService userSecurityService;
     private String userId;
-    private Set<String> roles;
+    private Set<String> roles = Set.of();
     private boolean completed;
 
     public String getUserId() {

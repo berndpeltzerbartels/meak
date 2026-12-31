@@ -1,8 +1,22 @@
 package dev.meak.http;
 
+import dev.meak.Roles;
+import dev.meak.UserContext;
+
 // Ein Controller für Testzwecke
 @Controller("/api")
 class TestController {
+
+    @Roles("ADMIN")
+    @Post("/protected")
+    public String protectedPost(@RequestBody String body, UserContext user) {
+        return user.getUserId();
+    }
+
+    @Get("/identity")
+    public boolean anonymous(UserContext user) {
+        return user == UserContext.getInstance() && !user.isAuthenticated() && user.getRoles().isEmpty();
+    }
 
     @Get("/users")
     public String getAllUsers() {
