@@ -25,6 +25,37 @@ class MeakValidateProcessorTest {
     Path tempDir;
 
     @Test
+    void rejectsServerOnlyFormAndModelPaths() throws IOException {
+        var template = tempDir.resolve("src/main/java/example/ProbePage.html");
+        Files.createDirectories(template.getParent());
+        Files.writeString(template, """
+                <html><body>
+                <form m:binding="account">
+                  <input m:binding="token"/>
+                  <input m:binding="detail.pin"/>
+                  <input m:binding="name"/>
+                </form>
+                <m:form binding="account"><m:input binding="token"/></m:form>
+                <p>${profile.detail.pin}</p>
+                </body></html>
+                """);
+        var diagnostics = compilePageSourceWithProcessor(false, """
+                package example;
+                import dev.meak.*;
+                @Page("/probe.html") class ProbePage {
+                    record Detail(@ServerOnly String pin) {}
+                    record Account(String name, @ServerOnly String token, Detail detail) {}
+                    @FormData("account") Account account() { return null; }
+                    @ModelData("profile") Account profile() { return null; }
+                }
+                """, "-Ameak.allErrors=true");
+        assertThat(errorMessages(diagnostics)).hasSize(3)
+                .allSatisfy(error -> assertThat(error).contains("@ServerOnly"))
+                .anySatisfy(error -> assertThat(error).contains("token"))
+                .anySatisfy(error -> assertThat(error).contains("detail.pin"));
+    }
+
+    @Test
     void rejectsFrontletAndModalOnSameClass() throws IOException {
         var diagnostics = compilePageSourceWithProcessor(false, """
                 package example;

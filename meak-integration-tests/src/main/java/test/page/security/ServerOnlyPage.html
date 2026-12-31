@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Account</title></head>
+<body>
+<p>${profile.name}</p>
+<form m:binding="account">
+    <input id="name" m:binding="name"/>
+    <button id="save" m:action="save">Save</button>
+</form>
+</body>
+</html>

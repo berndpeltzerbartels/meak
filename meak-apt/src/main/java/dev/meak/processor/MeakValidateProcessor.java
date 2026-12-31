@@ -439,6 +439,12 @@ public class MeakValidateProcessor extends AbstractProcessor {
             if (type.getEnclosedElements().stream().anyMatch(e -> e.getKind() == ElementKind.FIELD
                     && !e.getModifiers().contains(Modifier.STATIC))) {
                 fields.put("name", new TemplateDataModel("name", Map.of(), null));
+                for (Element field : type.getEnclosedElements()) {
+                    if (field.getKind() == ElementKind.FIELD && hasAnnotation(field, "dev.meak.ServerOnly")) {
+                        String name = field.getSimpleName().toString();
+                        fields.put(name, TemplateDataModel.serverOnly(name));
+                    }
+                }
                 collectGetters(type, fields, depth, false);
             }
             return;
@@ -459,7 +465,12 @@ public class MeakValidateProcessor extends AbstractProcessor {
                     && !enclosedElement.getModifiers().contains(Modifier.TRANSIENT)) {
                 String name = annotationStringValue(enclosedElement, "com.google.gson.annotations.SerializedName", "value")
                         .orElseGet(() -> enclosedElement.getSimpleName().toString());
-                fields.putIfAbsent(name, dataModel(name, enclosedElement.asType(), depth - 1));
+                if (hasAnnotation(enclosedElement, "dev.meak.ServerOnly")) {
+                    fields.put(name, TemplateDataModel.serverOnly(name));
+                    fields.put(enclosedElement.getSimpleName().toString(), TemplateDataModel.serverOnly(name));
+                } else {
+                    fields.putIfAbsent(name, dataModel(name, enclosedElement.asType(), depth - 1));
+                }
             }
         }
     }

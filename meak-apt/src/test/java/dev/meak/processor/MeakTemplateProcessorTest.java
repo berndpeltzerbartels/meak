@@ -43,7 +43,7 @@ class MeakTemplateProcessorTest {
 
                     @FormData("customer")
                     CustomerForm customer() {
-                        return new CustomerForm("", "", 0, false);
+                        return new CustomerForm("", "", 0, false, "internal");
                     }
 
                     @Action("save")
@@ -57,7 +57,7 @@ class MeakTemplateProcessorTest {
                     record Customer(String name) {
                     }
 
-                    record CustomerForm(String name, String email, int age, boolean active) {
+                    record CustomerForm(String name, String email, int age, boolean active, @dev.meak.ServerOnly String secret) {
                     }
                 }
                 """, outputDir);
@@ -65,6 +65,7 @@ class MeakTemplateProcessorTest {
         assertThat(success).isTrue();
         String html = Files.readString(outputDir.resolve("example/CustomerPage.html"), StandardCharsets.UTF_8);
         assertThat(html).contains("<ul m:foreach=\"customer:${customers}\">");
+        assertThat(html).doesNotContain("secret");
         assertThat(html).contains("<li>${customer}</li>");
         assertThat(html).contains("<form m:binding=\"customer\">");
         assertThat(html).contains("<m:global-messages/>");

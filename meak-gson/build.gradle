@@ -36,6 +36,7 @@ dependencies {
 
     // Local project dependencies
     implementation project(':meak-context')
+    implementation project(':meak-controller-api')
 
     // Gson dependencies
     implementation "io.goodforgod:gson-configuration:$gsonConfigurationVersion"

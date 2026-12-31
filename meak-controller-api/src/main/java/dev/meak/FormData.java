@@ -5,6 +5,10 @@ import java.lang.annotation.*;
 /**
  * Binds a Java object to a form in the associated HTML page or frontlet.
  *
+ * <p>Every serialized property reaches the browser, even if the template
+ * never uses it. Mark private data with {@link ServerOnly} or return a DTO
+ * containing only the properties the user may see.</p>
+ *
  * <p>When used on a method, the non-null return value is used to pre-fill the form.
  * When used on a method parameter, the submitted form data is injected into
  * the argument. This is a snapshot of the submitted values. Changing the

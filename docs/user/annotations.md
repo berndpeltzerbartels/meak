@@ -38,6 +38,7 @@ Java pages, frontlets and modals can use package-private classes, constructors a
 | `@DefaultHtmlFile` | Defines a default template file for a package or type. |
 | `@Authenticated` | Protects a page, frontlet, action, or action DTO by login without requiring a named role. See [Security](security.md). |
 | `@Roles` | Protects a page or frontlet by role. See [Security](security.md). |
+| `@ServerOnly` | Keeps a field or record component out of MEAK JSON and rejects client submissions. See [Keep fields on the server](security.md#keep-fields-on-the-server). |
 | `@OwnedBy` | Runs an application-defined ownership guard for a submitted DTO. See [Security](security.md#ownership-checks). |
 | `@RefreshOnUpdateEvents` | Refreshes a page or frontlet when one of the configured update events is fired. See [Events](events.md). |
 | `@MeakBootApplication` | Marks the application entry point for standalone MEAK Boot applications. The main reason is build-time generation: the annotation processor uses this class to generate the `dev.meak.boot.Runner` entry point needed by the Gradle plugin's `meakJar` task. |

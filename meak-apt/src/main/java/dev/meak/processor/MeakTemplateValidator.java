@@ -194,8 +194,8 @@ class MeakTemplateValidator {
             return;
         }
         String fieldBinding = fieldBinding(element);
-        if (fieldBinding != null) {
-            usage.consumeFormField(currentFormDataName, firstPathSegment(fieldBinding), line);
+        if (fieldBinding != null && IDENTIFIER_PATTERN.matcher(firstPathSegment(fieldBinding)).matches()) {
+            usage.consumeFormField(currentFormDataName, unwrapExpression(fieldBinding), line);
         }
     }
 
@@ -688,12 +688,14 @@ class MeakTemplateValidator {
                 continue;
             }
             for (var fieldEntry : formEntry.getValue().entrySet()) {
-                if (!formData.hasField(fieldEntry.getKey())) {
+                String binding = fieldEntry.getKey();
+                if (usesServerOnlyField(formData, propertyPath(binding))) {
+                    errors.add(fieldEntry.getValue(), "Form binding \"" + formData.name() + "." + binding
+                            + "\" targets a @ServerOnly field. Remove this binding from the template.");
+                } else if (!formData.hasField(firstPathSegment(binding))) {
                     errors.add(fieldEntry.getValue(), "Template binds field \"" + fieldEntry.getKey() + "\" on @FormData \"" + formData.name() + "\", but that field does not exist on the form object. Bind a serialized field or record component, not a getter alone.");
-                    if (errors.shouldStop()) {
-                        return;
-                    }
                 }
+                if (errors.shouldStop()) return;
             }
         }
     }
@@ -706,6 +708,12 @@ class MeakTemplateValidator {
             if (model == null) {
                 continue;
             }
+            if (usesServerOnlyField(model, propertyPath.properties())) {
+                errors.add(propertyPath.line(), "Template path \"" + propertyPath.path()
+                        + "\" refers to a @ServerOnly field. It is unavailable in the browser.");
+                if (errors.shouldStop()) return;
+                continue;
+            }
             String invalidProperty = firstInvalidProperty(model, propertyPath.properties());
             if (invalidProperty != null) {
                 errors.add(propertyPath.line(), "Template uses property \"" + invalidProperty + "\" in \"" + propertyPath.path() + "\", but that property does not exist on the bound object. Use a serialized field or record component. A computed getter alone does not send a value to the browser.");
@@ -714,6 +722,17 @@ class MeakTemplateValidator {
                 }
             }
         }
+    }
+
+    private boolean usesServerOnlyField(TemplateDataModel model, List<String> properties) {
+        for (String segment : properties) {
+            if (model == null) return false;
+            model = model.field(firstPathSegment(segment));
+            if (model == null) return false;
+            if (model.serverOnly()) return true;
+            if (segment.contains("[")) model = model.elementModel();
+        }
+        return false;
     }
 
     private String firstInvalidProperty(TemplateDataModel model, List<String> properties) {

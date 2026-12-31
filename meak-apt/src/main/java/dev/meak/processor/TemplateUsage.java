@@ -62,7 +62,7 @@ class TemplateUsage {
     }
 
     void consumeFormField(String formName, String fieldName, int line) {
-        if (isDataName(formName) && isDataName(fieldName)) {
+        if (isDataName(formName) && !fieldName.isBlank()) {
             formFieldLines.computeIfAbsent(formName, ignored -> new LinkedHashMap<>()).putIfAbsent(fieldName, line);
         }
     }

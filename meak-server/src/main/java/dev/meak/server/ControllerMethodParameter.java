@@ -6,6 +6,7 @@ import dev.meak.*;
 import dev.meak.PathVariable;
 import dev.meak.auth.AuthenticationException;
 import dev.meak.deserialize.MainDeserializer;
+import dev.meak.deserialize.AccessDeniedError;
 import dev.meak.deserialize.DeserializationContext;
 import dev.meak.deserialize.InvalidValueError;
 import dev.meak.deserialize.PostProcessingResults;
@@ -204,6 +205,14 @@ class ControllerMethodParameter {
             Upload upload = field.getAnnotation(Upload.class);
             String fieldName = uploadFieldName(upload, field.getName());
             List<UploadedFile> files = RequestContext.getInstance().getRequest().getUploadedFiles(fieldName);
+            if (field.isAnnotationPresent(ServerOnly.class)) {
+                if (!files.isEmpty()) {
+                    var context = new DeserializationContext("/" + formKey + "/" + field.getName(),
+                            field, ServerOnly.class, UserContext.getInstance());
+                    postProcessingResults.add(new AccessDeniedError(context, "Cannot upload a @ServerOnly field", false));
+                }
+                continue;
+            }
             validateUploadSize(upload, files, field, "/" + formKey + "/" + field.getName(), postProcessingResults);
             FieldUtil.setFieldValue(formData, field, convertUploadValue(field.getType(), files));
         }

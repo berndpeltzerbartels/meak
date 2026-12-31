@@ -24,7 +24,10 @@ public class GsonFactory {
     @Bean
     @Deprecated// TODO alle Injektionen von Gson durch Wrapper ersetzen und diese Bean löschen
     public Gson gson() {
+        var protectedFields = new ServerOnlyFields();
         return new GsonConfiguration().builder()
+                .setExclusionStrategies(protectedFields)
+                .registerTypeAdapterFactory(protectedFields)
                 .serializeNulls() // Enable null serialization for SessionStorage deletion behavior
                 .registerTypeAdapter(Duration.class, new JsonSerializer<Duration>() {
                     @Override
@@ -52,6 +55,7 @@ public class GsonFactory {
                                 if (isGetter(method) && !isEnumBuiltInMethod(method)) {
                                     try {
                                         String propertyName = getPropertyName(method);
+                                        if (isServerOnly(src.getDeclaringClass(), propertyName)) continue;
                                         Object value = method.invoke(src);
                                         obj.add(propertyName, context.serialize(value));
                                     } catch (Exception e) {
@@ -67,6 +71,13 @@ public class GsonFactory {
                     }
                 })
                 .create();
+    }
+
+    private boolean isServerOnly(Class<?> type, String property) {
+        for (var field : type.getDeclaredFields()) {
+            if (field.getName().equals(property)) return field.isAnnotationPresent(dev.meak.ServerOnly.class);
+        }
+        return false;
     }
 
     /**

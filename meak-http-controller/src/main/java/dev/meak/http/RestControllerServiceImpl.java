@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import lombok.extern.java.Log;
 import dev.meak.validation.RequestBodyValidator;
+import dev.meak.ServerOnly;
+import dev.meak.gson.ServerOnlyInputException;
 import dev.meak.Upload;
 import dev.meak.UploadConfiguration;
 import dev.meak.UploadedFile;
@@ -17,6 +19,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.logging.Level;
@@ -235,6 +238,9 @@ public class RestControllerServiceImpl implements RestControllerService {
         Object[] args;
         try {
             args = prepareParameters(method, request, response, match);
+        } catch (ServerOnlyInputException denied) {
+            badRequest(response, Map.of("$", List.of("server.only")));
+            return;
         } catch (com.google.gson.JsonParseException invalidJson) {
             badRequest(response, Map.of("$", List.of("invalid.json")));
             return;
@@ -419,7 +425,7 @@ public class RestControllerServiceImpl implements RestControllerService {
         }
 
         return switch (bodyType) {
-            case JSON -> handleJsonBody(targetType, bodyString);
+            case JSON -> handleJsonBody(param.getParameterizedType(), bodyString);
             case TEXT -> TypeUtils.convertSimple(bodyString, targetType);
             case FORM_URLENCODED -> handleFormUrlEncodedBody(targetType, request.getFormParameters());
             default -> throw new UnsupportedOperationException("Unsupported BodyType: " + bodyType);
@@ -465,7 +471,7 @@ public class RestControllerServiceImpl implements RestControllerService {
         throw new IllegalArgumentException("@Upload supports only UploadedFile, List<UploadedFile>, byte[], and String. Unsupported type: " + targetType.getName());
     }
 
-    private Object handleJsonBody(Class<?> targetType, String bodyString) {
+    private Object handleJsonBody(Type targetType, String bodyString) {
         if (targetType.equals(String.class)) {
             return bodyString;
         }
@@ -482,6 +488,14 @@ public class RestControllerServiceImpl implements RestControllerService {
 
         Object targetObject = ClassUtils.newInstance(targetType);
         for (FormFieldBinding binding : getOrBuildFormBindings(targetType)) {
+            if (binding.field().isAnnotationPresent(ServerOnly.class)) {
+                var alias = binding.field().getAnnotation(SerializedName.class);
+                if (formParameters.containsKey(binding.field().getName()) || formParameters.containsKey(binding.paramName())
+                        || (alias != null && Arrays.stream(alias.alternate()).anyMatch(formParameters::containsKey))) {
+                    throw new ServerOnlyInputException();
+                }
+                continue;
+            }
             String raw = formParameters.get(binding.paramName());
             if (raw == null) {
                 continue;

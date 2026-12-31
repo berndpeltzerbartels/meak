@@ -384,19 +384,17 @@ public class MeakTemplateProcessor extends AbstractProcessor {
             return List.of(new TemplateField("value", inputType(type)));
         }
         List<TemplateField> fields = recordFields(typeElement);
-        if (!fields.isEmpty()) {
-            return fields;
-        }
+        if (typeElement.getKind() == ElementKind.RECORD) return fields;
         fields = memberFields(typeElement);
-        if (!fields.isEmpty()) {
-            return fields;
-        }
+        if (!fields.isEmpty() || typeElement.getEnclosedElements().stream()
+                .anyMatch(field -> hasAnnotation(field, "dev.meak.ServerOnly"))) return fields;
         return List.of(new TemplateField("value", "text"));
     }
 
     private List<TemplateField> recordFields(TypeElement type) {
         List<TemplateField> fields = new ArrayList<>();
         for (RecordComponentElement component : type.getRecordComponents()) {
+            if (hasAnnotation(component, "dev.meak.ServerOnly")) continue;
             fields.add(new TemplateField(component.getSimpleName().toString(), inputType(component.asType())));
         }
         return fields;
@@ -406,6 +404,7 @@ public class MeakTemplateProcessor extends AbstractProcessor {
         List<TemplateField> fields = new ArrayList<>();
         for (Element enclosedElement : type.getEnclosedElements()) {
             if (enclosedElement.getKind() == ElementKind.FIELD && !enclosedElement.getModifiers().contains(Modifier.STATIC)) {
+                if (hasAnnotation(enclosedElement, "dev.meak.ServerOnly")) continue;
                 fields.add(new TemplateField(enclosedElement.getSimpleName().toString(), inputType(enclosedElement.asType())));
             }
         }

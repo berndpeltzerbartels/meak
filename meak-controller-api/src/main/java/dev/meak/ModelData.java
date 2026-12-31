@@ -8,6 +8,10 @@ import java.lang.annotation.Target;
 /**
  * Marks a method as a data source for a page or frontlet.
  *
+ * <p>Every serialized property reaches the browser, even if the template
+ * never uses it. Mark private data with {@link ServerOnly} or return a DTO
+ * containing only the properties the user may see.</p>
+ *
  * <p>The returned object will be made available as the model during rendering,
  * and is typically used to populate the corresponding HTML template.</p>
  *

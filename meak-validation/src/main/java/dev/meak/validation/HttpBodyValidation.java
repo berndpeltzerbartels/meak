@@ -1,5 +1,6 @@
 package dev.meak.validation;
 
+import dev.meak.ServerOnly;
 import dev.meak.UserContext;
 import dev.meak.context.Component;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ class HttpBodyValidation implements RequestBodyValidator {
         if (body == null) return Map.of("$", List.of("validation.mandatory"));
         for (Class<?> type = body.getClass(); type != null && !type.getPackageName().startsWith("java."); type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
+                if (field.isAnnotationPresent(ServerOnly.class)) continue;
                 if (Modifier.isStatic(field.getModifiers()) || Modifier.isTransient(field.getModifiers()) || field.isSynthetic()) continue;
                 try {
                     field.setAccessible(true);
