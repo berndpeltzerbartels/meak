@@ -66,6 +66,24 @@ class AnnotationIntegrationTest {
         assertThat(optionalResponse.getData()).containsEntry("optionalResult", "missing");
     }
 
+    @Test
+    void allElementsMandatoryRejectsAMissingListEntryBeforeSave() {
+        var context = IntegrationTestContext.builder().withSingleton(AnnotationValidationPage.class).build();
+        var frontend = context.getSingleton(FrontendServiceImpl.class);
+        RequestContext.createInstance(null, null);
+        try {
+            var response = frontend.processActionRequest(saveRequest("""
+                    {"dueDate":"31.12.2026","email":"test@example.com","name":"Ada","numbers":[1,null,3]}
+                    """));
+            assertThat(response.getStatus()).isEqualTo(422);
+            assertThat(response.getValidatorMessages().getMessages().keySet())
+                    .anySatisfy(key -> assertThat(key).contains("numbers"));
+            assertThat(context.getSingleton(AnnotationValidationPage.class).getSavedForm()).isNull();
+        } finally {
+            RequestContext.clear();
+        }
+    }
+
     private ClientRequest saveRequest(String formJson) {
         var request = baseRequest();
         request.setAction("save");

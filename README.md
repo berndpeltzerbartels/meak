@@ -569,7 +569,7 @@ attribute.
 - [Forms](docs/user/tags-and-attributes.md#forms)
 - [Validation message tags and attributes](docs/user/tags-and-attributes.md#validation-messages)
 - [Error highlighting with `m:error-class` and `m:error-style`](docs/user/tags-and-attributes.md#validation-messages)
-- [Dynamic classes with `m:class`](docs/user/tags-and-attributes.md#dynamic-classes)
+- [Selection styling with `m:selection-class` and `m:selection-group`](docs/user/tags-and-attributes.md#dynamic-classes)
 - [Client state and storage bindings](docs/user/tags-and-attributes.md#client-state)
 - [Raw trusted content with `m:raw`](docs/user/tags-and-attributes.md#raw-content)
 
@@ -783,6 +783,7 @@ Annotations are grouped by module. For names shared by multiple modules, such as
 - [`@Roles`](docs/user/security.md#page-and-action-roles)
 - [`@Route`](docs/user/routers.md#how-routing-works)
 - [`@Router`](docs/user/routers.md)
+- [`@ServerOnly`](docs/user/security.md#keep-fields-on-the-server)
 - [`@SessionStorage`](docs/user/annotations.md#browser-storage-parameters)
 - [`@SharedValue`](docs/user/annotations.md#shared-values)
 - [`@Title`](docs/user/annotations.md#method-annotations)

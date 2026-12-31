@@ -43,3 +43,8 @@ function readBodyChildArray(html) {
     }
     return arr;
 }
+
+// Same-origin requests made directly by client handlers, including m:logout.
+async function fetch(uri, options = {}) {
+    return backendBridge.invokeBackend(options.method || 'GET', uri, options.headers || {}, options.body ?? null);
+}
