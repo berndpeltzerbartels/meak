@@ -1,10 +1,9 @@
 package dev.meak.http;
 
 import com.google.gson.Gson;
-import com.google.gson.annotations.SerializedName;
+import dev.meak.gson.HttpJsonReader;
 import lombok.extern.java.Log;
 import dev.meak.validation.RequestBodyValidator;
-import dev.meak.ServerOnly;
 import dev.meak.gson.ServerOnlyInputException;
 import dev.meak.Upload;
 import dev.meak.UploadConfiguration;
@@ -15,7 +14,6 @@ import dev.meak.utils.lang.FieldUtil;
 import dev.meak.utils.lang.MethodUtils;
 import dev.meak.utils.lang.TypeUtils;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
@@ -66,12 +64,6 @@ public class RestControllerServiceImpl implements RestControllerService {
      * Prevents per-request streaming over all controllers.
      */
     private Map<Class<?>, Object> controllerByClass;
-
-    /**
-     * Cache: form target type -> binding fields
-     * Prevents repeated reflection scanning for every form request.
-     */
-    private final Map<Class<?>, List<FormFieldBinding>> formBindingCache = new HashMap<>();
 
     @Init
     void initMethods() {
@@ -478,7 +470,7 @@ public class RestControllerServiceImpl implements RestControllerService {
         if (bodyString == null || bodyString.isBlank()) {
             return null;
         }
-        return gson.fromJson(bodyString, targetType);
+        return HttpJsonReader.read(gson, bodyString, targetType);
     }
 
     private Object handleFormUrlEncodedBody(Class<?> targetType, Map<String, String> formParameters) {
@@ -486,16 +478,12 @@ public class RestControllerServiceImpl implements RestControllerService {
             return formParameters;
         }
 
+        var form = FormBindings.forType(targetType);
+        if (!form.forbidden().isEmpty() && !Collections.disjoint(form.forbidden(), formParameters.keySet())) {
+            throw new ServerOnlyInputException();
+        }
         Object targetObject = ClassUtils.newInstance(targetType);
-        for (FormFieldBinding binding : getOrBuildFormBindings(targetType)) {
-            if (binding.field().isAnnotationPresent(ServerOnly.class)) {
-                var alias = binding.field().getAnnotation(SerializedName.class);
-                if (formParameters.containsKey(binding.field().getName()) || formParameters.containsKey(binding.paramName())
-                        || (alias != null && Arrays.stream(alias.alternate()).anyMatch(formParameters::containsKey))) {
-                    throw new ServerOnlyInputException();
-                }
-                continue;
-            }
+        for (var binding : form.fields()) {
             String raw = formParameters.get(binding.paramName());
             if (raw == null) {
                 continue;
@@ -504,25 +492,6 @@ public class RestControllerServiceImpl implements RestControllerService {
             FieldUtil.setFieldValue(targetObject, binding.field(), converted);
         }
         return targetObject;
-    }
-
-    private List<FormFieldBinding> getOrBuildFormBindings(Class<?> targetType) {
-        List<FormFieldBinding> cached = formBindingCache.get(targetType);
-        if (cached != null) {
-            return cached;
-        }
-
-        List<FormFieldBinding> bindings = new ArrayList<>();
-        Collection<Field> fields = FieldUtil.getAllFields(targetType);
-
-        for (Field field : fields) {
-            SerializedName serializedName = field.getAnnotation(SerializedName.class);
-            String paramName = (serializedName != null) ? serializedName.value() : field.getName();
-            bindings.add(new FormFieldBinding(field, paramName));
-        }
-
-        formBindingCache.put(targetType, bindings);
-        return bindings;
     }
 
     private Object handleHeader(Parameter param, HttpRequest request) {
@@ -610,8 +579,5 @@ public class RestControllerServiceImpl implements RestControllerService {
     }
 
     record ControllerInvocationContext(Object controllerInstance, Method method, MethodMatchResult matchResult) {
-    }
-
-    private record FormFieldBinding(Field field, String paramName) {
     }
 }

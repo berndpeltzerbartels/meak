@@ -69,6 +69,24 @@ class DeserializationTest {
         assertThat(value.quota()).isZero();
     }
 
+    record Batch(@Mandatory String label, int count, @ServerOnly boolean internal) {}
+
+    @Test
+    void cachedBindingsKeepValuesAndMandatoryStateLocalToEachInput() {
+        for (int i = 0; i < 3; i++) {
+            var results = new PostProcessingResults();
+            var value = mainDeserializer.deserialize("{\"count\":2,\"label\":\"ok\"}", Batch.class, userContext, results);
+            assertThat(value).isEqualTo(new Batch("ok", 2, false));
+            assertThat(results.getResults()).isEmpty();
+            var missing = mainDeserializer.deserialize("{}", Batch.class, userContext, results);
+            assertThat(missing).isEqualTo(new Batch(null, 0, false));
+            assertThat(results.postProcessingResults(InvalidValueError.class)).hasSize(2);
+            var nulls = new PostProcessingResults();
+            mainDeserializer.deserialize("{\"label\":null,\"count\":null}", Batch.class, userContext, nulls);
+            assertThat(nulls.postProcessingResults(InvalidValueError.class)).hasSize(2);
+        }
+    }
+
     static class Names {
         @Mandatory String required;
         String optional;

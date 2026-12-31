@@ -2,7 +2,6 @@ package dev.meak.deserialize;
 
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
-import lombok.RequiredArgsConstructor;
 import dev.meak.OwnershipGuard;
 import dev.meak.ServerOnly;
 import dev.meak.UserContext;
@@ -11,12 +10,11 @@ import dev.meak.utils.lang.ClassUtils;
 import dev.meak.utils.lang.CollectionUtils;
 import dev.meak.utils.lang.FieldUtil;
 import dev.meak.validation.Mandatory;
+import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 import java.lang.reflect.*;
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static dev.meak.deserialize.DefaultDeserializationErrorType.MISSING_MANDATORY_PROPERTY;
 
@@ -26,183 +24,155 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
 
     private final List<OwnershipGuard<?>> ownershipGuards;
 
-    @Override
-    public boolean matches(JsonToken token, AnnotatedElement target) {
-        return token.equals(JsonToken.BEGIN_OBJECT);
-    }
+    private record Property(String name, AnnotatedElement target, int argument, int requiredIndex,
+                            boolean serverOnly) {}
 
-    @Override
-    public Optional<Object> deserialize(JsonReader reader,
-                                        String path,
-                                        AnnotatedElement target,
-                                        UserContext userContext,
-                                        MainDeserializer mainDeserializer,
-                                        PostProcessingResults results) throws IOException {
-        var objectType = getType(target);
-        if (objectType.isRecord()) {
-            try {
-                return deserializeRecord(objectType, reader, path, target, userContext, mainDeserializer, results);
-            } catch (IOException | IllegalAccessException | InstantiationException | NoSuchMethodException |
-                     InvocationTargetException e) {
-                throw new RuntimeException("Error deserializing record: " + objectType.getName(), e);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+    // Only metadata is shared. Each invocation gets its own constructor arguments and presence flags.
+    private static final class Binding {
+        final Map<String, Property> properties = new HashMap<>();
+        final List<Property> required = new ArrayList<>();
+        final List<Field> containers = new ArrayList<>();
+        final Constructor<?> constructor;
+        final Object[] defaults;
+
+        Binding(Class<?> type) throws NoSuchMethodException {
+            if (type.isRecord()) {
+                var components = type.getRecordComponents();
+                var types = new Class<?>[components.length];
+                defaults = new Object[components.length];
+                for (int i = 0; i < components.length; i++) {
+                    var component = components[i];
+                    types[i] = component.getType();
+                    if (types[i].isPrimitive()) defaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
+                    add(component.getName(), component, types[i], i);
+                }
+                constructor = type.getDeclaredConstructor(types);
+                constructor.setAccessible(true);
+            } else {
+                Constructor<?> noArgs;
+                try {
+                    noArgs = type.getDeclaredConstructor();
+                    noArgs.setAccessible(true);
+                } catch (NoSuchMethodException e) {
+                    noArgs = null; // Preserve ClassUtils' fallback for classes with parameterized constructors.
+                }
+                constructor = noArgs;
+                defaults = null;
+                for (Field field : FieldUtil.getAllFields(type)) {
+                    var property = add(field.getName(), field, field.getType(), -1);
+                    if (!property.serverOnly() && (field.getType().isArray() || Collection.class.isAssignableFrom(field.getType()))) {
+                        containers.add(field);
+                    }
+                }
             }
-        } else {
-            return deserializeObject(objectType, reader, path, target, userContext, mainDeserializer, results);
+        }
+
+        Object construct(Object[] args) {
+            try {
+                return constructor.newInstance(args);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Error deserializing " + constructor.getDeclaringClass(), e);
+            }
+        }
+
+        private Property add(String name, AnnotatedElement target, Class<?> type, int argument) {
+            boolean serverOnly = target.isAnnotationPresent(ServerOnly.class);
+            boolean mandatory = !serverOnly && (target.isAnnotationPresent(Mandatory.class)
+                    || (type.isPrimitive() && type != boolean.class));
+            var property = new Property(name, target, argument, mandatory ? required.size() : -1, serverOnly);
+            if (properties.put(name, property) != null) throw new IllegalStateException("Duplicate field " + name);
+            if (mandatory) required.add(property);
+            return property;
         }
     }
 
-    private Optional<Object> deserializeObject(Class<?> objectType,
-                                               JsonReader reader,
-                                               String path,
-                                               AnnotatedElement target,
-                                               UserContext userContext,
-                                               MainDeserializer mainDeserializer,
-                                               PostProcessingResults results) throws IOException {
-        var o = ClassUtils.newInstance(objectType);
-        var mandatoryFields = getMandatoryFields(objectType);
-        var fieldMap = fieldMap(objectType);
+    private static final ClassValue<Binding> BINDINGS = new ClassValue<>() {
+        @Override
+        protected Binding computeValue(Class<?> type) {
+            try {
+                return new Binding(type);
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("Missing canonical constructor for " + type, e);
+            }
+        }
+    };
+
+    @Override
+    public boolean matches(JsonToken token, AnnotatedElement target) {
+        return token == JsonToken.BEGIN_OBJECT;
+    }
+
+    @Override
+    public Optional<Object> deserialize(JsonReader reader, String path, AnnotatedElement target,
+                                        UserContext userContext, MainDeserializer mainDeserializer,
+                                        PostProcessingResults results) throws IOException {
+        var type = getType(target);
+        var binding = BINDINGS.get(type);
+        boolean record = binding.defaults != null;
+        Object object = null;
+        if (!record) object = binding.constructor == null ? ClassUtils.newInstance(type) : binding.construct(null);
+        Object[] args = record ? binding.defaults.clone() : null;
+        boolean[] present = binding.required.isEmpty() ? null : new boolean[binding.required.size()];
+
         reader.beginObject();
         while (reader.hasNext()) {
             var name = reader.nextName();
-            if (!fieldMap.containsKey(name)) {
-                throw new IllegalArgumentException("no field named '" + name + "' present in " + o.getClass());
+            var property = binding.properties.get(name);
+            if (property == null) {
+                if (!record) throw new IllegalArgumentException("no field named '" + name + "' present in " + type);
+                reader.skipValue();
+                continue;
             }
-            var field = fieldMap.get(name);
-            mandatoryFields.remove(field);
-            mainDeserializer.deserialize(reader, path(path, field), field, userContext, results)
-                    .ifPresent(fieldValue -> FieldUtil.setFieldValue(o, field, fieldValue));
+            if (property.requiredIndex() >= 0) {
+                // @Mandatory handles explicit null in MainDeserializer. Implicitly required
+                // primitive components also need an error when the supplied value is null.
+                present[property.requiredIndex()] = reader.peek() != JsonToken.NULL
+                        || property.target().isAnnotationPresent(Mandatory.class);
+            }
+            String fieldPath = path + "/" + name;
+            if (property.serverOnly()) {
+                MainDeserializer.denyServerOnly(reader, fieldPath, property.target(), userContext, results);
+                continue;
+            }
+            var value = mainDeserializer.deserialize(reader, fieldPath, property.target(), userContext, results).orElse(null);
+            if (record) {
+                // A primitive component cannot receive null, including an unchecked checkbox.
+                int index = property.argument();
+                args[index] = value == null ? binding.defaults[index] : value;
+            } else if (value != null) {
+                FieldUtil.setFieldValue(object, (Field) property.target(), value);
+            }
         }
         reader.endObject();
-        // We need this in case the field is not present in the JSON:
-        mandatoryFields.forEach(field -> {
-            var context = new DeserializationContext(path(path, field), field, Mandatory.class, userContext);
-            results.add(new InvalidValueError(context, MISSING_MANDATORY_PROPERTY.getMessageKey(), MISSING_MANDATORY_PROPERTY.getGlobalMessageKey(), o));
-        });
-        var object = fixEmptyArrays(o);
+
+        for (int i = 0; i < binding.required.size(); i++) {
+            if (present[i]) continue;
+            var missing = binding.required.get(i);
+            var context = new DeserializationContext(path + "/" + missing.name(), missing.target(), Mandatory.class, userContext);
+            results.add(new InvalidValueError(context, MISSING_MANDATORY_PROPERTY.getMessageKey(),
+                    MISSING_MANDATORY_PROPERTY.getGlobalMessageKey(), object));
+        }
+        if (record) {
+            object = binding.construct(args);
+        } else {
+            for (int i = 0; i < binding.containers.size(); i++) {
+                initializeContainer(object, binding.containers.get(i));
+            }
+        }
         new OwnershipCheck(ownershipGuards).checkObject(path, target, object, userContext, results);
         return Optional.of(object);
     }
 
-
-    private Optional<Object> deserializeRecord(Class<?> clazz,
-                                               JsonReader reader,
-                                               String path,
-                                               AnnotatedElement target,
-                                               UserContext userContext,
-                                               MainDeserializer mainDeserializer,
-                                               PostProcessingResults results) throws IOException, IllegalAccessException, InstantiationException, NoSuchMethodException, InvocationTargetException {
-        Map<String, RecordComponent> components = Arrays.stream(clazz.getRecordComponents())
-                .collect(Collectors.toMap(RecordComponent::getName, Function.identity()));
-
-        Map<String, Object> values = new HashMap<>();
-
-        reader.beginObject();
-        while (reader.peek() != JsonToken.END_OBJECT) {
-            String name = reader.nextName();
-            RecordComponent component = components.get(name);
-            if (component == null) {
-                reader.skipValue();
-                continue;
-            }
-            Object value = mainDeserializer.deserialize(reader, path(path, component), component, userContext, results).orElse(null);
-            if (!component.isAnnotationPresent(ServerOnly.class)) values.put(name, value);
-        }
-        reader.endObject();
-
-        // Collect mandatory component names for validation
-        Set<String> mandatoryComponentNames = Arrays.stream(clazz.getRecordComponents())
-                .filter(c -> !c.isAnnotationPresent(ServerOnly.class))
-                .filter(c -> c.isAnnotationPresent(Mandatory.class) || (c.getType().isPrimitive() && !c.getType().equals(Boolean.TYPE)))
-                .map(RecordComponent::getName)
-                .collect(Collectors.toSet());
-
-        Object[] args = new Object[components.size()];
-        Class<?>[] types = new Class<?>[components.size()];
-        int i = 0;
-        for (RecordComponent component : clazz.getRecordComponents()) {
-            String componentName = component.getName();
-            Class<?> componentType = component.getType();
-
-            if (values.containsKey(componentName)) {
-                // Unchecked checkboxes are sent as null. A primitive record component cannot receive null.
-                Object value = values.get(componentName);
-                args[i] = componentType == boolean.class && value == null ? Boolean.FALSE : value;
-            } else {
-                // Missing field - check if mandatory
-                if (mandatoryComponentNames.contains(componentName)) {
-                    var context = new DeserializationContext(path + "/" + componentName, component, Mandatory.class, userContext);
-                    results.add(new InvalidValueError(context, MISSING_MANDATORY_PROPERTY.getMessageKey(), MISSING_MANDATORY_PROPERTY.getGlobalMessageKey(), null));
-                }
-
-                // Provide default value for constructor
-                if (componentType.isPrimitive()) {
-                    // Default values for primitives
-                    if (componentType == int.class) args[i] = 0;
-                    else if (componentType == long.class) args[i] = 0L;
-                    else if (componentType == double.class) args[i] = 0.0;
-                    else if (componentType == float.class) args[i] = 0.0f;
-                    else if (componentType == boolean.class) args[i] = false;
-                    else if (componentType == byte.class) args[i] = (byte) 0;
-                    else if (componentType == short.class) args[i] = (short) 0;
-                    else if (componentType == char.class) args[i] = '\0';
-                } else {
-                    // null for reference types
-                    args[i] = null;
-                }
-            }
-            types[i] = componentType;
-            i++;
-        }
-
-        Constructor<?> constructor = clazz.getDeclaredConstructor(types);
-        constructor.setAccessible(true);
-        var record = constructor.newInstance(args);
-        new OwnershipCheck(ownershipGuards).checkObject(path, target, record, userContext, results);
-        return Optional.of(record);
-    }
-
-
-    private Set<Field> getMandatoryFields(Class<?> objectType) {
-        return FieldUtil.getAllFields(objectType).stream()
-                .filter(f -> !f.isAnnotationPresent(ServerOnly.class))
-                .filter(f -> f.isAnnotationPresent(Mandatory.class) || (f.getType().isPrimitive() && !f.getType().equals(Boolean.TYPE)))
-                .collect(Collectors.toSet());
+    @SuppressWarnings("unchecked")
+    private static void initializeContainer(Object object, Field field) {
+        if (FieldUtil.getFieldValue(object, field) != null) return;
+        var type = field.getType();
+        FieldUtil.setFieldValue(object, field, type.isArray() ? Array.newInstance(type.getComponentType(), 0)
+                : CollectionUtils.emptyInstance((Class<? extends Collection<?>>) type));
     }
 
     @Override
     public DeserializerPriority getPriority() {
         return DeserializerPriority.FRAMEWORK_LOW;
     }
-
-    private Map<String, Field> fieldMap(Class<?> objectType) {
-        return FieldUtil.getAllFields(objectType).stream().collect(Collectors.toMap(Field::getName, Function.identity()));
-    }
-
-    private String path(String path, Field field) {
-        return path + "/" + getName(field);
-    }
-
-    private String path(String path, RecordComponent component) {
-        return path + "/" + component.getName();
-    }
-
-    @SuppressWarnings("unchecked")
-    private Object fixEmptyArrays(Object o) {
-        for (Field field : FieldUtil.getAllFields(o.getClass())) {
-            if (field.isAnnotationPresent(ServerOnly.class)) continue;
-            if (field.getType().isArray() && FieldUtil.getFieldValue(o, field) == null) {
-                field.setAccessible(true);
-                FieldUtil.setFieldValue(o, field, Array.newInstance(field.getType().getComponentType(), 0));
-
-            } else if (Collection.class.isAssignableFrom(field.getType()) && FieldUtil.getFieldValue(o, field) == null) {
-                Class<? extends Collection<?>> fieldType = (Class<? extends Collection<?>>) field.getType();
-                FieldUtil.setFieldValue(o, field, CollectionUtils.emptyInstance(fieldType));
-            }
-        }
-        return o;
-    }
-
-
 }

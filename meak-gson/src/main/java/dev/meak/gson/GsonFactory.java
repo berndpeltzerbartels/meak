@@ -10,7 +10,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
 import java.time.Duration;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -45,55 +47,53 @@ public class GsonFactory {
                 .registerTypeHierarchyAdapter(Enum.class, new JsonSerializer<Enum<?>>() {
                     @Override
                     public JsonElement serialize(Enum<?> src, Type typeOfSrc, JsonSerializationContext context) {
-                        // Check if enum has additional fields (beyond name/ordinal)
-                        if (hasAdditionalFields(src.getClass())) {
-                            JsonObject obj = new JsonObject();
-                            obj.addProperty("name", src.name());
-
-                            // Serialize all public getters
-                            for (Method method : src.getClass().getMethods()) {
-                                if (isGetter(method) && !isEnumBuiltInMethod(method)) {
-                                    try {
-                                        String propertyName = getPropertyName(method);
-                                        if (isServerOnly(src.getDeclaringClass(), propertyName)) continue;
-                                        Object value = method.invoke(src);
-                                        obj.add(propertyName, context.serialize(value));
-                                    } catch (Exception e) {
-                                        // Skip this property on error
-                                    }
-                                }
+                        var layout = ENUMS.get(src.getClass());
+                        if (!layout.structured()) return new JsonPrimitive(src.name());
+                        var obj = new JsonObject();
+                        obj.addProperty("name", src.name());
+                        for (var getter : layout.getters()) {
+                            try {
+                                obj.add(getter.name(), context.serialize(getter.method().invoke(src)));
+                            } catch (Exception ignored) {
+                                // Preserve the existing behavior for failing getters.
                             }
-                            return obj;
-                        } else {
-                            // Simple enum without additional fields - return as string
-                            return new JsonPrimitive(src.name());
                         }
+                        return obj;
                     }
                 })
                 .create();
     }
 
-    private boolean isServerOnly(Class<?> type, String property) {
-        for (var field : type.getDeclaredFields()) {
-            if (field.getName().equals(property)) return field.isAnnotationPresent(dev.meak.ServerOnly.class);
-        }
-        return false;
-    }
+    private record Getter(String name, Method method) {}
+    private record EnumLayout(boolean structured, List<Getter> getters) {}
 
-    /**
-     * Checks if an enum class has additional fields beyond the standard enum fields (name, ordinal).
-     */
-    private boolean hasAdditionalFields(Class<?> enumClass) {
-        return Arrays.stream(enumClass.getDeclaredFields())
-                .anyMatch(field -> !field.isSynthetic() &&
-                        !field.isEnumConstant() &&
-                        !Modifier.isStatic(field.getModifiers()));
-    }
+    private static final ClassValue<EnumLayout> ENUMS = new ClassValue<>() {
+        @Override
+        protected EnumLayout computeValue(Class<?> type) {
+            boolean structured = false;
+            var hidden = new HashSet<String>();
+            for (Class<?> c = type; c != Enum.class; c = c.getSuperclass()) {
+                for (var field : c.getDeclaredFields()) {
+                    if (field.isAnnotationPresent(dev.meak.ServerOnly.class)) hidden.add(field.getName());
+                    if (c == type && !field.isSynthetic() && !field.isEnumConstant()
+                            && !Modifier.isStatic(field.getModifiers())) structured = true;
+                }
+            }
+            if (!structured) return new EnumLayout(false, List.of());
+            var getters = new ArrayList<Getter>();
+            for (var method : type.getMethods()) {
+                if (!isGetter(method) || isEnumBuiltInMethod(method)) continue;
+                String name = getPropertyName(method);
+                if (!hidden.contains(name)) getters.add(new Getter(name, method));
+            }
+            return new EnumLayout(true, List.copyOf(getters));
+        }
+    };
 
     /**
      * Checks if a method is a getter (public, no parameters, non-void return, starts with get/is).
      */
-    private boolean isGetter(Method method) {
+    private static boolean isGetter(Method method) {
         if (!Modifier.isPublic(method.getModifiers())) {
             return false;
         }
@@ -111,7 +111,7 @@ public class GsonFactory {
     /**
      * Checks if a method is a built-in enum method (name, ordinal, etc.).
      */
-    private boolean isEnumBuiltInMethod(Method method) {
+    private static boolean isEnumBuiltInMethod(Method method) {
         String name = method.getName();
         return "name".equals(name) ||
                 "ordinal".equals(name) ||
@@ -122,7 +122,7 @@ public class GsonFactory {
     /**
      * Extracts property name from getter method name.
      */
-    private String getPropertyName(Method method) {
+    private static String getPropertyName(Method method) {
         String name = method.getName();
         if (name.startsWith("get")) {
             return Character.toLowerCase(name.charAt(3)) + name.substring(4);

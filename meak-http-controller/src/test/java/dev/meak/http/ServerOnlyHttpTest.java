@@ -18,13 +18,20 @@ import static org.mockito.Mockito.*;
 class ServerOnlyHttpTest {
     static class User {
         String name;
+
         @ServerOnly @SerializedName(value = "privileged", alternate = "legacy")
         boolean admin = true;
     }
 
+    record Tree(Map<String, String> labels, Map<String, User> children, @ServerOnly int quota) {}
+
     @Controller("/account")
     static class Endpoint {
         int calls;
+
+        @Post("/tree")
+        @Produces(ContentType.JSON)
+        public Tree tree(@RequestBody Tree value) { calls++; return value; }
 
         @Post("/json")
         @Produces(ContentType.JSON)
@@ -65,6 +72,26 @@ class ServerOnlyHttpTest {
         when(response.getContentType()).thenReturn(path.equals("form") ? ContentType.FORM_URLENCODED : ContentType.JSON);
         service.doInvocation(request, response);
         return response;
+    }
+
+    @Test
+    void rejectsForbiddenNameBeforeParsingItsValue() {
+        var response = post("json", "{\"legacy\":", Map.of());
+        verify(response).setStatusCode(400);
+        verify(response).setBody("{\"errors\":{\"$\":[\"server.only\"]}}");
+        assertEquals(0, endpoint.calls);
+    }
+
+    @Test
+    void scopesGuardsToTypedObjectsAndRejectsTrailingData() {
+        String valid = "{\"labels\":{\"quota\":\"ok\"},\"ignored\":{\"quota\":7},\"children\":{\"admin\":{\"name\":\"Ada\"}}}";
+        for (String invalid : List.of(valid + " {}", valid.replace("\"name\"", "\"legacy\""),
+                valid.substring(0, valid.length() - 1) + ",\"quota\":null}")) {
+            verify(post("tree", invalid, Map.of())).setStatusCode(400);
+        }
+        assertEquals(0, endpoint.calls);
+        post("tree", valid, Map.of());
+        assertEquals(1, endpoint.calls);
     }
 
     @Test

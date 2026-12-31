@@ -6,6 +6,10 @@
 
 - Mark fields and record components with `@ServerOnly` to omit them from MEAK JSON and reject submitted values. Template generation skips these fields and `meakValidate` reports bindings to them.
 
+### Changed
+
+- Form and action binding reuses field and record metadata, including for types without protected fields. Typed HTTP JSON requests reject protected names while reading the body, without building an intermediate JSON tree.
+
 ## 0.7.2
 
 ### Fixed
