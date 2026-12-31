@@ -1,7 +1,5 @@
 package dev.meak.context;
 
-import dev.meak.test.js.Array;
-
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -103,7 +101,6 @@ public class BrowserFunctions {
 
 
     public static final Map<String, Object> BINDINGS = Map.of(
-            "Array", new Array(),
             "isFloat", isFloatFunction,
             "isInt", isIntFunction,
             "isNaN", isNaNFunction,

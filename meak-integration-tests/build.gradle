@@ -48,6 +48,7 @@ dependencies {
 
     // Local test dependencies
     testImplementation project(":meak-test")
+    testImplementation project(":meak-boot-test-jupiter")
     testImplementation project(":meak-gson")
     testImplementation project(":meak-http-controller")
     testImplementation project(":meak-theme")
