@@ -20,7 +20,7 @@ Use the Kotlin JVM plugin together with the MEAK Gradle plugin:
 plugins {
     id "java"
     id "org.jetbrains.kotlin.jvm" version "2.0.21"
-    id "dev.meak.plugin" version "0.7.2"
+    id "dev.meak.plugin" version "0.8.0"
 }
 
 repositories {

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 ### Added
 
@@ -20,6 +20,17 @@
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.
 - The JUnit extension reports invalid `@Captor` field types during test setup.
+
+### Migration
+
+- Upgrade all MEAK modules together and restart each instance. Review class-level and method-level access annotations on HTTP controllers. Callers must handle HTTP 401 for a missing login and HTTP 403 for insufficient roles.
+- If you customize the theme, check header logos and contrast on small screens. See the [theme guide](docs/user/advanced/theme.md) for overrides and full replacement.
+
+## 0.7.3
+
+### Security
+
+- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint. Upgrade all MEAK modules together and restart the application.
 
 ## 0.7.2
 
