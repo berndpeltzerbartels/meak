@@ -23,6 +23,21 @@ class ServerOnlyTest {
     }
     record Group(List<Account> members, @ServerOnly int quota) {}
 
+    record Envelope<T>(T data) {}
+    record Plain(String key) {}
+
+    @Test
+    void cachedGenericAdaptersKeepProtectionLocalToEachTypeAndReader() {
+        var plain = new com.google.gson.reflect.TypeToken<Envelope<Plain>>() {}.getType();
+        var protectedType = new com.google.gson.reflect.TypeToken<Envelope<Account>>() {}.getType();
+        var body = "{\"data\":{\"key\":\"public\"}}";
+        java.util.stream.IntStream.range(0, 100).parallel().forEach(i -> {
+            Envelope<Plain> result = HttpJsonReader.read(gson, body, plain);
+            assertEquals("public", result.data().key());
+            assertThrows(ServerOnlyInputException.class, () -> HttpJsonReader.read(gson, body, protectedType));
+        });
+    }
+
     public enum Status {
         READY;
         @ServerOnly private final String key = "hidden";

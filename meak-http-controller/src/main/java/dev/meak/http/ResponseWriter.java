@@ -1,10 +1,7 @@
 package dev.meak.http;
 
 import com.google.gson.Gson;
-import com.google.gson.annotations.SerializedName;
-import dev.meak.ServerOnly;
 import dev.meak.context.Component;
-import dev.meak.utils.lang.FieldUtil;
 import dev.meak.utils.lang.TypeUtils;
 
 import java.io.UnsupportedEncodingException;
@@ -231,20 +228,13 @@ class ResponseWriter {
 
 
     private String toUrlEncoded(Object data) {
-        return FieldUtil.getAllFields(data.getClass()).stream()
-                .filter(field -> !field.isAnnotationPresent(ServerOnly.class))
-                .map(field -> {
+        return FormBindings.forType(data.getClass()).fields().stream()
+                .map(binding -> {
                     try {
-                        field.setAccessible(true);
-                        SerializedName serializedName = field.getAnnotation(SerializedName.class);
-                        String key = serializedName != null ? serializedName.value() : field.getName();
-                        Object value = field.get(data);
-
-                        String encodedKey = URLEncoder.encode(key, StandardCharsets.UTF_8.name());
-                        String encodedValue = URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8.name());
-
-                        return encodedKey + "=" + encodedValue;
-                    } catch (IllegalAccessException | UnsupportedEncodingException e) {
+                        Object value = binding.field().get(data);
+                        String encodedValue = URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
+                        return binding.encodedName() + "=" + encodedValue;
+                    } catch (IllegalAccessException e) {
                         throw new IllegalStateException("Error during URL encoding of object", e);
                     }
                 })

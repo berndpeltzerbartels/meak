@@ -39,17 +39,24 @@ public class MainDeserializer {
         var reader = new JsonReader(new StringReader(value));
         reader.setLenient(true);
         var path = "/" + getName(target);
+        // Nested properties have already been checked by ObjectDeserializer's cached binding.
+        if (target.isAnnotationPresent(ServerOnly.class)) {
+            denyServerOnly(reader, path, target, userContext, postProcessingResults);
+            return null;
+        }
         return deserialize(reader, path, target, userContext, postProcessingResults).orElse(null);
     }
 
     @SneakyThrows
+    static void denyServerOnly(JsonReader reader, String path, AnnotatedElement target, UserContext userContext,
+                               PostProcessingResults results) {
+        reader.skipValue();
+        var context = new DeserializationContext(path, target, ServerOnly.class, userContext);
+        results.add(new AccessDeniedError(context, "Cannot submit a @ServerOnly field", false));
+    }
+
+    @SneakyThrows
     Optional<?> deserialize(@NonNull JsonReader reader, @NonNull String path, @NonNull AnnotatedElement target, @NonNull UserContext userContext, @NonNull PostProcessingResults postProcessingResults) {
-        if (target.isAnnotationPresent(ServerOnly.class)) {
-            reader.skipValue();
-            var context = new DeserializationContext(path, target, ServerOnly.class, userContext);
-            postProcessingResults.add(new AccessDeniedError(context, "Cannot submit a @ServerOnly field", false));
-            return Optional.empty();
-        }
         if (reader.peek().equals(JsonToken.NULL)) {
             reader.nextNull();
             if (target.isAnnotationPresent(Mandatory.class)) {
@@ -77,23 +84,19 @@ public class MainDeserializer {
     }
 
     <D extends JsonDeserializer<?>> D getDeserializer(Class<D> deserializerClass) {
-        return deserializers.stream()
-                .filter(d -> d.getClass().equals(deserializerClass))
-                .map(deserializerClass::cast)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No deserializer found for " + deserializerClass));
-    }
-
-    private JsonDeserializer<?> getDeserializer(@NonNull JsonReader reader, @NonNull AnnotatedElement target) {
-        return deserializers.stream()
-                .filter(d -> matches(d, reader, target))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No deserializer found for " + target));
+        for (var candidate : deserializers) {
+            if (candidate.getClass() == deserializerClass) return deserializerClass.cast(candidate);
+        }
+        throw new IllegalArgumentException("No deserializer found for " + deserializerClass);
     }
 
     @SneakyThrows
-    private boolean matches(JsonDeserializer deserializer, JsonReader reader, AnnotatedElement target) {
-        return deserializer.matches(reader.peek(), target);
+    private JsonDeserializer<?> getDeserializer(@NonNull JsonReader reader, @NonNull AnnotatedElement target) {
+        var token = reader.peek();
+        for (var candidate : deserializers) {
+            if (candidate.matches(token, target)) return candidate;
+        }
+        throw new IllegalArgumentException("No deserializer found for " + target);
     }
 
     private String getName(AnnotatedElement target) {

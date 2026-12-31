@@ -194,18 +194,33 @@ class ControllerMethodParameter {
         return convertUploadValue(parameter.getType(), files);
     }
 
+    private record UploadField(Field field, Upload upload, String name, boolean serverOnly) {}
+
+    private static final ClassValue<List<UploadField>> UPLOADS = new ClassValue<>() {
+        @Override
+        protected List<UploadField> computeValue(Class<?> type) {
+            var fields = new java.util.ArrayList<UploadField>();
+            for (var field : FieldUtil.getAllFields(type)) {
+                Upload upload = field.getAnnotation(Upload.class);
+                if (upload != null) {
+                    fields.add(new UploadField(field, upload, uploadFieldName(upload, field.getName()),
+                            field.isAnnotationPresent(ServerOnly.class)));
+                }
+            }
+            return List.copyOf(fields);
+        }
+    };
+
     private void injectUploadedFiles(Object formData, PostProcessingResults postProcessingResults, String formKey) {
         if (formData == null) {
             return;
         }
-        for (Field field : FieldUtil.getAllFields(formData.getClass())) {
-            if (!field.isAnnotationPresent(Upload.class)) {
-                continue;
-            }
-            Upload upload = field.getAnnotation(Upload.class);
-            String fieldName = uploadFieldName(upload, field.getName());
-            List<UploadedFile> files = RequestContext.getInstance().getRequest().getUploadedFiles(fieldName);
-            if (field.isAnnotationPresent(ServerOnly.class)) {
+        var uploads = UPLOADS.get(formData.getClass());
+        if (uploads.isEmpty()) return;
+        for (var binding : uploads) {
+            var field = binding.field();
+            var files = RequestContext.getInstance().getRequest().getUploadedFiles(binding.name());
+            if (binding.serverOnly()) {
                 if (!files.isEmpty()) {
                     var context = new DeserializationContext("/" + formKey + "/" + field.getName(),
                             field, ServerOnly.class, UserContext.getInstance());
@@ -213,12 +228,12 @@ class ControllerMethodParameter {
                 }
                 continue;
             }
-            validateUploadSize(upload, files, field, "/" + formKey + "/" + field.getName(), postProcessingResults);
+            validateUploadSize(binding.upload(), files, field, "/" + formKey + "/" + field.getName(), postProcessingResults);
             FieldUtil.setFieldValue(formData, field, convertUploadValue(field.getType(), files));
         }
     }
 
-    private String uploadFieldName(Upload upload, String fallback) {
+    private static String uploadFieldName(Upload upload, String fallback) {
         if (upload.value() != null && !upload.value().isBlank()) {
             return upload.value();
         }

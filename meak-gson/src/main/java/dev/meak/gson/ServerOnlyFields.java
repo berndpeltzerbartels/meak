@@ -14,6 +14,8 @@ import dev.meak.ServerOnly;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -29,30 +31,45 @@ final class ServerOnlyFields implements ExclusionStrategy, TypeAdapterFactory {
         return false;
     }
 
-    // Gson normally ignores excluded input. Reject it instead, before binding the DTO.
-    @Override
-    public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
-        Set<String> names = new HashSet<>();
-        for (Class<?> c = type.getRawType(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field field : c.getDeclaredFields()) {
-                if (!field.isAnnotationPresent(ServerOnly.class)) continue;
-                names.add(field.getName());
-                SerializedName alias = field.getAnnotation(SerializedName.class);
-                if (alias != null) {
-                    names.add(alias.value());
-                    Collections.addAll(names, alias.alternate());
-                } else {
-                    names.add(gson.fieldNamingStrategy().translateName(field));
+    // Cache the empty result too, across parameterizations and Gson instances.
+    // JSON names depend on the Gson configuration, so resolve them in create().
+    private static final ClassValue<List<Field>> PROTECTED = new ClassValue<>() {
+        @Override
+        protected List<Field> computeValue(Class<?> type) {
+            var fields = new ArrayList<Field>();
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field field : c.getDeclaredFields()) {
+                    if (field.isAnnotationPresent(ServerOnly.class)) fields.add(field);
                 }
             }
+            return List.copyOf(fields);
         }
-        if (names.isEmpty()) return null;
+    };
 
+    @Override
+    public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+        var fields = PROTECTED.get(type.getRawType());
+        if (fields.isEmpty()) return null;
+
+        var keys = new HashSet<String>();
+        for (Field field : fields) {
+            keys.add(field.getName());
+            SerializedName alias = field.getAnnotation(SerializedName.class);
+            if (alias != null) {
+                keys.add(alias.value());
+                Collections.addAll(keys, alias.alternate());
+            } else {
+                keys.add(gson.fieldNamingStrategy().translateName(field));
+            }
+        }
+        var names = Set.copyOf(keys);
         var delegate = gson.getDelegateAdapter(this, type);
         var tree = gson.getAdapter(JsonElement.class);
         return new TypeAdapter<>() {
             @Override
             public T read(JsonReader in) throws IOException {
+                if (in instanceof HttpJsonReader reader) return reader.readProtected(delegate, names);
+                // Callers of Gson.fromJson directly supply a standard reader with no name hook.
                 JsonElement input = tree.read(in);
                 if (input.isJsonObject() && !Collections.disjoint(names, input.getAsJsonObject().keySet())) {
                     throw new ServerOnlyInputException();
