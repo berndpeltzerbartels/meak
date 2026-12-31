@@ -48,3 +48,9 @@ task copyHtmlFiles(type: Copy) {
 
 // Make sure HTML files are copied before classes are compiled
 classes.dependsOn copyHtmlFiles
+
+tasks.register('run', JavaExec) {
+    group = 'application'
+    mainClass = 'dev.meak.theme.example.Main'
+    classpath = sourceSets.main.runtimeClasspath
+}

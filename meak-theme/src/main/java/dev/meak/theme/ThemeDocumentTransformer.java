@@ -142,7 +142,11 @@ public class ThemeDocumentTransformer implements HtmlDocumentTransformer {
         var nav = new Element("nav");
         copyAttributes(source, nav, THEME_NAVIGATION_ATTRIBUTES);
         appendClass(nav, "nav");
-        nav.appendChild(logo(source));
+        if (!"none".equals(source.getAttributes().get("logo"))) {
+            nav.appendChild(logo(source));
+        } else {
+            nav.setAttribute("data-no-logo", "true");
+        }
         var list = new Element("ul");
         moveChildren(source, list);
         nav.appendChild(list);
@@ -257,7 +261,7 @@ public class ThemeDocumentTransformer implements HtmlDocumentTransformer {
         wrapper.setAttribute("class", "form-field");
         var span = source.getAttributes().get("span");
         if (span != null && !span.isBlank()) {
-            appendClass(wrapper, "span" + checkedNumber("span", span, 1, 9));
+            appendClass(wrapper, "span" + checkedNumber("span", span, 1, 11));
         }
         return wrapper;
     }
@@ -473,7 +477,7 @@ public class ThemeDocumentTransformer implements HtmlDocumentTransformer {
         }
         var span = element.getAttributes().remove(THEME_SPAN);
         if (span != null) {
-            appendClass(element, "span" + checkedNumber(THEME_SPAN, span, 1, 9));
+            appendClass(element, "span" + checkedNumber(THEME_SPAN, span, 1, 11));
         }
     }
 

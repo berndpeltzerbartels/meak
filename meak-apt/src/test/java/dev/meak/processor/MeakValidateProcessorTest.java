@@ -307,9 +307,9 @@ class MeakValidateProcessorTest {
                     <xt:form binding="contact">
                       <xt:grid columns="1">
                         <xt:input binding="description" title="Description" span="0"/>
-                        <xt:select binding="stage" title="Stage" options="stages" span="10"/>
+                        <xt:select binding="stage" title="Stage" options="stages" span="12"/>
                         <xt:textarea binding="notes" title="Notes" span="0"/>
-                        <xt:checkbox binding="newsletter" title="Newsletter" span="10"/>
+                        <xt:checkbox binding="newsletter" title="Newsletter" span="12"/>
                         <xt:radio binding="preferredContact" title="Preferred contact" options="contactTypes" span="0"/>
                       </xt:grid>
                     </xt:form>
@@ -355,11 +355,11 @@ class MeakValidateProcessorTest {
         List<String> errors = errorMessages(diagnostics);
         assertThat(errors).hasSize(6);
         assertThat(errors.get(0)).contains("ProbePage.html:5").contains("xt:grid columns must be a number between 2 and 11.");
-        assertThat(errors.get(1)).contains("ProbePage.html:6").contains("xt:input span must be a number between 1 and 9.");
-        assertThat(errors.get(2)).contains("ProbePage.html:7").contains("xt:select span must be a number between 1 and 9.");
-        assertThat(errors.get(3)).contains("ProbePage.html:8").contains("xt:textarea span must be a number between 1 and 9.");
-        assertThat(errors.get(4)).contains("ProbePage.html:9").contains("xt:checkbox span must be a number between 1 and 9.");
-        assertThat(errors.get(5)).contains("ProbePage.html:10").contains("xt:radio span must be a number between 1 and 9.");
+        assertThat(errors.get(1)).contains("ProbePage.html:6").contains("xt:input span must be a number between 1 and 11.");
+        assertThat(errors.get(2)).contains("ProbePage.html:7").contains("xt:select span must be a number between 1 and 11.");
+        assertThat(errors.get(3)).contains("ProbePage.html:8").contains("xt:textarea span must be a number between 1 and 11.");
+        assertThat(errors.get(4)).contains("ProbePage.html:9").contains("xt:checkbox span must be a number between 1 and 11.");
+        assertThat(errors.get(5)).contains("ProbePage.html:10").contains("xt:radio span must be a number between 1 and 11.");
     }
 
     @Test

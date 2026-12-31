@@ -8,9 +8,13 @@
 
 ### Changed
 
+- `meak-theme` adopts the meak.dev palette and header, responsive grids and optional stacked tables. Check custom logos against the dark header. Use `logo="none"` for text-only navigation, `public/theme.css` for overrides or `public/meak-theme-replacement.css` for a standalone stylesheet. Field spans now support all eleven grid columns.
+
 - Form and action binding reuses field and record metadata, including for types without protected fields. Typed HTTP JSON requests reject protected names while reading the body, without building an intermediate JSON tree.
 
 ### Fixed
+
+- Select controls match enum objects by name so editing and saving a form preserves the selected option.
 
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.

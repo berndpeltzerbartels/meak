@@ -77,6 +77,18 @@ overrides. The common order is:
 `default-main.css` is not part of the optional theme and is also present when `meak-theme` is not used. See
 [Runtime and dependencies](../runtime-and-dependencies.md#static-resources) for the general public-resource rules.
 
+## Try the contact manager
+
+In a checkout of the MEAK framework, run `./gradlew :meak-theme-example:run` and open
+[the contact list](http://localhost:8080/app.html). Choose **Edit** to see a populated form. Choose **New contact**
+and save an empty form to see validation. The example uses in-memory data. Restart it to reset the contacts.
+
+[Compare desktop and mobile screenshots and download CSS examples](https://meak.dev/docs/guide/advanced/theme.html#theme-preview).
+
+The refreshed default follows meak.dev. Its navy navigation, white wordmark and dark red buttons come from the
+theme dependency. You can also open `/meak.html` on your local server to inspect the bundled default styles
+in isolation. That static page has no controller and does not load application overrides.
+
 ## Navigation
 
 Use `xt:navigation` for the standard theme navigation. It creates the logo, `<nav>`, and list structure used by
@@ -119,6 +131,9 @@ Generated:
 ```
 
 `xt:nav-item` supports `page`, `frontlet`, `modal`, and `href`. Use `xt:nav-group` for dropdowns.
+
+Use `<xt:navigation logo="none">` to omit the image. For a custom logo, supply both `logo` and `logo-alt`.
+The default logo has white lettering. Switch to a dark logo when using a light header.
 
 ## Standard Form Page
 
@@ -461,6 +476,25 @@ Generated:
 </xt:grid>
 ```
 
+The default grid collapses to one column at 700 CSS pixels and below, including fields with a span.
+Use spans from 1 to 11 and keep them within the number of columns in the parent grid.
+
+For a wide table, wrap it in `<div class="table-scroll" tabindex="0" role="region" aria-label="Contacts">`.
+This keeps horizontal scrolling inside the table area. For short records, add `class="stack"` to the table and
+`data-label` to cells. At phone widths each row becomes a vertical list with its actions below the values.
+
+```html
+<table class="stack">
+    <thead><tr><th>Name</th><th>Email</th></tr></thead>
+    <tbody>
+        <tr m:repeat="contact:${contacts}">
+            <td>${contact.name}</td>
+            <td data-label="Email">${contact.email}</td>
+        </tr>
+    </tbody>
+</table>
+```
+
 ## Validation
 
 The validator treats `xt:form-page`, `xt:form`, `xt:input`, `xt:textarea`, `xt:checkbox`,
@@ -487,7 +521,9 @@ Create `src/main/resources/public/theme.css` in your application when you want t
 
 ```css
 :root {
-  --accent: #2563eb;
+  --nav-bg: #103c3b;
+  --nav-highlight: #98e3cf;
+  --accent: #006858;
   --text: #111827;
   --bg: #ffffff;
   --bg-secondary: #f3f4f6;
@@ -502,7 +538,11 @@ Useful variables:
 
 | Variable         | Purpose                                                                     |
 |------------------|-----------------------------------------------------------------------------|
-| `--accent`       | Primary color for buttons, active navigation, focus borders, and highlights |
+| `--accent`, `--on-accent` | Button background and foreground. The accent also marks links and focus. |
+| `--nav-bg`, `--nav-text`, `--nav-highlight` | Header background, links and underline |
+| `--surface` | Controls, panels and dialogs |
+| `--error`, `--success`, `--warning` | Feedback colors |
+| `--ctrl-h`, `--content-width` | Control height and maximum wrapper width |
 | `--text`         | Main text color                                                             |
 | `--muted`        | Secondary text color                                                        |
 | `--bg`           | Main background color                                                       |
@@ -530,6 +570,23 @@ Use it from `xt:navigation`:
 ```
 
 The default navigation logo is the MEAK wordmark at `/default-theme-logo.svg`. The default page shell uses the MEAK symbol at `/default-theme-icon.svg` as its favicon.
+
+## Replace the entire theme
+
+Keep the `meak-theme` dependency for the `xt:*` transformer. Create
+`src/main/resources/public/meak-theme-replacement.css` and restart the application.
+MEAK omits the automatic links for `default-theme.css` and `meak.css`. It loads `default-main.css` for runtime
+elements, then your replacement, other application CSS and finally `theme.css` if present.
+Remove any manual links to the old styles from your own page shell.
+
+Start with the [standalone contact example](https://meak.dev/public/theme/meak-theme-replacement.css).
+Style the generated HTML, including `.nav`, `.wrapper`, the grid and span classes you use, `.form-field`,
+`.choice-row`, `.error` and the controls. The replacement supplies its own responsive layout and colors.
+The logo and favicon are separate resources. Use the navigation attributes above and an application
+`src/main/resources/index.html` with your own icon link if needed.
+
+Check the stylesheet links in the browser after restarting. To restore the defaults, move the replacement
+outside `public` and restart. Renaming it to another CSS filename inside `public` would still load its rules.
 
 ## Manual HTML And Classes
 
@@ -570,7 +627,7 @@ Manual grid:
 </main>
 ```
 
-Use `span1` through `span9` when an item should span several columns:
+Use `span1` through `span11` when an item should span several columns:
 
 ```html
 
