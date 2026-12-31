@@ -5,6 +5,8 @@ import dev.meak.gson.HttpJsonReader;
 import lombok.extern.java.Log;
 import dev.meak.validation.RequestBodyValidator;
 import dev.meak.gson.ServerOnlyInputException;
+import dev.meak.UserContext;
+import dev.meak.security.RoleRequirement;
 import dev.meak.Upload;
 import dev.meak.UploadConfiguration;
 import dev.meak.UploadedFile;
@@ -47,6 +49,9 @@ public class RestControllerServiceImpl implements RestControllerService {
     @Inject
     private List<RequestBodyValidator> bodyValidators = List.of();
 
+    @Inject
+    private List<HttpUserContextInitializer> userInitializers = List.of();
+
     private final boolean healthEnabled = Boolean.parseBoolean(ApplicationProperties.getProperty("meak.health.enabled"));
 
     @Inject
@@ -56,6 +61,7 @@ public class RestControllerServiceImpl implements RestControllerService {
     private UploadConfiguration uploadConfiguration;
 
     private Map<MethodMatcher, Method> methods;
+    private final Map<Method, RoleRequirement> requirements = new HashMap<>();
     private Map<Class<? extends Exception>, ControllerExceptionHandler<?>> exceptionHandlerMap;
     private PublicResourceHandler publicResourceHandler;
 
@@ -67,6 +73,9 @@ public class RestControllerServiceImpl implements RestControllerService {
 
     @Init
     void initMethods() {
+        if (userInitializers.size() > 1) {
+            throw new IllegalStateException("Multiple HTTP user context initializers");
+        }
         methods = new HashMap<>();
         controllerByClass = new HashMap<>();
 
@@ -164,6 +173,7 @@ public class RestControllerServiceImpl implements RestControllerService {
 
     @Override
     public void doInvocation(HttpRequest request, HttpResponse response) {
+        RequestContext.clear();
         try {
             if (uploadConfiguration != null) {
                 UploadLimits.validateRequestSize(request, uploadConfiguration);
@@ -173,6 +183,8 @@ public class RestControllerServiceImpl implements RestControllerService {
             response.setStatusCode(413);
             response.setContentType(ContentType.TEXT_PLAIN);
             response.setBody(e.getMessage());
+        } finally {
+            RequestContext.clear();
         }
     }
 
@@ -220,6 +232,7 @@ public class RestControllerServiceImpl implements RestControllerService {
         }
         MethodMatcher matcher = new MethodMatcher(httpMethod, new Path(fullPath));
         methods.put(matcher, method);
+        requirements.put(method, RoleRequirement.forMethod(method));
     }
 
     private void doInvokeController(ControllerInvocationContext context, HttpRequest request, HttpResponse response) {
@@ -227,23 +240,37 @@ public class RestControllerServiceImpl implements RestControllerService {
         Object controllerInstance = context.controllerInstance();
         MethodMatchResult match = context.matchResult();
 
-        Object[] args;
-        try {
-            args = prepareParameters(method, request, response, match);
-        } catch (ServerOnlyInputException denied) {
-            badRequest(response, Map.of("$", List.of("server.only")));
-            return;
-        } catch (com.google.gson.JsonParseException invalidJson) {
-            badRequest(response, Map.of("$", List.of("invalid.json")));
-            return;
-        }
-
         RequestContext.createInstance(request, response);
-        eventEmitter.emitEvent(new RequestContextCreatedEvent(RequestContext.getInstance()));
-
         Object result;
+        Object[] args = null;
         Throwable failure = null;
         try {
+            var cookies = parseCookies(request.getHeader("Cookie"));
+            for (var initializer : userInitializers) {
+                initializer.initialize(request, cookies);
+            }
+            var requirement = requirements.get(method);
+            if (requirement.hasAnyRequirement()) {
+                var user = UserContext.getInstance();
+                if (!user.isAuthenticated()) {
+                    response.setStatusCode(401);
+                    return;
+                }
+                if (!requirement.isSatisfiedBy(user.getRoles(), true)) {
+                    response.setStatusCode(403);
+                    return;
+                }
+            }
+            eventEmitter.emitEvent(new RequestContextCreatedEvent(RequestContext.getInstance()));
+            try {
+                args = prepareParameters(method, request, response, match, cookies);
+            } catch (ServerOnlyInputException denied) {
+                badRequest(response, Map.of("$", List.of("server.only")));
+                return;
+            } catch (com.google.gson.JsonParseException invalidJson) {
+                badRequest(response, Map.of("$", List.of("invalid.json")));
+                return;
+            }
             Parameter[] parameters = method.getParameters();
             for (int i = 0; i < parameters.length; i++) {
                 RequestBody body = parameters[i].getAnnotation(RequestBody.class);
@@ -314,12 +341,11 @@ public class RestControllerServiceImpl implements RestControllerService {
         return Optional.empty();
     }
 
-    private Object[] prepareParameters(Method method, HttpRequest request, HttpResponse response, MethodMatchResult match) {
+    private Object[] prepareParameters(Method method, HttpRequest request, HttpResponse response, MethodMatchResult match, Map<String, String> cookies) {
         Parameter[] parameters = method.getParameters();
         Object[] args = new Object[parameters.length];
 
         Map<String, String> pathVariables = match.getPathVariables();
-        Map<String, String> cookies = parseCookies(request.getHeader("Cookie"));
 
         for (int i = 0; i < parameters.length; i++) {
             args[i] = resolveArgument(parameters[i], request, response, pathVariables, cookies, method);
@@ -336,6 +362,9 @@ public class RestControllerServiceImpl implements RestControllerService {
             Map<String, String> cookies,
             Method method
     ) {
+        if (param.getType() == UserContext.class) {
+            return UserContext.getInstance();
+        }
         if (param.isAnnotationPresent(PathVariable.class)) {
             return handlePathVariable(param, pathVariables);
         }

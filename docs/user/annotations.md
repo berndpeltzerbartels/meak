@@ -327,6 +327,53 @@ clients, webhooks, scripts, or integration partners.
 | `@Produces` | Declares the response content type. |
 | `@PublicResources` | Exposes public static resources. |
 
+### Authentication in HTTP controllers
+
+With MEAK Boot or MEAK Spring and MEAK authentication, an HTTP controller reads the current session from
+the request's MEAK cookies. Declare a `UserContext` parameter to access that identity. The same instance is
+available from `UserContext.getInstance()` during the call. A parameter alone leaves the endpoint public.
+
+```java
+import dev.meak.Authenticated;
+import dev.meak.Roles;
+import dev.meak.UserContext;
+import dev.meak.http.Controller;
+import dev.meak.http.Get;
+import dev.meak.http.Post;
+import dev.meak.http.RequestBody;
+import dev.meak.http.ResponseEntity;
+
+@Controller
+@Authenticated
+class AccountApi {
+    @Get("/api/me")
+    ResponseEntity<String> profile(UserContext user) {
+        return ResponseEntity.ok(user.getUserId());
+    }
+
+    record Note(String text) {}
+
+    @Post("/api/admin/notes")
+    @Roles("ADMIN")
+    ResponseEntity<?> addNote(@RequestBody Note note, UserContext user) {
+        // Store the note with user.getUserId() as its author.
+        return ResponseEntity.noContent();
+    }
+}
+```
+
+MEAK checks controller and method requirements before binding the request body. Both levels must pass.
+A protected endpoint returns HTTP 401 for an anonymous request and HTTP 403 for a signed-in user without
+the required role. There is no page redirect. On a public endpoint, an anonymous user has no user ID and
+an empty role set. A standalone `meak-http-controller` application without a session provider stays anonymous.
+`@BearerToken` extracts a header and does not establish a MEAK identity.
+
+Use the current identity only during the call. For asynchronous work, pass the values needed by the task
+explicitly. Plain HTTP requests do not rotate MEAK session cookies. Spring MVC controllers outside the
+MEAK dispatcher retain their own security configuration.
+
+### Binding HTTP requests
+
 Plain HTTP controllers are still MEAK components, so constructor injection works as usual. They do not render templates
 and they do not participate in page/frontlet model loading. The method return value is written as the HTTP response body.
 

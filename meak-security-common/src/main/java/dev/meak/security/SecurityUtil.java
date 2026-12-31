@@ -1,8 +1,6 @@
 package dev.meak.security;
 
 import lombok.extern.slf4j.Slf4j;
-import dev.meak.Authenticated;
-import dev.meak.Roles;
 import dev.meak.UserContext;
 import dev.meak.auth.AuthenticationException;
 import dev.meak.auth.AuthorizationException;
@@ -10,7 +8,6 @@ import dev.meak.auth.AuthorizationException;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -78,8 +75,8 @@ public class SecurityUtil {
     }
 
     private static void checkRoles(Class<?> c, Set<String> presentRoles, boolean authenticated) {
-        var controllerRoles = getControllerRoles(c);
-        var roleRequirement = new RoleRequirement(hasControllerAuthenticationAnnotation(c), controllerRoles, false, Collections.emptySet(), false, Collections.emptySet());
+        var controllerRoles = RoleRequirement.getControllerRoles(c);
+        var roleRequirement = new RoleRequirement(RoleRequirement.hasControllerAuthenticationAnnotation(c), controllerRoles, false, Collections.emptySet(), false, Collections.emptySet());
         if (!roleRequirement.hasAnyRequirement()) {
             return;
         }
@@ -98,14 +95,7 @@ public class SecurityUtil {
     }
 
     public static RoleRequirement getRoleRequirement(Method method) {
-        Set<String> controllerRoles = getControllerRoles(method.getDeclaringClass());
-        Set<String> methodRoles = getMethodRoles(method);
-        Set<String> parameterRoles = getParameterRoles(method);
-
-        return new RoleRequirement(
-                hasControllerAuthenticationAnnotation(method.getDeclaringClass()), controllerRoles,
-                hasMethodAuthenticationAnnotation(method), methodRoles,
-                hasParameterAuthenticationAnnotation(method), parameterRoles);
+        return RoleRequirement.forMethod(method);
     }
 
     private static Set<String> roles(UserContext userContext) {
@@ -117,68 +107,6 @@ public class SecurityUtil {
 
     private static boolean authenticated(UserContext userContext) {
         return userContext != null && userContext.isAuthenticated();
-    }
-
-    private static boolean hasControllerAuthenticationAnnotation(Class<?> c) {
-        while (c != null && c != Object.class) {
-            if (c.isAnnotationPresent(Roles.class) || c.isAnnotationPresent(Authenticated.class)) {
-                return true;
-            }
-            c = c.getSuperclass();
-        }
-        return false;
-    }
-
-    private static Set<String> getControllerRoles(Class<?> c) {
-        var roles = new HashSet<String>();
-        while (c != null && c != Object.class) {
-            if (c.isAnnotationPresent(Roles.class)) {
-                roles.addAll(Arrays.asList(c.getAnnotation(Roles.class).value()));
-            }
-            c = c.getSuperclass();
-        }
-        return roles;
-    }
-
-    private static Set<String> getMethodRoles(Method method) {
-        if (method.isAnnotationPresent(Roles.class)) {
-            return new HashSet<>(Arrays.asList(method.getAnnotation(Roles.class).value()));
-        }
-        return Collections.emptySet();
-    }
-
-    private static Set<String> getParameterRoles(Method method) {
-        var roles = new HashSet<String>();
-        for (Parameter parameter : method.getParameters()) {
-            Class<?> parameterType = parameter.getType();
-            while (parameterType != null && parameterType != Object.class) {
-                if (parameterType.isAnnotationPresent(Roles.class)) {
-                    roles.addAll(Arrays.asList(parameterType.getAnnotation(Roles.class).value()));
-                }
-                parameterType = parameterType.getSuperclass();
-            }
-        }
-        return roles;
-    }
-
-    private static boolean hasMethodAuthenticationAnnotation(Method method) {
-        return method.isAnnotationPresent(Roles.class) || method.isAnnotationPresent(Authenticated.class);
-    }
-
-    private static boolean hasParameterAuthenticationAnnotation(Method method) {
-        for (Parameter parameter : method.getParameters()) {
-            Class<?> parameterType = parameter.getType();
-            if (parameter.isAnnotationPresent(Authenticated.class)) {
-                return true;
-            }
-            while (parameterType != null && parameterType != Object.class) {
-                if (parameterType.isAnnotationPresent(Roles.class) || parameterType.isAnnotationPresent(Authenticated.class)) {
-                    return true;
-                }
-                parameterType = parameterType.getSuperclass();
-            }
-        }
-        return false;
     }
 
     @Deprecated
@@ -193,6 +121,6 @@ public class SecurityUtil {
 
     @Deprecated
     public static Set<String> getRequiredRoles(Class<?> c) {
-        return getControllerRoles(c);
+        return RoleRequirement.getControllerRoles(c);
     }
 }

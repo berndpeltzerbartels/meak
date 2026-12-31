@@ -4,6 +4,7 @@
 
 ### Added
 
+- Plain MEAK HTTP endpoints accept a `UserContext` parameter and enforce `@Authenticated` and `@Roles`. Review existing controller and method annotations before upgrading. Protected requests return HTTP 401 or 403.
 - Mark fields and record components with `@ServerOnly` to omit them from MEAK JSON and reject submitted values. Template generation skips these fields and `meakValidate` reports bindings to them.
 
 ### Changed
@@ -12,6 +13,7 @@
 
 ### Fixed
 
+- MEAK Boot and Spring isolate HTTP user identities per request, including requests handled on a reused worker thread. Upgrade the framework modules together.
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.
 - The JUnit extension reports invalid `@Captor` field types during test setup.

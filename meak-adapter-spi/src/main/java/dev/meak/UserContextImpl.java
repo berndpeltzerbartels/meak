@@ -24,12 +24,12 @@ public class UserContextImpl implements UserContext {
 
     @Override
     public String getUserId() {
-        return securityAttributes.getUserId();
+        return securityAttributes == null ? null : securityAttributes.getUserId();
     }
 
     @Override
     public Set<String> getRoles() {
-        return securityAttributes.getRoles();
+        return securityAttributes == null ? Set.of() : securityAttributes.getRoles();
     }
 
     public boolean isAuthenticated() {

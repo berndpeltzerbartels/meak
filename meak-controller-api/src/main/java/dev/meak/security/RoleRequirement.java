@@ -1,5 +1,12 @@
 package dev.meak.security;
 
+import dev.meak.Authenticated;
+import dev.meak.Roles;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.Set;
 
@@ -8,19 +15,19 @@ import java.util.Set;
  * - Controller level: an annotation requires authentication; role names additionally require one matching role
  * - Method level: an annotation requires authentication; role names additionally require one matching role
  * - Parameter level: an annotation requires authentication; role names additionally require one matching role
- * 
+ *
  * All annotated levels must be satisfied (AND logic between levels).
  * Within each level, any role is sufficient (OR logic within levels).
  */
 public class RoleRequirement {
-    
+
     private final boolean controllerAuthenticationRequired;
     private final Set<String> controllerRoles;
     private final boolean methodAuthenticationRequired;
     private final Set<String> methodRoles;
     private final boolean parameterAuthenticationRequired;
     private final Set<String> parameterRoles;
-    
+
     public RoleRequirement(Set<String> controllerRoles, Set<String> methodRoles, Set<String> parameterRoles) {
         this(!isNullOrEmpty(controllerRoles), controllerRoles, !isNullOrEmpty(methodRoles), methodRoles, !isNullOrEmpty(parameterRoles), parameterRoles);
     }
@@ -36,19 +43,92 @@ public class RoleRequirement {
         this.parameterRoles = parameterRoles != null ? Set.copyOf(parameterRoles) : Collections.emptySet();
     }
 
+    public static RoleRequirement forMethod(Method method) {
+        Set<String> controllerRoles = getControllerRoles(method.getDeclaringClass());
+        Set<String> methodRoles = getMethodRoles(method);
+        Set<String> parameterRoles = getParameterRoles(method);
+
+        return new RoleRequirement(
+                hasControllerAuthenticationAnnotation(method.getDeclaringClass()), controllerRoles,
+                hasMethodAuthenticationAnnotation(method), methodRoles,
+                hasParameterAuthenticationAnnotation(method), parameterRoles);
+    }
+
+    static boolean hasControllerAuthenticationAnnotation(Class<?> c) {
+        while (c != null && c != Object.class) {
+            if (c.isAnnotationPresent(Roles.class) || c.isAnnotationPresent(Authenticated.class)) {
+                return true;
+            }
+            c = c.getSuperclass();
+        }
+        return false;
+    }
+
+    static Set<String> getControllerRoles(Class<?> c) {
+        var roles = new HashSet<String>();
+        while (c != null && c != Object.class) {
+            if (c.isAnnotationPresent(Roles.class)) {
+                roles.addAll(Arrays.asList(c.getAnnotation(Roles.class).value()));
+            }
+            c = c.getSuperclass();
+        }
+        return roles;
+    }
+
+    private static Set<String> getMethodRoles(Method method) {
+        if (method.isAnnotationPresent(Roles.class)) {
+            return new HashSet<>(Arrays.asList(method.getAnnotation(Roles.class).value()));
+        }
+        return Collections.emptySet();
+    }
+
+    private static Set<String> getParameterRoles(Method method) {
+        var roles = new HashSet<String>();
+        for (Parameter parameter : method.getParameters()) {
+            Class<?> parameterType = parameter.getType();
+            while (parameterType != null && parameterType != Object.class) {
+                if (parameterType.isAnnotationPresent(Roles.class)) {
+                    roles.addAll(Arrays.asList(parameterType.getAnnotation(Roles.class).value()));
+                }
+                parameterType = parameterType.getSuperclass();
+            }
+        }
+        return roles;
+    }
+
+    private static boolean hasMethodAuthenticationAnnotation(Method method) {
+        return method.isAnnotationPresent(Roles.class) || method.isAnnotationPresent(Authenticated.class);
+    }
+
+    private static boolean hasParameterAuthenticationAnnotation(Method method) {
+        for (Parameter parameter : method.getParameters()) {
+            Class<?> parameterType = parameter.getType();
+            if (parameter.isAnnotationPresent(Authenticated.class)) {
+                return true;
+            }
+            while (parameterType != null && parameterType != Object.class) {
+                if (parameterType.isAnnotationPresent(Roles.class) || parameterType.isAnnotationPresent(Authenticated.class)) {
+                    return true;
+                }
+                parameterType = parameterType.getSuperclass();
+            }
+        }
+        return false;
+    }
+
     private static boolean isNullOrEmpty(Set<String> roles) {
         return roles == null || roles.isEmpty();
     }
-    
+
     /**
      * Checks if the given user roles satisfy this requirement.
-     * 
+     *
      * Logic:
      * - If any level was annotated without role names: user must be authenticated
      * - If controllerRoles is non-empty: user must have at least one controller role
      * - AND if methodRoles is non-empty: user must have at least one method role
      * - AND if parameterRoles is non-empty: user must have at least one parameter role
-     * 
+     *
      * @param userRoles the roles the user possesses; {@code null} means anonymous, an empty set means authenticated
      *                  without named roles
      * @return true if all requirements are satisfied
@@ -73,29 +153,29 @@ public class RoleRequirement {
         }
 
         var roles = userRoles != null ? userRoles : Collections.<String>emptySet();
-        
+
         // Check controller level (if required)
         if (!controllerRoles.isEmpty() && hasNoMatchingRole(controllerRoles, roles)) {
             return false;
         }
-        
+
         // Check method level (if required)
         if (!methodRoles.isEmpty() && hasNoMatchingRole(methodRoles, roles)) {
             return false;
         }
-        
+
         // Check parameter level (if required)
         if (!parameterRoles.isEmpty() && hasNoMatchingRole(parameterRoles, roles)) {
             return false;
         }
-        
+
         return true;
     }
-    
+
     private boolean hasNoMatchingRole(Set<String> requiredRoles, Set<String> userRoles) {
         return requiredRoles.stream().noneMatch(userRoles::contains);
     }
-    
+
     public boolean hasAnyRequirement() {
         return hasAuthenticationRequirement() || !controllerRoles.isEmpty() || !methodRoles.isEmpty() || !parameterRoles.isEmpty();
     }
@@ -103,19 +183,19 @@ public class RoleRequirement {
     boolean hasAuthenticationRequirement() {
         return controllerAuthenticationRequired || methodAuthenticationRequired || parameterAuthenticationRequired;
     }
-    
+
     public Set<String> getControllerRoles() {
         return controllerRoles;
     }
-    
+
     public Set<String> getMethodRoles() {
         return methodRoles;
     }
-    
+
     public Set<String> getParameterRoles() {
         return parameterRoles;
     }
-    
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder("RoleRequirement[");

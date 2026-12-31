@@ -7,6 +7,7 @@ import dev.meak.UserContextImpl;
 import dev.meak.deserialize.MainDeserializer;
 import dev.meak.http.RequestContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
@@ -23,13 +24,34 @@ class ControllerWrapperTest {
 
     @BeforeEach
     void setUp() {
-        UserContextImpl.getInstance().setSecurityAttributes(mock());
         var deserializer = mock(MainDeserializer.class);
         var controllerResultMapper = mock(ControllerResultMapper.class);
         var wrapperFactory = new ControllerWrapperFactory(deserializer, new ControllerMethodResultMapper(mock(), new PathResolver()), controllerResultMapper, mock(UploadConfiguration.class));
         controller = new ExampleController();
         controllerWrapper = wrapperFactory.createControllerWrapper("test", controller, ControllerWrapper.class);
         RequestContext.createInstance(mock(), mock());
+        UserContextImpl.getInstance().setSecurityAttributes(mock());
+    }
+
+    @AfterEach
+    void clearRequest() {
+        RequestContext.clear();
+    }
+
+    @Test
+    void requestOwnsTheUserAndNeverCarriesItOverToItsSuccessor() {
+        var user = UserContextImpl.getInstance();
+        user.setClientId("client-one");
+        RequestContext.createInstance(mock(), mock());
+        var next = UserContextImpl.getInstance();
+        assertThat(next).isNotSameAs(user);
+        assertThat(next.getClientId()).isNull();
+        assertThat(next.getUserId()).isNull();
+        assertThat(next.getRoles()).isEmpty();
+        assertThat(next.isAuthenticated()).isFalse();
+        next.setClientId("client-two");
+        RequestContext.removeInstance();
+        assertThat(dev.meak.UserContext.getInstance().getClientId()).isNull();
     }
 
     @Test

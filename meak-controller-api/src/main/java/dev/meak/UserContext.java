@@ -6,7 +6,8 @@ import java.util.Set;
 
 /**
  * Provides request-local information about the current browser client and, when authentication is active, the current
- * user.
+ * user. MEAK HTTP controllers can declare this type as a method parameter. On a public endpoint,
+ * an anonymous user has no user ID and an empty role set. Do not retain the context after the call.
  */
 public interface UserContext {
 
