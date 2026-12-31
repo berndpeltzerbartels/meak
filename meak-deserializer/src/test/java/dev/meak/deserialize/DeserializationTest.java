@@ -47,6 +47,28 @@ class DeserializationTest {
         when(userContext.getZoneId()).thenReturn(ZoneId.of("Europe/Berlin"));
     }
 
+    static class Account {
+        @dev.meak.ServerOnly @Mandatory String key = "stored";
+        String name;
+    }
+    record Profile(Account account, @dev.meak.ServerOnly long quota) {}
+    private Profile profile;
+
+    @Test
+    void serverOnlyCannotBeSubmittedAndIsNeverRequired() throws Exception {
+        var field = getClass().getDeclaredField("profile");
+        for (String json : List.of("{\"quota\":1}", "{\"account\":{\"key\":null}}")) {
+            var results = new PostProcessingResults();
+            mainDeserializer.deserialize(json, field, userContext, results);
+            assertThat(results.postProcessingResults(AccessDeniedError.class)).hasSize(1);
+        }
+        var results = new PostProcessingResults();
+        var value = (Profile) mainDeserializer.deserialize("{\"account\":{\"name\":\"Ada\"}}", field, userContext, results);
+        assertThat(results.getResults()).isEmpty();
+        assertThat(value.account().key).isEqualTo("stored");
+        assertThat(value.quota()).isZero();
+    }
+
     static class Names {
         @Mandatory String required;
         String optional;

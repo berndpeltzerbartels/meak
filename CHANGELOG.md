@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Mark fields and record components with `@ServerOnly` to omit them from MEAK JSON and reject submitted values. Template generation skips these fields and `meakValidate` reports bindings to them.
+
 ## 0.7.2
 
 ### Fixed

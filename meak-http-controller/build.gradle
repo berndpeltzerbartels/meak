@@ -33,7 +33,7 @@ dependencies {
     api(project(":meak-validation"))
     api(project(":meak-resources"))
     implementation(project(":meak-util"))
-    runtimeOnly(project(":meak-gson"))
+    implementation(project(":meak-gson"))
     implementation "org.slf4j:slf4j-api:$slf4jVersion"
     implementation("io.netty:netty-all:$nettyVersion")
     implementation 'com.sun.activation:javax.activation:1.2.0'

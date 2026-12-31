@@ -67,6 +67,49 @@ Filter **every** `@ModelData` result on the server, including dropdown choices, 
 
 Test three cases with isolated accounts. A user without the required role must be denied even when the action is invoked directly. A user with the role who submits another user's ID must leave that record unchanged. The owner with the role should be able to save. Reload through the repository after each attempt. A hidden button only tests visibility.
 
+## Keep fields on the server
+
+<!-- since:0.8.0 -->
+Use a view DTO containing only the data the caller may see. If the same DTO also carries internal values, annotate each protected field or record component with `dev.meak.ServerOnly`. MEAK omits the property entirely from its JSON responses, including nested objects in page models, form defaults and action results.
+
+`AccountPage.java`
+
+```java
+import dev.meak.FormData;
+import dev.meak.Page;
+import dev.meak.ServerOnly;
+
+@Page("/account.html")
+public class AccountPage {
+    public record Account(String displayName, @ServerOnly String internalNote) {}
+
+    @FormData("account")
+    public Account account() {
+        return new Account("Ada", "Review pending");
+    }
+}
+```
+
+`AccountPage.html`
+
+```html
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Account</title></head>
+<body>
+<form m:binding="account">
+    <input m:binding="displayName"/>
+</form>
+</body>
+</html>
+```
+
+Only `displayName` reaches the browser. Binding an input to `internalNote` fails `meakValidate`. The same check applies to `<m:input binding="internalNote"/>` inside `<m:form binding="account">`. Dynamically computed property names cannot always be resolved at build time. The serializer applies the rule independently of the template.
+
+MEAK rejects a submitted protected field before invoking the action, even for an explicit JSON `null`. Typed MEAK HTTP endpoints reject such JSON or URL-encoded bodies with HTTP 400. A protected field cannot receive an upload. A submitted DTO is a new instance. Preserve internal values by updating only the allowed fields on a server-loaded object. Always check ownership separately.
+
+The annotation applies to the declared property. Copying its value into a string, map entry, log message or custom response bypasses this protection. Raw request strings and untyped maps have no annotated properties. Validate those inputs explicitly.
+
 ## Page And Action Roles
 
 Use `@Authenticated` when a page, frontlet, action method, action parameter, or action DTO requires a login but no named

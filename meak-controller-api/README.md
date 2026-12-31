@@ -353,6 +353,10 @@ still requires an authenticated user but no named role; prefer `@Authenticated` 
 | --- | --- | --- | --- | --- |
 | `value` | `String[]` | No | `{}` | Required role names. Empty is kept as authenticated-only compatibility. |
 
+### `@ServerOnly`
+
+Use `@ServerOnly` on a field or record component to exclude it from MEAK JSON and forbid client binding. The [security guide](../docs/user/security.md#keep-fields-on-the-server) explains how to preserve protected values when saving.
+
 ### `@OwnedBy`
 
 `@OwnedBy` connects a submitted object to an application-defined `OwnershipGuard`. MEAK calls the guard after
@@ -608,6 +612,7 @@ return new FrontletResponse(ProductFrontlet.class)
 | `@UserId` | parameter | none | Injects the authenticated user id. |
 | `@Authenticated` | class, method | none | Declares authenticated-only access. |
 | `@Roles` | class, method | none | Declares required roles. |
+| `@ServerOnly` | field, record component | none | Excludes a property from MEAK JSON and rejects client input. |
 | `@OwnedBy` | class, parameter, field, record component | `value` | Runs an ownership guard for a submitted object. |
 | `@RefreshOnUpdateEvents` | class | none | Declares refresh event keys this controller reacts to. |
 | `@LocalStorage` | method, parameter | `value` | Binds browser `localStorage`. |

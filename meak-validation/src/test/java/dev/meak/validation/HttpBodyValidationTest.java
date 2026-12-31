@@ -14,6 +14,14 @@ class HttpBodyValidationTest {
                 @MaxLength(3) String subject) {}
 
     @Test
+    void neverRequiresServerOnlyValuesFromTheClient() {
+        record Account(@Mandatory String name, @dev.meak.ServerOnly @Mandatory String key) {}
+        var validator = new HttpBodyValidation(new ValidationPostProcessor(List.of()));
+        assertTrue(validator.validateBody(new Account("Ada", null)).isEmpty());
+        assertEquals(List.of("name"), List.copyOf(validator.validateBody(new Account("", null)).keySet()));
+    }
+
+    @Test
     void validatesRecordAndIndividualRecipientsWithoutEchoingTheInput() {
         var validator = new HttpBodyValidation(new ValidationPostProcessor(List.of()));
         var errors = validator.validateBody(new Mail("   ", List.of("a@example.org", "invalid", " "), "long"));

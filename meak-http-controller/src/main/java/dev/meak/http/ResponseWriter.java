@@ -2,6 +2,7 @@ package dev.meak.http;
 
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
+import dev.meak.ServerOnly;
 import dev.meak.context.Component;
 import dev.meak.utils.lang.FieldUtil;
 import dev.meak.utils.lang.TypeUtils;
@@ -231,6 +232,7 @@ class ResponseWriter {
 
     private String toUrlEncoded(Object data) {
         return FieldUtil.getAllFields(data.getClass()).stream()
+                .filter(field -> !field.isAnnotationPresent(ServerOnly.class))
                 .map(field -> {
                     try {
                         field.setAccessible(true);

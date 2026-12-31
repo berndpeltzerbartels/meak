@@ -4,6 +4,7 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import lombok.RequiredArgsConstructor;
 import dev.meak.OwnershipGuard;
+import dev.meak.ServerOnly;
 import dev.meak.UserContext;
 import dev.meak.context.Component;
 import dev.meak.utils.lang.ClassUtils;
@@ -72,11 +73,8 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
             mandatoryFields.remove(field);
             mainDeserializer.deserialize(reader, path(path, field), field, userContext, results)
                     .ifPresent(fieldValue -> FieldUtil.setFieldValue(o, field, fieldValue));
-            if (reader.peek().equals(JsonToken.END_OBJECT)) {
-                reader.endObject();
-                break;
-            }
         }
+        reader.endObject();
         // We need this in case the field is not present in the JSON:
         mandatoryFields.forEach(field -> {
             var context = new DeserializationContext(path(path, field), field, Mandatory.class, userContext);
@@ -109,12 +107,13 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
                 continue;
             }
             Object value = mainDeserializer.deserialize(reader, path(path, component), component, userContext, results).orElse(null);
-            values.put(name, value);
+            if (!component.isAnnotationPresent(ServerOnly.class)) values.put(name, value);
         }
         reader.endObject();
 
         // Collect mandatory component names for validation
         Set<String> mandatoryComponentNames = Arrays.stream(clazz.getRecordComponents())
+                .filter(c -> !c.isAnnotationPresent(ServerOnly.class))
                 .filter(c -> c.isAnnotationPresent(Mandatory.class) || (c.getType().isPrimitive() && !c.getType().equals(Boolean.TYPE)))
                 .map(RecordComponent::getName)
                 .collect(Collectors.toSet());
@@ -167,6 +166,7 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
 
     private Set<Field> getMandatoryFields(Class<?> objectType) {
         return FieldUtil.getAllFields(objectType).stream()
+                .filter(f -> !f.isAnnotationPresent(ServerOnly.class))
                 .filter(f -> f.isAnnotationPresent(Mandatory.class) || (f.getType().isPrimitive() && !f.getType().equals(Boolean.TYPE)))
                 .collect(Collectors.toSet());
     }
@@ -191,6 +191,7 @@ class ObjectDeserializer implements JsonDeserializer<Object> {
     @SuppressWarnings("unchecked")
     private Object fixEmptyArrays(Object o) {
         for (Field field : FieldUtil.getAllFields(o.getClass())) {
+            if (field.isAnnotationPresent(ServerOnly.class)) continue;
             if (field.getType().isArray() && FieldUtil.getFieldValue(o, field) == null) {
                 field.setAccessible(true);
                 FieldUtil.setFieldValue(o, field, Array.newInstance(field.getType().getComponentType(), 0));

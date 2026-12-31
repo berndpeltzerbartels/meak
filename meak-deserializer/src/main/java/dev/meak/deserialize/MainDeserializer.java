@@ -44,6 +44,12 @@ public class MainDeserializer {
 
     @SneakyThrows
     Optional<?> deserialize(@NonNull JsonReader reader, @NonNull String path, @NonNull AnnotatedElement target, @NonNull UserContext userContext, @NonNull PostProcessingResults postProcessingResults) {
+        if (target.isAnnotationPresent(ServerOnly.class)) {
+            reader.skipValue();
+            var context = new DeserializationContext(path, target, ServerOnly.class, userContext);
+            postProcessingResults.add(new AccessDeniedError(context, "Cannot submit a @ServerOnly field", false));
+            return Optional.empty();
+        }
         if (reader.peek().equals(JsonToken.NULL)) {
             reader.nextNull();
             if (target.isAnnotationPresent(Mandatory.class)) {
