@@ -114,3 +114,31 @@ tasks.named('test', Test) {
     systemProperty 'user.language', 'de'
     systemProperty 'user.country', 'DE'
 }
+
+// Compile and render the actual README example so the test cannot drift from it.
+def readme = rootProject.layout.projectDirectory.file('README.md')
+def workshopDir = layout.buildDirectory.dir('generated/readme')
+def extractWorkshop = tasks.register('extractReadmeWorkshop') {
+    inputs.file(readme)
+    outputs.dir(workshopDir)
+    doLast {
+        def markdown = readme.asFile.getText('UTF-8').replace('\r\n', '\n')
+        def target = workshopDir.get().dir('example').asFile
+        target.mkdirs()
+        ['java', 'html'].each { extension ->
+            def name = "WorkshopPage.$extension"
+            def marker = "`src/main/java/example/$name`\n\n```$extension\n"
+            def start = markdown.indexOf(marker)
+            def end = markdown.indexOf('\n```', start + marker.length())
+            if (start < 0 || end < 0) {
+                throw new GradleException("Missing $name code block in README.md")
+            }
+            new File(target, name).setText(markdown.substring(start + marker.length(), end + 1), 'UTF-8')
+        }
+    }
+}
+
+sourceSets.test.java.srcDir(extractWorkshop)
+tasks.named('processTestResources') {
+    from(extractWorkshop) { include '**/*.html' }
+}
