@@ -273,7 +273,12 @@ frontlet parameters and are not reused when another frontlet is opened in the sa
 While the default frontlet is active, a parent refresh evaluates its template parameters again.
 An action returning `void` keeps this behavior. An explicit `FrontletResponse` that selects a frontlet
 or sets its parameters takes control of the container, even when it targets the current frontlet.
-Subsequent parent refreshes preserve that selection until another navigation or the container is recreated.
+Subsequent parent actions and refreshes preserve that selection until another navigation or the container is recreated.
+
+A frontlet template reads its own model first, then its enclosing frontlet or page model. This also applies
+immediately after a frontlet action and when a nested frontlet receives its own update event.
+If a page action leaves the binding unchanged, MEAK combines the latest frontlet model with the updated
+page values. A changed default target or changed default parameters trigger a new model request.
 
 ## Includes
 
