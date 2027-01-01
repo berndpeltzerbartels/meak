@@ -49,7 +49,8 @@ class CartPage {
 
 When the browser receives `cart-updated`, MEAK reloads the model data for the current page if that page declares the key.
 If the page does not declare it, MEAK checks the currently visible frontlets and refreshes those whose controller declares
-the key.
+the key. Leaving a page removes its frontlets from the event recipients. Following a link back to that page
+reactivates its visible frontlets, even when MEAK reuses a cached page.
 
 Event keys must be declared. Publishing an unknown key is treated as a programming error, because otherwise a typo would
 look like a refresh that simply never arrives.

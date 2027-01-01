@@ -2,23 +2,17 @@ class FrontletContainers {
 
 
     constructor() {
-        this.containers = {};
-        this.anonymousContainers = [];
+        this.containers = new Map();
+        this.anonymousContainers = new Set();
     }
 
-    updateContainerId(oldId, newId) {
-        var entry = this.containers[oldId];
-        delete this.containers[oldId];
-        this.containers[newId] = entry;
-    }
     /**
      * 
      * @param {String} id
      * @returns {Element} 
      */
     findContainer(id) {
-        var entry = this.containers[id];
-        return entry && entry.active ? entry.element : undefined;
+        return this.containers.get(id);
     }
 
     /**
@@ -77,19 +71,17 @@ class FrontletContainers {
      */
     findActiveContainerHandlersByFrontletId(frontletId) {
         const handlers = [];
-        for (var key in this.containers) {
-            var entry = this.containers[key];
-            this.addHandlerIfMatching(handlers, entry, frontletId);
-        }
-        this.anonymousContainers.forEach(entry => this.addHandlerIfMatching(handlers, entry, frontletId));
+        const collect = element => this.addHandlerIfMatching(handlers, element, frontletId);
+        this.containers.forEach(collect);
+        this.anonymousContainers.forEach(collect);
         return handlers;
     }
 
-    addHandlerIfMatching(handlers, entry, frontletId) {
-        if (!entry || !entry.active || !entry.element.parentNode) {
+    addHandlerIfMatching(handlers, element, frontletId) {
+        if (!element.parentNode) {
             return;
         }
-        var handler = app.tagHandlers.getHandler(entry.element);
+        var handler = app.tagHandlers.getHandler(element);
         if (handler && handler.frontletInstance && handler.frontletInstance.frontlet.id === frontletId) {
             if (handlers.indexOf(handler) < 0) {
                 handlers.push(handler);
@@ -102,30 +94,27 @@ class FrontletContainers {
      * @param {String} id
      */
     addContainer(element, id) {
-        if (!id) {
-            this.anonymousContainers.push({ element: element, active: true });
-            return;
+        if (id) {
+            this.containers.set(id, element);
+        } else {
+            this.anonymousContainers.add(element);
         }
-        this.containers[id] = { element: element, active: true };
     }
 
     removeContainer(element, id) {
-        if (id) {
-            if (this.containers[id] && this.containers[id].element === element) delete this.containers[id];
-        } else {
-            this.anonymousContainers = this.anonymousContainers.filter(entry => entry.element !== element);
+        if (!id) {
+            this.anonymousContainers.delete(element);
+        } else if (this.containers.get(id) === element) {
+            this.containers.delete(id);
         }
     }
 
     deactivateAll() {
-        for (var id of Object.keys(this.containers)) {
-            this.containers[id].active = false;
-        }
-        this.anonymousContainers.forEach(entry => entry.active = false);
+        this.containers.clear();
+        this.anonymousContainers.clear();
     }
 
     reset() {
-        this.containers = {};
-        this.anonymousContainers = [];
+        this.deactivateAll();
     }
 }
