@@ -14,6 +14,27 @@ class TagHandler {
         this.expressionParser = new ExpressionParser(elFunctions);
     }
 
+    // A repeated row can keep the same DOM node while its action changes during a press.
+    bindActionClick() {
+        let pressed;
+        this.tag.addEventListener('mousedown', event => {
+            if (event.button === 0) pressed = this.actionSnapshot();
+        });
+        this.tag.addEventListener('click', event => {
+            event.preventDefault();
+            const before = pressed;
+            pressed = undefined;
+            // Keyboard activation and element.click() have no corresponding mouse press.
+            if (event.detail !== 0 && before !== undefined && before !== this.actionSnapshot()) return;
+            return Promise.resolve(this.onClick(event)).catch(error => handleError(error));
+        });
+    }
+
+    actionSnapshot() {
+        const parameters = Object.keys(this.actionParameters).sort().map(key => [key, this.actionParameters[key]]);
+        return JSON.stringify([this.action, this.targetContainerId, parameters]);
+    }
+
     addDescendantHandler(handler) {
         handler.parentHandler = this;
         this.descendantHandlers.push(handler);

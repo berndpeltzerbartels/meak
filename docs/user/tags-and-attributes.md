@@ -123,6 +123,11 @@ Element syntax for an action button:
 `m:action` is supported on action links and action buttons. Outside a form, the action is a page or frontlet action.
 Inside a form, it submits the form with that action.
 
+If a refresh changes the resolved action, its parameters or its target container between pressing the mouse
+button and clicking, MEAK ignores that click. This can happen when a live list changes order. Pass a stable record
+identifier as an action parameter. A row index alone can refer to a different record after sorting. For destructive
+actions, ask the user to confirm the specific record.
+
 Pass action parameters with child tags:
 
 ```html
