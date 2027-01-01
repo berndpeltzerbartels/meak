@@ -4,10 +4,7 @@ class FormSubmitterHandler extends TagHandler {
         super(element);
         this.actionExpression = this.variableTextContentFromAttribute('m:action'); // mandatory
         this.actionParameters = {};
-        element.addEventListener('click', event => {
-            event.preventDefault();
-            return Promise.resolve(this.onClick(event)).catch(error => handleError(error));
-        });
+        this.bindActionClick();
     }
 
 

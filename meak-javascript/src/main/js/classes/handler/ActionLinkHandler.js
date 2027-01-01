@@ -15,10 +15,7 @@ class ActionLinkHandler extends TagHandler {
         this.data = new Data({});
         this.actionParameters = {};
         element.setAttribute("href", "#");
-        element.addEventListener('click', event => {
-            event.preventDefault();
-            return Promise.resolve(this.onClick(event)).catch(error => handleError(error));
-        });
+        this.bindActionClick();
     }
 
     /**
