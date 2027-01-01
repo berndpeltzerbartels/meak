@@ -3,6 +3,7 @@
  * @property {any} data
  * @property {string} nextURL
  * @property {string} nextFrontletId
+ * @property {boolean} frontletNavigation
  * @property {string} nextModalId
  * @property {boolean} closeModal
  * @property {boolean} reloadModalParent
@@ -36,6 +37,7 @@ class ServerResponse {
         this.data = {};
         this.nextURL = '';
         this.nextFrontletId = '';
+        this.frontletNavigation = false;
         this.nextModalId = '';
         this.closeModal = false;
         this.reloadModalParent = false;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4
+
+### Fixed
+
+- A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
+
 ## 0.7.3
 
 ### Security

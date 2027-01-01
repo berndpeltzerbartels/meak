@@ -106,6 +106,10 @@ class FrontletContainerHandler extends TagHandler {
         updateStores(response);
         this.refreshContainerId(data);
 
+        // Explicit navigation owns its parameters even when the controller stays the same.
+        if (response.frontletNavigation || frontletChanges) {
+            this.defaultFrontletActive = false;
+        }
         this.frontletParameters = frontletChanges || unresolvedTarget
             ? this.parametersForNewFrontlet(response)
             : mergeObjects(this.frontletParameters, response.frontletParameters);
@@ -121,7 +125,7 @@ class FrontletContainerHandler extends TagHandler {
             // Frontlet-Wechsel: Buffer verwenden damit Container nicht kurz leer erscheint
             const parentData = this.parentData() || data;
             return this.initBuffer()
-                .then(() => this.bindNextFrontletIfNeeded(nextFrontletId))
+                .then(() => this.ensureFrontletBound(nextFrontletId, true))
                 .then(() => this.reloadDataAndRefresh(parentData))
                 .then(() => this.updatePageMetadata(response))
                 .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
@@ -484,16 +488,6 @@ class FrontletContainerHandler extends TagHandler {
             window.scrollTo(0, 0);
         }
         this.addDescendantHandler(frontletHandler);
-    }
-    /**
-     * @private
-     * @param {string} nextFrontletId
-     */
-    bindNextFrontletIfNeeded(nextFrontletId) {
-        if (nextFrontletId) {
-            this.defaultFrontletActive = false;
-            this.ensureFrontletBound(nextFrontletId, true);
-        }
     }
 
     parametersForNewFrontlet(response) {

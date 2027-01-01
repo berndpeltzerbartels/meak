@@ -118,6 +118,15 @@ class ControllerService {
             mapValidationFailedException(e, controllerResult, invokerControllerWrapper, request.getAction());
         }
         controllerResult.clearSharedValues();
+        // The fallback also returns the current frontlet ID for a void action.
+        boolean frontletNavigation = controllerResult.getNextFrontletId() != null
+                || controllerResult.getActionProcessing() == ActionProcessing.FRONTLET;
+        processActionResult(request, response, invokerControllerWrapper, controllerResult);
+        response.setFrontletNavigation(frontletNavigation);
+    }
+
+    private void processActionResult(ClientRequest request, ServerResponse response,
+                                     ControllerWrapper invokerControllerWrapper, ControllerResult controllerResult) {
         Set<String> actionModelDataKeys = Set.copyOf(controllerResult.getModelData().keySet());
         if (!resultContainsNextController(controllerResult)) {
             usePreviousControllerAfterAction(controllerResult, invokerControllerWrapper, request);

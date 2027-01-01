@@ -270,6 +270,11 @@ For `m:default-frontlet`, prefer query parameters such as
 only to that default frontlet. Child `<m:parameter>` elements are still supported, but they are interpreted as default
 frontlet parameters and are not reused when another frontlet is opened in the same container.
 
+While the default frontlet is active, a parent refresh evaluates its template parameters again.
+An action returning `void` keeps this behavior. An explicit `FrontletResponse` that selects a frontlet
+or sets its parameters takes control of the container, even when it targets the current frontlet.
+Subsequent parent refreshes preserve that selection until another navigation or the container is recreated.
+
 ## Includes
 
 Use includes for shared markup fragments when the fragment does not need its own frontlet controller.
