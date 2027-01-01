@@ -175,12 +175,12 @@ class FrontletContainerHandler extends TagHandler {
             return this.refreshContainerParameterHandlers(data)
                 .then(() => this.refreshCurrentFrontletWithParentData(data));
         }
-        const descendantPromise = this.refreshDescendantHandlers(data); // m:parameter tags will call addParameter
-        var promises = [];
+        // A bound frontlet renders once its own model has been joined with the parent data.
+        // Rendering with parent data alone would briefly empty its lists and reset scrolling.
         if (this.frontletInstance) {
-            promises.push(this.reloadDataAndRefresh(data));
+            return this.reloadDataAndRefresh(data);
         }
-        return Promise.all(promises.concat([descendantPromise]));
+        return this.refreshDescendantHandlers(data);
     }
 
     refreshBoundDefaultFrontlet(data, currentFrontletParameters) {

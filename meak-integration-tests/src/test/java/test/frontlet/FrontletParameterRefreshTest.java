@@ -4,6 +4,9 @@ import dev.meak.context.IntegrationTestContext;
 import dev.meak.context.TestRefreshEventPublisher;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FrontletParameterRefreshTest {
@@ -28,6 +31,31 @@ class FrontletParameterRefreshTest {
 
         events.publishToAll("page-updated");
         assertThat(document.getElementById("area").getInnerText()).isEqualTo("Altona");
+    }
+
+    @Test
+    void parentRefreshKeepsVisibleListUntilFrontletModelArrives() {
+        var document = context.openPage(ParameterRefreshPage.class).getDocument();
+        document.getElementById("select").click();
+        var frontlet = context.getSingleton(ParameterRefreshFrontlet.class);
+        var events = context.getSingleton(TestRefreshEventPublisher.class);
+        assertThat(document.getElementById("stops").getInnerText()).isEqualTo("Holstenstraße");
+
+        // Observe the live DOM inside the model request, before the client receives its response.
+        var visibleDuringLoad = new ArrayList<String>();
+        frontlet.stops = () -> {
+            visibleDuringLoad.add(document.getElementById("stops").getInnerText());
+            return List.of("Bahnhof Altona");
+        };
+
+        events.publishToAll("page-updated");
+
+        assertThat(visibleDuringLoad).containsExactly("Holstenstraße");
+        assertThat(document.getElementById("stops").getInnerText()).isEqualTo("Bahnhof Altona");
+
+        frontlet.stops = List::of;
+        events.publishToAll("page-updated");
+        assertThat(document.getElementById("stops").getInnerText()).isEmpty();
     }
 
     @Test

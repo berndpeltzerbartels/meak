@@ -1,5 +1,6 @@
 <m:template xmlns:m="https://meak.dev/xsd">
     <span id="area">${area}</span>
+    <div id="stops"><span m:repeat="stop:stops">${stop}</span></div>
     <button id="select" m:action="select">Altona</button>
     <button id="stay" m:action="stay">Stay</button>
     <button id="reopen" m:action="reopen">Reopen</button>
