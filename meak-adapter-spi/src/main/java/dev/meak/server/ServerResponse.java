@@ -36,6 +36,7 @@ public class ServerResponse {
     private Collection<String> updateEventKeys = new ArrayList<>();
     private String nextURL;
     private String nextFrontletId;
+    private boolean frontletNavigation;
     private String nextModalId;
     private boolean closeModal;
     private boolean reloadModalParent;
@@ -59,6 +60,7 @@ public class ServerResponse {
         modalParameters.clear();
         nextURL = null;
         nextFrontletId = null;
+        frontletNavigation = false;
         nextModalId = null;
         closeModal = false;
         reloadModalParent = false;

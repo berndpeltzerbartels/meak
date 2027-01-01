@@ -471,7 +471,8 @@ class Client {
         serverResponse.formData = formData;
         serverResponse.returnedFormDataKeys = Array.isArray(obj.returnedFormDataKeys) ? obj.returnedFormDataKeys : [];
         serverResponse.nextURL = obj.nextURL;
-        serverResponse.nextFrontletId = obj.nextFrontletId ? obj.nextFrontletId : obj.nextFrontletId;
+        serverResponse.nextFrontletId = obj.nextFrontletId;
+        serverResponse.frontletNavigation = obj.frontletNavigation === true;
         serverResponse.nextModalId = obj.nextModalId;
         serverResponse.closeModal = obj.closeModal === true;
         serverResponse.reloadModalParent = obj.reloadModalParent === true;
