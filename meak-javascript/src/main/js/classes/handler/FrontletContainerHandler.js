@@ -38,7 +38,6 @@ class FrontletContainerHandler extends TagHandler {
         this.modalParameters = {};
         this.collectingDefaultParameters = false;
         this.defaultFrontletActive = false;
-        this.containerRegistered = false;
     }
 
     /**
@@ -251,10 +250,7 @@ class FrontletContainerHandler extends TagHandler {
 
     dispose() {
         this.actionScope = {};
-        if (this.containerRegistered) {
-            this.frontletContainers.removeContainer(this.tag, this.containerId);
-            this.containerRegistered = false;
-        }
+        this.frontletContainers.removeContainer(this.tag, this.containerId);
         const instance = this.frontletInstance;
         if (instance) {
             // The pool retains the reusable frontlet, not the surrounding dialog.
@@ -313,19 +309,13 @@ class FrontletContainerHandler extends TagHandler {
      * @param {Data} parentData
      */
     refreshContainerId(parentData) {
-        if (this.containerIdExpression) {
-            var containerId = this.containerIdExpression.evaluate(parentData);
-            if (this.containerId) {
-                this.frontletContainers.updateContainerId(this.containerId, containerId);
-            } else {
-                this.frontletContainers.addContainer(this.tag, containerId);
-            }
-            this.containerId = containerId;
-            this.containerRegistered = true;
-        } else if (!this.containerRegistered) {
-            this.frontletContainers.addContainer(this.tag);
-            this.containerRegistered = true;
+        const id = this.containerIdExpression ? this.containerIdExpression.evaluate(parentData) : undefined;
+        if (this.containerId !== id) {
+            this.frontletContainers.removeContainer(this.tag, this.containerId);
+            this.containerId = id;
         }
+        // A cached page reuses its handlers, but registrations belong to the current page only.
+        this.frontletContainers.addContainer(this.tag, id);
     }
 
     defaultFrontletUrl(parentData) {

@@ -65,6 +65,23 @@ class RefreshEventTest {
     }
 
     @Test
+    void returningViaLinksReactivatesTheCachedFrontletOnEveryVisit() {
+        var client = context.openPage(MatchPage.class);
+        var board = context.getSingleton(ScoreBoard.class);
+        for (int minute = 1; minute <= 3; minute++) {
+            client.getDocument().getElementById("summary-link").click();
+            assertThat(client.getDocument().getElementById("minutes")).isNull();
+            client.getDocument().getElementById("match-link").click();
+            assertThat(client.getDocument().getElementById("minutes").getInnerText())
+                    .isEqualTo(String.valueOf(minute - 1));
+            board.setMinutes(minute);
+            context.simulatePushEvent("minutes-updated");
+            assertThat(client.getDocument().getElementById("minutes").getInnerText())
+                    .isEqualTo(String.valueOf(minute));
+        }
+    }
+
+    @Test
     void backgroundRefreshAndDirectClientNavigationShareOneJavascriptContext() throws Exception {
         var client = context.openPage(MatchPage.class);
         var publisher = context.getSingleton(TestRefreshEventPublisher.class);
