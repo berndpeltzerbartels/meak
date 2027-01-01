@@ -19,7 +19,7 @@ The module is intentionally modest. It focuses on three things:
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.7.2"
+    id "dev.meak.plugin" version "0.8.0"
 }
 
 repositories {

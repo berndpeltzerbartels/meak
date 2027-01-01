@@ -1,6 +1,8 @@
 package dev.meak.test.dom;
 
 
+import dev.meak.test.js.Event;
+import org.graalvm.polyglot.Value;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -27,7 +29,24 @@ public class SelectElementImpl extends ElementImpl implements SelectElement {
     }
 
     @Override
+    public void putMember(String key, Value value) {
+        if ("value".equals(key)) {
+            assignValue(GraalVMUtils.convertValue(String.class, value));
+            return;
+        }
+        super.putMember(key, value);
+    }
+
+    @Override
     public void setValue(String value) {
+        String previous = this.value;
+        assignValue(value);
+        if (!java.util.Objects.equals(previous, this.value)) {
+            fireEvent("change", new Event("change"));
+        }
+    }
+
+    private void assignValue(String value) {
         var options = getOptions();
         boolean matched = false;
         for (int i = 0; i < options.length; i++) {

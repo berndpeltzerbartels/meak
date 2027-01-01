@@ -36,6 +36,41 @@ class ElementJsIntegrationTest {
     }
 
     @Test
+    void renderingASelectionIsSilentAndChangingBackClearsThePreviousOption() {
+        JSUtil.execute("""
+                document.getElementById('main').innerHTML = '<select id="choice"><option value="a">A</option><option id="b" value="b">B</option></select>';
+                const choice = document.getElementById('choice');
+                let edits = 0;
+                choice.addEventListener('change', () => { edits++; });
+                choice.value = 'b';
+                """, context);
+        var select = (SelectElement) document.getElementById("choice");
+        var second = (OptionElement) document.getElementById("b");
+        assertThat(second.isSelected()).isTrue();
+        select.setValue("a");
+        assertThat(second.isSelected()).isFalse();
+        second.select();
+        assertThat(JSUtil.execute("choice.value", context).asString()).isEqualTo("b");
+        assertThat(JSUtil.execute("edits", context).asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void renderingInputValueDoesNotFireChangeButUserEditDoes() {
+        var result = JSUtil.execute("""
+                const main = document.getElementById('main');
+                main.innerHTML = '<input id="field"/>';
+                const field = document.getElementById('field');
+                let edits = 0;
+                field.addEventListener('change', () => { edits++; });
+                field.value = 'loaded';
+                field.value + '/' + edits;
+                """, context);
+        assertThat(result.asString()).isEqualTo("loaded/0");
+        document.getInputElementById("field").setValue("edited");
+        assertThat(JSUtil.execute("field.value + '/' + edits", context).asString()).isEqualTo("edited/1");
+    }
+
+    @Test
     void detachedTreeRetainsItsChildrenButLosesDocumentConnection() {
         var result = JSUtil.execute("""
                 const main = document.getElementById('main');

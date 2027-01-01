@@ -5,6 +5,7 @@
 ### Added
 
 - Plain MEAK HTTP endpoints accept a `UserContext` parameter and enforce `@Authenticated` and `@Roles`. Review existing controller and method annotations before upgrading. Protected requests return HTTP 401 or 403.
+- Submit a form when one of its fields changes with `m:onchange-action="action"` on `<form>` (or `onchange-action` on `<m:form>`), for example to load a record as soon as it is selected. Changes during a refresh or a running change action are submitted once afterwards with the latest values.
 - Mark fields and record components with `@ServerOnly` to omit them from MEAK JSON and reject submitted values. Template generation skips these fields and `meakValidate` reports bindings to them.
 
 ### Changed
@@ -14,6 +15,7 @@
 
 ### Fixed
 
+- Frontlets receive refresh events again when a user returns to a cached page through a link.
 - MEAK ignores a mouse click if a refresh changes its action, target container or action parameters between mouse-down and click. This prevents a reordered list from activating the wrong row.
 - Frontlet actions retain access to enclosing models. Page actions preserve explicit selections and the latest frontlet values. Nested refreshes use the immediate parent model.
 - A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
@@ -24,6 +26,17 @@
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.
 - The JUnit extension reports invalid `@Captor` field types during test setup.
+
+### Migration
+
+- Upgrade all MEAK modules together and restart each instance. Review class-level and method-level access annotations on HTTP controllers. Callers must handle HTTP 401 for a missing login and HTTP 403 for insufficient roles.
+- If you customize the theme, check header logos and contrast on small screens. See the [theme guide](docs/user/advanced/theme.md) for overrides and full replacement.
+
+## 0.7.3
+
+### Security
+
+- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint. Upgrade all MEAK modules together and restart the application.
 
 ## 0.7.2
 

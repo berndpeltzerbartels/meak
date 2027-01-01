@@ -14,10 +14,15 @@ class FormHandler extends TagHandler {
         this.fileInputHandlers = [];
         this.globalMessageHandlers = [];
         this.messageHandlers = {};
+        this.changeActionEdits = undefined;
+        this.actionOnChangeQueued = false;
         if (!formTag.getAttribute('m:binding')) {
             throw new Error('form has no binding: ' + this.tag);
         }
         this.bindingExpression = new TextContentParser(formTag.getAttribute('m:binding')).parse();
+        this.actionOnChangeExpression = formTag.getAttribute('m:onchange-action')
+            ? new TextContentParser(formTag.getAttribute('m:onchange-action')).parse()
+            : null;
         formTag.addEventListener('submit', event => Promise.resolve(this.onSubmit(event)).catch(error => handleError(error)));
     }
 
@@ -120,6 +125,7 @@ class FormHandler extends TagHandler {
         const eventRefresh = this.binding === previousBinding
             && (data.frontletEventRefresh || app.pageController.pushRefresh);
         if (!eventRefresh || !this.draftFields) this.draftFields = new Set();
+        this.actionOnChange = this.actionOnChangeExpression ? this.actionOnChangeExpression.evaluate(data) : null;
         if (this.binding.includes('?')) {
             throw new Error('Invalid form binding "' + this.binding + '". Use the @FormData name alone. '
                 + 'Pass action inputs with <m:parameter> on the submit button or frontlet inputs on the opener.');
@@ -137,10 +143,16 @@ class FormHandler extends TagHandler {
         const actionFormData = this.actionFormData(data, formBindingKey);
         // An input/change event can arrive while the form model is in flight.
         // Track the whole binding so radio and checkbox groups stay consistent.
-        const edits = this.pendingModelEdits = new Set();
+        // An earlier change action can refresh this form before the next change is submitted.
+        // Keep newer input while still loading the other values from the reply.
+        const previousEdits = this.pendingModelEdits;
+        const edits = this.pendingModelEdits = new Set(this.changeActionEdits);
+        if (this.actionOnChangeQueued && previousEdits) {
+            previousEdits.forEach(binding => edits.add(binding));
+        }
         this.draftFields.forEach(binding => edits.add(binding));
         const formDataPromise = actionFormData !== undefined
-            ? Promise.resolve(this.applyModel(new Data(actionFormData || {})))
+            ? Promise.resolve(this.applyModel(new Data(actionFormData || {}), edits))
             : this.client.loadFormData(app.pageController.resolvedURL, this.frontletId(), formBindingKey, frontletParameters, this.modalParameters, this.formDataLoad(data))
                 .then(response => {
                     if (this.pendingModelEdits === edits) {
@@ -149,6 +161,7 @@ class FormHandler extends TagHandler {
                 });
         return Promise.all([descendantPromise, formDataPromise]).finally(() => {
             if (this.pendingModelEdits === edits) this.pendingModelEdits = undefined;
+            this.runQueuedActionOnChange();
         });
     }
 
@@ -194,11 +207,49 @@ class FormHandler extends TagHandler {
         this.formElementHandlers[binding].push(handler);
     }
 
-    onFormValueChanges(handler) {
+    onFormValueChanges(handler, eventType) {
         if (this.applyingModel) return;
         if (this.draftFields && handler.binding) this.draftFields.add(handler.binding);
         if (this.pendingModelEdits && handler.binding) this.pendingModelEdits.add(handler.binding);
+        if (this.changeActionEdits && handler.binding) this.changeActionEdits.add(handler.binding);
         handler.errorBinding && this.resetMessageHandlers(handler.errorBinding);
+        if (eventType === 'change') {
+            this.runActionOnChange();
+        }
+    }
+
+    /**
+     * Submits the form with the action from m:onchange-action after a field change.
+     * A change during a form refresh or a running change action is queued and submitted once afterwards,
+     * so the action always receives the latest field values.
+     * @private
+     * @returns {Promise}
+     */
+    runActionOnChange() {
+        if (!this.actionOnChange) {
+            return Promise.resolve();
+        }
+        if (this.pendingModelEdits || this.changeActionEdits) {
+            this.actionOnChangeQueued = true;
+            return Promise.resolve();
+        }
+        this.actionOnChangeQueued = false;
+        this.changeActionEdits = new Set();
+        return this.submit(this.actionOnChange)
+            .catch(error => handleError(error))
+            .finally(() => {
+                this.changeActionEdits = undefined;
+                this.runQueuedActionOnChange();
+            });
+    }
+
+    /**
+     * @private
+     */
+    runQueuedActionOnChange() {
+        if (this.actionOnChangeQueued && !this.pendingModelEdits && !this.changeActionEdits) {
+            this.runActionOnChange();
+        }
     }
 
     onMessageHandlerRefreshed(handler, binding) {

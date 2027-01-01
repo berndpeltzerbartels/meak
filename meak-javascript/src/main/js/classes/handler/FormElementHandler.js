@@ -9,16 +9,16 @@ class FormElementHandler extends TagHandler {
         this.bindingExpression = new TextContentParser(element.getAttribute('m:binding')).parse();
         this.errorClassExpression = new TextContentParser(element.getAttribute('m:error-class')).parse();;
         this.binding = undefined;
-        const resetValidation = () => {
+        const resetValidation = eventType => {
             const formHandler = this.getParentFormHandler();
-            formHandler.onFormValueChanges(this);
+            formHandler.onFormValueChanges(this, eventType);
             if (this.lastErrorClass) {
                 this.removeCssClass(this.lastErrorClass);
                 this.lastErrorClass = null;
             }
         };
-        element.addEventListener('input', resetValidation);
-        element.addEventListener('change', resetValidation);
+        element.addEventListener('input', () => resetValidation('input'));
+        element.addEventListener('change', () => resetValidation('change'));
     }
 
 

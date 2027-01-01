@@ -84,6 +84,7 @@
             <xs:complexContent>
                 <xs:extension base="tns:anyContent">
                     <xs:attribute name="binding" type="xs:string" use="required"/>
+                    <xs:attribute name="onchange-action" type="xs:string"/>
                 </xs:extension>
             </xs:complexContent>
         </xs:complexType>
@@ -210,5 +211,6 @@
     <xs:attribute name="selection-group" type="xs:string"/>
     <xs:attribute name="src" type="xs:string"/>
     <xs:attribute name="storage-binding" type="xs:string"/>
+    <xs:attribute name="onchange-action" type="xs:string"/>
     <xs:attribute name="target-container" type="xs:string"/>
 </xs:schema>

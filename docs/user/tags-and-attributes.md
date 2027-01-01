@@ -352,6 +352,34 @@ Element syntax:
 `m:submit` starts a form action without requiring a separate `m:action` attribute. The action receives the submitted
 form object through `@FormData`.
 
+To submit a form as soon as a field changes, name the action with `m:onchange-action` on the form. A select that
+loads a record directly is a typical case:
+
+```html
+<form m:binding="profileLoad" m:onchange-action="loadProfile">
+    <select id="profile" m:binding="profileId">
+        <option id="profile-${profile.id}" value="${profile.id}" m:repeat="profile:profiles">${profile.name}</option>
+    </select>
+</form>
+```
+
+Element syntax:
+
+```html
+<m:form binding="profileLoad" onchange-action="loadProfile">
+    ...
+</m:form>
+```
+
+MEAK submits the form with that action on the browser's `change` event of any bound field, so a text field submits when
+it loses focus, not on every keystroke. Validation and the action response work as for a submit button. A change that
+arrives while the form is refreshing or while the previous change action is still running is submitted once afterwards
+with the latest values. `m:onchange-action` is only supported on `<form>` and `<m:form>`.
+
+In an integration test, use `((SelectElement) doc.getElementById("profile")).setValue("42")` or
+`((OptionElement) doc.getElementById("profile-42")).select()` to simulate a user changing the selection.
+Both types are in `dev.meak.test.dom`. Rendering a value from the model does not submit the form.
+
 A file input is submitted as multipart form data. The matching Java form field or action parameter must be annotated
 with `@Upload`; see [File uploads](forms-and-validation.md#file-uploads) for supported Java types and upload limits.
 
@@ -568,6 +596,7 @@ For a sign-out button, see [`m:logout` and the current browser session](security
 | Checkbox | `<input type="checkbox" m:binding="active">` | `<m:checkbox binding="active">` |
 | Radio | `<input type="radio" m:binding="status">` | `<m:radio binding="status">` |
 | Submit form | `<button m:action="save">` | `<m:submit action="save">` |
+| Submit form on field change | `<form m:binding="product" m:onchange-action="save">` | `<m:form binding="product" onchange-action="save">` |
 | Field message | `m:message-for="name"` | `<m:message message-for="name">` |
 | Global messages | none | `<m:global-messages>` |
 | Error class | `m:error-class="error"` | none |

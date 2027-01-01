@@ -362,6 +362,7 @@ class DomNormalizer {
                 case 'target-container':
                 case 'parameters':
                 case 'action':
+                case 'onchange-action':
                 case 'selection-class':
                 case 'selection-group':
                     element.setAttribute('m:' + attrName, attrValue);

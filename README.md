@@ -35,7 +35,7 @@ For a standalone Java application, add `build.gradle`. The plugin supplies the t
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.7.2"
+    id "dev.meak.plugin" version "0.8.0"
 }
 
 repositories { mavenCentral() }
@@ -53,7 +53,7 @@ Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. Th
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.7.2</meak.version>
+    <meak.version>0.8.0</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
@@ -580,6 +580,7 @@ attribute.
 - [`m:foreach`](docs/user/tags-and-attributes.md#iteration)
 - [`m:repeat`](docs/user/tags-and-attributes.md#iteration)
 - [`m:page`](docs/user/tags-and-attributes.md#page-navigation)
+- [`m:onchange-action`](docs/user/tags-and-attributes.md#forms)
 - [`m:action`](docs/user/tags-and-attributes.md#actions)
 - [`m:drag`](docs/user/tags-and-attributes.md#drag-and-drop-actions)
 - [`m:drop`](docs/user/tags-and-attributes.md#drag-and-drop-actions)

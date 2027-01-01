@@ -37,6 +37,67 @@ class FormRefreshTest {
     }
 
     @Test
+    void queuedChangeSurvivesReplacementByActionData() throws ScriptException {
+        assertThat(run("""
+                const submitted = [];
+                form.actionOnChangeExpression = {evaluate: () => 'load'};
+                form.submit = () => { submitted.push(level.value); return Promise.resolve(); };
+                const older = form.refresh(new Data({}));
+                level.value = '8';
+                form.onFormValueChanges(level, 'change');
+                const action = new Data({});
+                action.actionFormDataKeys = ['game'];
+                action.actionFormData = new Data({game:{level:'2', name:'updated'}});
+                form.refresh(action).then(() => {
+                    requests[0].complete('4');
+                    return older;
+                }).then(() => submitted.join('/') + ':' + name.value);
+                """)).isEqualTo("8:updated");
+    }
+
+    @Test
+    void queuedChangeKeepsLatestValueWhenFirstActionRefreshesForm() throws ScriptException {
+        assertThat(run("""
+                const submitted = [];
+                form.actionOnChangeExpression = {evaluate: () => 'load'};
+                form.actionOnChange = 'load';
+                let finish;
+                form.submit = () => {
+                    submitted.push(level.value);
+                    return new Promise(resolve => finish = resolve);
+                };
+                level.value = '2';
+                const first = form.runActionOnChange();
+                level.value = '3';
+                form.onFormValueChanges(level, 'change');
+                level.value = '8';
+                form.onFormValueChanges(level, 'change');
+                const refresh = form.refresh(new Data({}));
+                requests[0].complete('2');
+                finish(refresh);
+                first.then(() => submitted.join('/') + ':' + name.value);
+                """)).isEqualTo("2/8:loaded");
+    }
+
+    @Test
+    void olderRefreshDoesNotDispatchChangeBeforeLatestModelArrives() throws ScriptException {
+        assertThat(run("""
+                const submitted = [];
+                form.actionOnChangeExpression = {evaluate: () => 'load'};
+                form.submit = () => { submitted.push(level.value + '/' + name.value); return Promise.resolve(); };
+                const older = form.refresh(new Data({}));
+                const newer = form.refresh(new Data({}));
+                level.value = '8';
+                form.onFormValueChanges(level, 'change');
+                requests[0].complete('2');
+                older.then(() => {
+                    requests[1].complete('4');
+                    return newer;
+                }).then(() => submitted.join(','));
+                """)).isEqualTo("8/loaded");
+    }
+
+    @Test
     void pendingModelCannotOverwriteNewerEditsButNextRefreshStillApplies() throws ScriptException {
         assertThat(run("""
                 var first = form.refresh(new Data({}));

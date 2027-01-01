@@ -3,6 +3,7 @@ package dev.meak.test.dom;
 import lombok.Getter;
 import lombok.Setter;
 import dev.meak.test.js.Event;
+import org.graalvm.polyglot.Value;
 
 @Getter
 @Setter
@@ -22,9 +23,19 @@ public class InputElementImpl extends ElementImpl implements InputElement {
     }
 
     @Override
+    public void putMember(String key, Value value) {
+        // Rendering input.value in JavaScript never simulates user interaction.
+        if ("value".equals(key)) {
+            this.value = GraalVMUtils.convertValue(String.class, value);
+            return;
+        }
+        super.putMember(key, value);
+    }
+
+    @Override
     public void setValue(String value) {
         this.value = value;
-        // Fire change event when value is set programmatically (like user typing)
+        // The Java test API models a committed user edit.
         fireEvent("change", new Event("change"));
     }
 
