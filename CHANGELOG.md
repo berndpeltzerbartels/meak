@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
 - A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
 
 - MEAK Boot and Spring isolate HTTP user identities per request, including requests handled on a reused worker thread. Upgrade the framework modules together.
