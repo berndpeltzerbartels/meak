@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
+
 - MEAK Boot and Spring isolate HTTP user identities per request, including requests handled on a reused worker thread. Upgrade the framework modules together.
 - Select controls match enum objects by name so editing and saving a form preserves the selected option.
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.

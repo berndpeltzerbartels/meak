@@ -51,8 +51,6 @@ class ControllerMethodResultMapper {
             mapPageResponse(pageResponse, controllerMethodResult);
         } else if (returnValue instanceof PageUrlResponse pageUrlResponse) {
             controllerMethodResult.setRedirectUrl(pageUrlResponse.getUrl());
-        } else if (returnValue instanceof FrontletResponse frontletResponse && frontletResponse.getControllerClass() == null) {
-            mapFrontletResponse(frontletResponse, controllerMethodResult);
         } else if (returnValue instanceof FrontletResponse frontletResponse) {
             mapFrontletResponse(frontletResponse, controllerMethodResult);
         } else if (returnValue instanceof ModalResponse modalResponse) {
@@ -183,7 +181,7 @@ class ControllerMethodResultMapper {
         if (frontletResponse.getFrontlet() != null) {
             updateFrontlet(result, frontletResponse.getFrontlet());
         }
-        if (result.getNextFrontletId() != null) {
+        if (result.getNextFrontletId() != null || !frontletResponse.getFrontletParameters().isEmpty()) {
             result.setActionProcessing(ActionProcessing.FRONTLET);
         }
         if (frontletResponse.getPathVariables() != null) {
