@@ -30,8 +30,7 @@ class FrontletContainerHandler extends TagHandler {
         this.frontletInstance = undefined;
         this.containerId = undefined;
         this.containerIdExpression = this.variableTextContentFromAttribute('container-id');
-        this.defaultFrontletExpression = this.variableTextContentFromAttribute('default-frontlet')
-                || this.variableTextContentFromAttribute('default-frontlet');
+        this.defaultFrontletExpression = this.variableTextContentFromAttribute('default-frontlet');
         this.type = 'frontlet-container-handler';
         this.scrollToTop = tag.getAttribute('scroll-to-top') === 'true';
         this.buffer = undefined;
@@ -101,10 +100,9 @@ class FrontletContainerHandler extends TagHandler {
         const reloadTarget = unresolvedTarget || foreignDelegation;
         if (reloadTarget) this.actionScope = {};
         data.load = frontletChanges || reloadTarget ? 'INITIAL' : 'AFTER_ACTION';
-        data.actionFormData = response.formData;
-        data.actionFormDataKeys = response.returnedFormDataKeys;
         updateStores(response);
-        this.refreshContainerId(data);
+        const parentData = this.parentData();
+        this.refreshContainerId(parentData);
 
         // Explicit navigation owns its parameters even when the controller stays the same.
         if (response.frontletNavigation || frontletChanges) {
@@ -118,12 +116,9 @@ class FrontletContainerHandler extends TagHandler {
         }
         this.frontletState.frontletParameters = this.frontletParameters;
         this.frontletState.modalParameters = this.modalParameters;
-        data.setContextValue(['frontletParameters'], this.frontletParameters);
-        data.setContextValue(['modalParameters'], this.modalParameters);
 
         if (frontletChanges) {
             // Frontlet-Wechsel: Buffer verwenden damit Container nicht kurz leer erscheint
-            const parentData = this.parentData() || data;
             return this.initBuffer()
                 .then(() => this.ensureFrontletBound(nextFrontletId, true))
                 .then(() => this.reloadDataAndRefresh(parentData))
@@ -135,8 +130,8 @@ class FrontletContainerHandler extends TagHandler {
             // Push and action responses travel independently. If a push overtook the
             // action, neither snapshot is guaranteed newer. Read the merged state once.
             const refresh = reloadTarget || (response.actionSource && response.actionSource.refreshed(this))
-                ? this.reloadDataAndRefresh(this.parentData() || data)
-                : this.refreshDescendantHandlers(data);
+                ? this.reloadDataAndRefresh(parentData)
+                : this.renderFrontletModel(data, parentData, { action: response });
             return refresh
                 .then(() => this.updatePageMetadata(response))
                 .then(() => app.pageController.handleUpdateEventsNow(response.updateEventKeys))
@@ -146,78 +141,60 @@ class FrontletContainerHandler extends TagHandler {
 
     /**
      * @public
-     * @param {Data} data
+     * @param {Data} parentData The enclosing template's current model.
      */
-    refresh(data) {
-        this.data = data;
-        const hasBoundFrontlet = !!this.frontletInstance;
-        const currentFrontletParameters = this.frontletParameters || {};
-        const currentModalParameters = this.modalParameters || {};
-        this.frontletParameters = {};
-        this.modalParameters = currentModalParameters;
-        this.refreshContainerId(data);
-        if (this.isInitialDefaultFrontletLoad()) {
-            return this.refreshInitialDefaultFrontlet(data);
+    refresh(parentData) {
+        this.data = parentData;
+        this.refreshContainerId(parentData);
+
+        // Only a default binding follows the template. An explicit navigation owns
+        // its parameters, even when it selected the same controller.
+        if (this.frontletInstance && !this.defaultFrontletActive) {
+            return this.refreshActiveFrontlet(parentData);
         }
-        if (!this.bindByFrontletAnnotation()) {
-            this.bindFrontletInitial(data);
-        }
-        if (hasBoundFrontlet && this.defaultFrontletActive) {
-            return this.refreshBoundDefaultFrontlet(data, currentFrontletParameters);
-        }
-        this.frontletParameters = this.parametersForRefresh(hasBoundFrontlet, currentFrontletParameters, data);
-        var currentFrontletData = this.frontletState ? this.frontletState.data : undefined;
-        this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-        this.frontletState.data = currentFrontletData;
-        data.setContextValue(['frontletParameters'], this.frontletParameters);
-        data.setContextValue(['modalParameters'], this.modalParameters);
-        if (this.frontletInstance && this.isAfterActionRefresh(data)) {
-            return this.refreshContainerParameterHandlers(data)
-                .then(() => this.refreshCurrentFrontletWithParentData(data));
-        }
-        // A bound frontlet renders once its own model has been joined with the parent data.
-        // Rendering with parent data alone would briefly empty its lists and reset scrolling.
-        if (this.frontletInstance) {
-            return this.reloadDataAndRefresh(data);
-        }
-        return this.refreshDescendantHandlers(data);
+        return this.refreshDefaultFrontlet(parentData);
     }
 
-    refreshBoundDefaultFrontlet(data, currentFrontletParameters) {
-        var previousFrontletId = this.currentFrontletId();
-        var previousFrontletParameters = currentFrontletParameters || {};
-        var defaultFrontletUrl = this.defaultFrontletUrl(data);
-        if (defaultFrontletUrl) {
-            this.ensureFrontletBound(app.client.config.getFrontletId(defaultFrontletUrl));
-            this.frontletParameters = urlParameters(defaultFrontletUrl);
-        } else {
-            this.frontletParameters = currentFrontletParameters;
+    async refreshDefaultFrontlet(parentData) {
+        const previousId = this.currentFrontletId();
+        const previousParameters = this.frontletParameters;
+        const annotated = app.currentResponse.defaultFrontlets.find(item => item.containerId === this.containerId);
+        const url = annotated ? undefined : this.defaultFrontletUrl(parentData);
+        const id = annotated ? annotated.frontletId : (url && app.client.config.getFrontletId(url));
+        if (!id && !this.frontletInstance) {
+            return this.refreshDescendantHandlers(parentData);
         }
-        return this.refreshContainerParameterHandlers(data)
-            .then(() => {
-                // A default frontlet can receive parameters both from the default-frontlet
-                // URL and from child m:parameter tags. Both must be evaluated before
-                // the model request, especially when a modal reloads the opening frontlet.
-                var currentFrontletData = this.frontletState ? this.frontletState.data : undefined;
-                this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-                this.frontletState.data = currentFrontletData;
-                data.setContextValue(['frontletParameters'], this.frontletParameters);
-                data.setContextValue(['modalParameters'], this.modalParameters);
-                if (!this.frontletInstance) {
-                    return Promise.resolve();
-                }
-                var frontletChanged = previousFrontletId !== this.currentFrontletId();
-                var parametersChanged = !this.sameParameters(previousFrontletParameters, this.frontletParameters);
-                if (parametersChanged) this.actionScope = {};
-                if (this.isAfterActionRefresh(data) && !frontletChanged && !parametersChanged) {
-                    return this.refreshCurrentFrontletWithParentData(data);
-                }
-                return this.reloadDataAndRefresh(data);
-            });
+
+        if (id) {
+            this.ensureFrontletBound(id);
+            this.defaultFrontletActive = true;
+        }
+        // Local URL and tag parameters override inherited values without mutating the parent.
+        this.frontletParameters = mergeObjects(
+            id ? parentData.getValue(['frontletParameters']) : previousParameters,
+            url ? urlParameters(url) : {}
+        );
+        await this.refreshContainerParameterHandlers(parentData);
+        const changed = previousId !== this.currentFrontletId()
+                || !this.sameParameters(previousParameters, this.frontletParameters);
+        if (changed) {
+            this.actionScope = {};
+        }
+        return this.refreshActiveFrontlet(parentData, changed);
     }
 
-    isAfterActionRefresh(data) {
-        return data && data.load === 'AFTER_ACTION';
+    refreshActiveFrontlet(parentData, changed = false) {
+        const state = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
+        if (!changed && this.frontletState) {
+            state.data = this.frontletState.data;
+        }
+        this.frontletState = state;
+        if (state.data && parentData.load === 'AFTER_ACTION') {
+            state.data.load = parentData.load;
+            return this.renderFrontletModel(state.data, parentData);
+        }
+        // Keep the current content visible until the frontlet's own data arrives.
+        return this.reloadDataAndRefresh(parentData);
     }
 
     sameParameters(left, right) {
@@ -239,67 +216,22 @@ class FrontletContainerHandler extends TagHandler {
         return true;
     }
 
-    refreshCurrentFrontletWithParentData(parentData) {
-        if (!this.frontletState || !this.frontletState.data || !this.frontletInstance) {
-            return this.reloadDataAndRefresh(parentData);
-        }
-        var data = this.frontletState.data;
-        data.parentData = parentData;
-        data.load = parentData.load || 'INITIAL';
-        data.setContextValue(['frontletParameters'], this.frontletParameters);
-        data.setContextValue(['modalParameters'], this.modalParameters);
-        return this.frontletInstance.rootHandler.refresh(data);
-    }
-
-    isInitialDefaultFrontletLoad() {
-        return !!this.defaultFrontletExpression && !this.frontletInstance;
-    }
-
-    parametersForRefresh(hasBoundFrontlet, currentFrontletParameters, data) {
-        if (hasBoundFrontlet) {
-            // Explicitly opened frontlets own their parameter scope. Reusing parent
-            // parameters here would overwrite link/action parameters on every refresh.
-            return currentFrontletParameters;
-        }
-        return mergeObjects(this.frontletParameters, data.getValue(['frontletParameters']));
-    }
-
-    refreshInitialDefaultFrontlet(data) {
-        this.frontletParameters = mergeObjects(this.frontletParameters, data.getValue(['frontletParameters']));
-        if (!this.bindByFrontletAnnotation()) {
-            this.bindFrontletInitial(data);
-        }
-        return this.refreshContainerParameterHandlers(data)
-            .then(() => {
-                // The default frontlet is already bound, but its first model request has
-                // not happened yet. Container-level parameters must now override any
-                // inherited page/frontlet parameters, otherwise two default containers on
-                // the same page can accidentally reuse each other's parameter values.
-                this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-                data.setContextValue(['frontletParameters'], this.frontletParameters);
-                data.setContextValue(['modalParameters'], this.modalParameters);
-                return this.frontletInstance ? this.reloadDataAndRefresh(data) : Promise.resolve();
-            });
-    }
-
-    refreshContainerParameterHandlers(data) {
-        // Container-level <m:parameter> tags configure only the default frontlet.
-        // Once a different frontlet is opened explicitly, these values must no
-        // longer be applied to the container. Otherwise stale default parameters can
-        // override the parameters of the newly opened frontlet.
-        var parameterHandlers = this.descendantHandlers.filter(handler => handler.type === 'parameter-handler');
+    async refreshContainerParameterHandlers(data) {
+        const parameters = this.descendantHandlers.filter(handler => handler.type === 'parameter-handler');
         this.collectingDefaultParameters = true;
-        return Promise.all(parameterHandlers.map(handler => handler.refresh(data)))
-            .finally(() => this.collectingDefaultParameters = false);
+        try {
+            await Promise.all(parameters.map(handler => handler.refresh(data)));
+        } finally {
+            this.collectingDefaultParameters = false;
+        }
     }
 
     refreshForUpdateEvent() {
         this.eventRefresh = {};
         // An action can trigger this refresh without going through the SSE connector.
-        return this.reloadDataAndRefresh(this.parentData() || this.data, true);
+        return this.reloadDataAndRefresh(this.parentData(), true);
     }
 
-    /**
     /**
      * @public
      * @param {string} frontletId
@@ -314,7 +246,6 @@ class FrontletContainerHandler extends TagHandler {
         this.modalParameters = frontletState.modalParameters || {};
         this.defaultFrontletActive = false;
         this.ensureFrontletBound(frontletId, true);
-        this.frontletState = frontletState;
         return this.reloadDataAndRefresh(this.parentData());
     }
 
@@ -397,58 +328,6 @@ class FrontletContainerHandler extends TagHandler {
         }
     }
 
-    /**
-     * Binds the initial frontlet to this container on first load.
-     * @private
-     * @param {Data} parentData
-     */
-    bindFrontletInitial(parentData) {
-        if (this.frontletInstance) {
-            return; // Already bound, only run once
-        }
-        this.bindDefaultFrontlet(parentData);
-    }
-
-    bindByFrontletAnnotation() {
-        var response = app.currentResponse;
-        for (var defaultFrontlet of response.defaultFrontlets) {
-            if (defaultFrontlet.containerId === this.containerId) {
-                this.ensureFrontletBound(defaultFrontlet.frontletId);
-                this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-                this.defaultFrontletActive = true;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Binds the default frontlet specified by m:default-frontlet attribute in HTML.
-     * @private
-     * @param {Data} parentData
-     */
-    bindDefaultFrontlet(parentData) {
-        if (!this.defaultFrontletExpression) {
-            return;
-        }
-
-        var frontletUrl = this.defaultFrontletUrl(parentData);
-        if (!frontletUrl) {
-            return;
-        }
-
-        // Extract and merge URL parameters with m:parameter tag parameters
-        var frontletParametersInUrl = urlParameters(frontletUrl);
-        for (var key of Object.keys(frontletParametersInUrl)) {
-            this.frontletParameters[key] = frontletParametersInUrl[key];
-        }
-
-        var frontletId = app.client.config.getFrontletId(frontletUrl);
-        this.ensureFrontletBound(frontletId);
-        this.frontletState = new FrontletState(app.pageController.resolvedURL, this.frontletParameters, this.modalParameters);
-        this.defaultFrontletActive = true;
-    }
-
     defaultFrontletUrl(parentData) {
         return this.defaultFrontletExpression ? this.defaultFrontletExpression.evaluate(parentData) : undefined;
     }
@@ -521,25 +400,26 @@ class FrontletContainerHandler extends TagHandler {
         return app.frontletContainers.handleUpdateEventsNow(updateEventKeys);
     }
 
-    /**
-     * @private
-     * @param {Data} data
-     * @param {Data} parentData
-     * @returns {Data}
-     */
-    attachParentData(data, parentData) {
+    // A model load and an action both produce the current frontlet model.
+    // Only the model and its parent survive the render, not submitted form values.
+    async renderFrontletModel(data, parentData, { action, eventRefresh = false } = {}) {
         data.parentData = parentData;
-        return data;
-    }
-
-    /**
-     * @private
-     * @param {Data} data
-     * @returns {Data}
-     */
-    updateFrontletStateData(data) {
+        data.setContextValue(['frontletParameters'], this.frontletParameters);
+        data.setContextValue(['modalParameters'], this.modalParameters);
         this.frontletState.data = data;
-        return data;
+        data.frontletEventRefresh = eventRefresh;
+        if (action) {
+            data.actionFormData = action.formData;
+            data.actionFormDataKeys = action.returnedFormDataKeys;
+        }
+        try {
+            await this.refreshDescendantHandlers(data);
+            return data;
+        } finally {
+            data.frontletEventRefresh = false;
+            delete data.actionFormData;
+            delete data.actionFormDataKeys;
+        }
     }
 
     /**
@@ -552,8 +432,6 @@ class FrontletContainerHandler extends TagHandler {
         this.modalParameters = mergeObjects(this.modalParameters, data.getValue(['modalParameters']));
         this.frontletState.frontletParameters = this.frontletParameters;
         this.frontletState.modalParameters = this.modalParameters;
-        data.setContextValue(['frontletParameters'], this.frontletParameters);
-        data.setContextValue(['modalParameters'], this.modalParameters);
         return data;
     }
 
@@ -566,7 +444,6 @@ class FrontletContainerHandler extends TagHandler {
 
     doLoad(parentData, eventRefresh = false) {
         if (this.frontletInstance) {
-            const response = app.currentResponse;
             this.lastModelLoadGeneration = app.frontletLoadGeneration;
             return app.client.loadFrontletData(this.frontletInstance, this.frontletState, this)
                 .then(response => this.updatePageMetadata(response))
@@ -575,18 +452,8 @@ class FrontletContainerHandler extends TagHandler {
                     return response;
                 })
                 .then(response => this.enrichResponseDataWithUrlInfo(response))
-                .then(data => this.attachParentData(data, parentData))
-                .then(data => this.updateFrontletStateData(data))
                 .then(data => this.mergeParameters(data))
-                .then(async data => {
-                    data.frontletEventRefresh = eventRefresh;
-                    try {
-                        await this.refreshDescendantHandlers(data);
-                        return data;
-                    } finally {
-                        data.frontletEventRefresh = false;
-                    }
-                })
+                .then(data => this.renderFrontletModel(data, parentData, { eventRefresh }))
                 .catch(e => reportError(e));
         }
         return Promise.resolve();
@@ -615,15 +482,8 @@ class FrontletContainerHandler extends TagHandler {
      * @returns {Data}
      */
     parentData() {
-        var handler = this;
-        var parentDataHandler;
-        while (handler) {
-            if (handler.getData) {
-                parentDataHandler = handler;
-                break;
-            }
-            handler = handler.parentHandler;
-        }
-        return parentDataHandler ? parentDataHandler.getData() : app.pageController.getData();
+        // refresh() receives the exact enclosing scope, including a surrounding
+        // frontlet or repeat row. A standalone modal has no enclosing template.
+        return this.data || app.pageController.getData();
     }
 }
