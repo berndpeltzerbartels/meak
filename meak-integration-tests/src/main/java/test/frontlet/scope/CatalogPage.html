@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:m="https://meak.dev/xsd">
+<head><title>Catalog</title></head>
+<body>
+    <button id="change-default" m:action="changeDefault">Change default</button>
+    <m:frontlet-container container-id="catalog" default-frontlet="CatalogFrontlet">
+        <m:parameter name="category" value="${defaultCategory}"/>
+    </m:frontlet-container>
+</body>
+</html>
