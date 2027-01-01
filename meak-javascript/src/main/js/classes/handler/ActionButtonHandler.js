@@ -19,10 +19,7 @@ class ActionButtonHandler extends TagHandler {
             element.setAttribute('type', 'button');
         }
 
-        element.addEventListener('click', event => {
-            event.preventDefault();
-            return Promise.resolve(this.onClick(event)).catch(error => handleError(error));
-        });
+        this.bindActionClick();
     }
 
     /**
