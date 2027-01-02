@@ -345,7 +345,9 @@ function isSet(value) {
 const reportedErrors = new WeakSet();
 
 function reportError(message, error) {
-    if (error instanceof Error) {
+    // GraalJS presents Java exceptions as Errors, but cannot store them in a WeakSet.
+    const javaException = typeof Java !== 'undefined' && typeof Java.isJavaObject === 'function' && Java.isJavaObject(error);
+    if (error instanceof Error && !javaException) {
         if (reportedErrors.has(error)) return;
         reportedErrors.add(error);
     }
