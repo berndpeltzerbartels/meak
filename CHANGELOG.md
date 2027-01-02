@@ -15,6 +15,9 @@
 
 ### Fixed
 
+- Gradle Boot builds can reuse the configuration cache for component generation, validation, templates, tests and executable JARs.
+- Anonymous requests for pages requiring only authentication now log at DEBUG. Denied role checks still log at WARN.
+
 - Login forms explain expired and invalid sign-in requests in the user’s language after the callback redirects back to login.
 - Frontlets receive refresh events again when a user returns to a cached page through a link.
 - MEAK ignores a mouse click if a refresh changes its action, target container or action parameters between mouse-down and click. This prevents a reordered list from activating the wrong row.

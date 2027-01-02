@@ -383,6 +383,21 @@ dependencies {
 }
 ```
 
+When an anonymous browser requests an `@Authenticated` page without named roles,
+MEAK logs the login requirement at DEBUG. Failed role checks still log at WARN.
+
+Password4j warns when it falls back to its default salt length. To explicitly select
+the same 64-byte length for new hashes, add this line to the application's
+`src/main/resources/psw4j.properties` (or its existing Password4j configuration):
+
+```properties
+global.salt.length=64
+```
+
+This setting applies to Password4j throughout the application, including IDP credentials.
+Keep any length already selected by your application. MEAK does not install a global
+Password4j configuration.
+
 Use MEAK’s `UserAccountImpl` for the standard profile fields and roles. This local example keeps one account in memory.
 
 ```java
