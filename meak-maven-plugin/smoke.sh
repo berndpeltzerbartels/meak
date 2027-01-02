@@ -33,11 +33,26 @@ public class HomePage {
 }
 JAVA
 run() { mvn -B -ntp "-Dmaven.repo.local=${MEAK_REPOSITORY:-$HOME/.m2/meak-active}" "$@"; }
+
+expect_rejection() {
+    local scenario="$1" expected="$2"
+    shift 2
+    if run "$@" >rejection.log 2>&1; then
+        echo "Maven unexpectedly accepted $scenario" >&2
+        return 1
+    fi
+    if ! grep -Fq "$expected" rejection.log; then
+        cat rejection.log >&2
+        echo "Missing expected diagnostic: $expected" >&2
+        return 1
+    fi
+    echo "PASS: Maven rejected $scenario as expected."
+}
+
 run meak:templates
 test -s src/main/java/example/HomePage.html
 echo '<html xmlns:m="https://meak.dev/xsd"><body><m:unknown/></body></html>' >src/main/java/example/HomePage.html
-if run clean test >invalid.log 2>&1; then echo 'Invalid template accepted'; exit 1; fi
-grep -F "Unknown MEAK element <m:unknown>" invalid.log
+expect_rejection 'an unknown MEAK element' 'Unknown MEAK element <m:unknown>' clean test
 echo '<html xmlns:m="https://meak.dev/xsd"><head><title>Home</title></head><body><h1>${greeting}</h1></body></html>' >src/main/java/example/HomePage.html
 run meak:validate meak:tests
 test -s src/test/java/example/HomePageTest.java
@@ -63,8 +78,7 @@ echo '<html><body>${greeting} Edited</body></html>' >"src/main/java/$template"
 touch -t 200101010101 "src/main/java/$template"
 check_template "src/main/java/$template" "$template"
 cp "src/main/java/$template" "src/main/resources/$template"
-if run package >duplicate.log 2>&1; then echo 'Duplicate template accepted'; exit 1; fi
-grep -F 'Duplicate template example/HomePage.html' duplicate.log
+expect_rejection 'a duplicate template' 'Duplicate template example/HomePage.html' package
 rm "src/main/java/$template"
 echo '<html><body>${greeting} Resources</body></html>' >"src/main/resources/$template"
 run meak:templates
