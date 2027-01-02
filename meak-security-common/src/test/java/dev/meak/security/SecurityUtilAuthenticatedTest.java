@@ -1,21 +1,57 @@
 package dev.meak.security;
 
 import dev.meak.Authenticated;
+import dev.meak.Page;
 import dev.meak.Roles;
 import dev.meak.UserContext;
 import dev.meak.auth.AuthenticationException;
 import dev.meak.auth.AuthorizationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.util.Locale;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SecurityUtilAuthenticatedTest {
+
+    @Test
+    @ResourceLock(Resources.SYSTEM_ERR)
+    void anonymousPageEntryIsQuietButRoleDenialsStillWarn() {
+        var output = new ByteArrayOutputStream();
+        var original = System.err;
+        try (var capture = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setErr(capture);
+            assertThatThrownBy(() -> SecurityUtil.checkRoles(MemberPage.class, user(false, Set.of())))
+                    .isInstanceOf(AuthenticationException.class);
+            assertThatThrownBy(() -> SecurityUtil.checkRoles(AdminPage.class, user(true, Set.of())))
+                    .isInstanceOf(AuthorizationException.class);
+            assertThatThrownBy(() -> SecurityUtil.checkRoles(AuthenticatedController.class, user(false, Set.of())))
+                    .isInstanceOf(AuthenticationException.class);
+        } finally {
+            System.setErr(original);
+        }
+        assertThat(output.toString(StandardCharsets.UTF_8))
+                .doesNotContain(MemberPage.class.getName())
+                .contains("WARN", AdminPage.class.getName(), AuthenticatedController.class.getName());
+    }
+
+    @Page("/member")
+    @Authenticated
+    private static class MemberPage {}
+
+    @Page("/admin")
+    @Roles("ADMIN")
+    private static class AdminPage {}
 
     @Test
     void authenticatedClassAllowsLoggedInUserWithoutNamedRoles() {

@@ -3,6 +3,7 @@ package dev.meak.plugin;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.file.DuplicatesStrategy;
+import org.gradle.api.file.FileCollection;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.bundling.Jar;
@@ -28,9 +29,9 @@ public abstract class MeakBootJarTask extends Jar {
 
         SourceSetContainer sets = project.getExtensions().getByType(SourceSetContainer.class);
         SourceSet main = sets.getByName(SourceSet.MAIN_SOURCE_SET_NAME);
-        var buildDirectory = project.getLayout().getBuildDirectory();
+        FileCollection classes = main.getOutput().getClassesDirs();
 
-        doFirst(task -> requireGeneratedRunner(main));
+        doFirst(task -> requireGeneratedRunner(classes));
 
         from(main.getOutput());
 
@@ -44,8 +45,8 @@ public abstract class MeakBootJarTask extends Jar {
         );
     }
 
-    private void requireGeneratedRunner(SourceSet main) {
-        boolean runnerExists = main.getOutput().getClassesDirs().getFiles().stream()
+    private void requireGeneratedRunner(FileCollection classes) {
+        boolean runnerExists = classes.getFiles().stream()
                 .anyMatch(classesDir -> classesDir.toPath()
                         .resolve(runnerClassPath)
                         .toFile()

@@ -21,6 +21,7 @@ public class MeakValidateTask extends JavaCompile {
     public MeakValidateTask() {
         getDestinationDirectory().set(getProject().getLayout().getBuildDirectory().dir("tmp/meak-validate-classes"));
 
+        String projectDirectory = getProject().getProjectDir().getAbsolutePath();
         getOptions().getCompilerArgumentProviders().add(new CommandLineArgumentProvider() {
             @Override
             public Iterable<String> asArguments() {
@@ -28,7 +29,7 @@ public class MeakValidateTask extends JavaCompile {
                 args.add("-proc:only");
                 args.add("-processor");
                 args.add(getProcessorFqcn().get());
-                args.add("-Ameak.projectDir=" + getProject().getProjectDir().getAbsolutePath());
+                args.add("-Ameak.projectDir=" + projectDirectory);
                 if (allErrors) {
                     args.add("-Ameak.allErrors=true");
                 }

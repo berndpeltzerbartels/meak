@@ -1,6 +1,8 @@
 package dev.meak.security;
 
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.event.Level;
+import dev.meak.Page;
 import dev.meak.UserContext;
 import dev.meak.auth.AuthenticationException;
 import dev.meak.auth.AuthorizationException;
@@ -66,7 +68,7 @@ public class SecurityUtil {
             return;
         }
         if (!roleRequirement.isSatisfiedBy(presentRoles, authenticated)) {
-            throwExceptionForUnsatisfiedRequirement(authenticated, presentRoles, "method: " + method.toGenericString(), roleRequirement);
+            denyAccess(authenticated, presentRoles, "method: " + method.toGenericString(), roleRequirement, Level.WARN);
         }
     }
 
@@ -81,12 +83,15 @@ public class SecurityUtil {
             return;
         }
         if (!roleRequirement.isSatisfiedBy(presentRoles, authenticated)) {
-            throwExceptionForUnsatisfiedRequirement(authenticated, presentRoles, "class: " + c.getName(), roleRequirement);
+            boolean loginRequired = !authenticated && controllerRoles.isEmpty() && c.isAnnotationPresent(Page.class);
+            denyAccess(authenticated, presentRoles, "class: " + c.getName(), roleRequirement,
+                    loginRequired ? Level.DEBUG : Level.WARN);
         }
     }
 
-    private static void throwExceptionForUnsatisfiedRequirement(boolean authenticated, Set<String> presentRoles, String target, RoleRequirement roleRequirement) {
-        log.warn("meak-security-denied: target={} authenticated={} presentRoles={} required={}",
+    private static void denyAccess(boolean authenticated, Set<String> presentRoles, String target,
+                                   RoleRequirement roleRequirement, Level level) {
+        log.atLevel(level).log("meak-security-denied: target={} authenticated={} presentRoles={} required={}",
                 target, authenticated, presentRoles, roleRequirement);
         if (!authenticated && roleRequirement.hasAuthenticationRequirement()) {
             throw new AuthenticationException("User is not authenticated for " + target + ". Required: " + roleRequirement);
