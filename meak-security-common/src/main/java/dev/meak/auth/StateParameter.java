@@ -7,6 +7,7 @@ import dev.meak.utils.lang.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 
 import static java.time.temporal.ChronoUnit.MINUTES;
 
@@ -19,7 +20,11 @@ public class StateParameter {
 
 
     public static String create(String redirectUrl, String issuer) {
-        StateParameterPayload payload = createStateParameterPayload(redirectUrl, issuer);
+        return create(redirectUrl, issuer, Instant.now());
+    }
+
+    static String create(String redirectUrl, String issuer, Instant issuedAt) {
+        StateParameterPayload payload = createStateParameterPayload(redirectUrl, issuer, issuedAt);
         String payloadJson = gson.toJson(payload);
         String encodedPayload = SecurityUtil.encodeBase64UrlSafe(payloadJson);
         String signature = SecurityUtil.signHmacSHA256(encodedPayload, stateSignatureKey);
@@ -50,12 +55,12 @@ public class StateParameter {
         return payload;
     }
 
-    private static StateParameterPayload createStateParameterPayload(String urlAfterLogin, String issuer) {
+    private static StateParameterPayload createStateParameterPayload(String urlAfterLogin, String issuer, Instant issuedAt) {
         StateParameterPayload payload = new StateParameterPayload();
         payload.setCsrf(SecurityUtil.createRandomKey(32));
         payload.setNonce(java.util.UUID.randomUUID().toString());
         payload.setRedirect(urlAfterLogin);
-        payload.setIat(System.currentTimeMillis() / 1000);
+        payload.setIat(issuedAt.getEpochSecond());
         payload.setExpiresAtSeconds(payload.getIat() + STATE_PARAMETER_EXPIRATION.getSeconds());
         payload.setIssuer(issuer);
         return payload;
@@ -85,11 +90,14 @@ public class StateParameter {
             throw new InvalidStateParameterException("Invalid issued at time in state parameter", payload);
         }
         long expiresAt = payload.getExpiresAtSeconds();
-        if (expiresAt <= 0 || expiresAt <= iat || expiresAt < currentTime) {
-            throw new InvalidStateParameterException("State parameter has expired", payload);
+        if (expiresAt <= iat) {
+            throw new InvalidStateParameterException("Invalid expiry time in state parameter", payload);
         }
         if (StringUtils.isEmpty(payload.getIssuer())) {
             throw new InvalidStateParameterException("Missing provider ID in state parameter", payload);
+        }
+        if (expiresAt < currentTime) {
+            throw new ExpiredStateParameterException(payload);
         }
         // Do not check redirect URI here, as it may be dynamic and not known in advance
         return payload;

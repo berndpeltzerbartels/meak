@@ -9,6 +9,7 @@ import dev.meak.context.AppContext;
 import dev.meak.security.SecurityUtil;
 import dev.meak.server.ClientConfigService;
 import dev.meak.validation.ValidatorMessageResolver;
+import dev.meak.validation.ValidatorMessages;
 
 import java.util.Collection;
 import java.util.List;
@@ -66,7 +67,17 @@ class LoginFormController<U extends UserAccount> {
     }
 
     @FormData("login")
-    LoginData createLoginFormData(@QueryParameter("redirect_uri") @NullAllowed String redirectUrl) {
+    LoginData createLoginFormData(@QueryParameter("redirect_uri") @NullAllowed String redirectUrl,
+                                  @QueryParameter("error") @NullAllowed String error,
+                                  UserContext userContext, ValidatorMessages messages) {
+        String key = switch (error == null ? "" : error) {
+            case "expired_state_parameter" -> "login.state.expired";
+            case "invalid_state_parameter", "invalid_state" -> "login.state.invalid";
+            default -> null;
+        };
+        if (key != null) {
+            messages.getGlobalMessages().add(messageResolver.getMessage(key, userContext));
+        }
         return new LoginData(null, null, null, StateParameter.create(redirectUrl(redirectUrl), "local"));
     }
 

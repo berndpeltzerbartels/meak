@@ -750,14 +750,19 @@ The form binding, field bindings, hidden `state`, and `login` action name belong
 surrounding markup, labels, layout, CSS classes, and text are application design.
 
 Local login uses normal MEAK validation. When credentials are wrong, the login action is not executed and a global
-validation message is returned. Render it with `<m:global-messages/>` inside the `login` form. Field messages and
-error
+validation message is returned. Render it with `<m:global-messages/>` inside the `login` form. Field messages and error
 highlighting use the same tags and attributes as any other form: `m:message-for`, `m:error-class`,
 `m:error-style`, and `m:error-binding`.
 
 `<m:global-messages/>` always renders a list structure when messages exist, even if there is only one message. This
 keeps the DOM shape predictable for templates and CSS. If the login page should look like a single alert, style the
 generated `ul.error` and `li.error` without bullets.
+
+The built-in login form also uses this list when a sign-in request expires or is invalid. The callback
+redirects to a fresh form. An expired request displays `login.state.expired`, while an invalid request
+displays `login.state.invalid`. Applications can override these translations in `messages_<language>.properties`.
+Custom login pages with `<m:global-messages/>` need no additional controller code. The error parameter
+only selects a predefined message. It never authenticates the visitor.
 
 This is also the pattern for reusable application libraries. A library can provide controllers and default templates as
 classpath resources, while applications keep the option to replace those templates with resources of the same name. The

@@ -136,7 +136,7 @@ class Client {
 
 
 
-     async handleResponse(response, { formSubmission = false } = {}) {
+     async handleResponse(response, { formHandlesMessages = false } = {}) {
         if (this.serverError(response)) {
             this.handleServerError(response);
             return Promise.reject();
@@ -159,8 +159,8 @@ class Client {
             return Promise.resolve(this.forward(responseObject.redirectUrl))
                 .then(() => Promise.reject({type: 'redirect'}));
         }
-        // A submitted form knows which summary belongs to this response.
-        if (!formSubmission) {
+        // The form knows which summary belongs to this response.
+        if (!formHandlesMessages) {
             app.messageHandler.showValidationToast(responseObject.validatorMessages);
         }
         this.showToastMessages(responseObject);

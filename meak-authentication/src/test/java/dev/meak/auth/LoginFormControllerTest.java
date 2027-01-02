@@ -1,5 +1,6 @@
 package dev.meak.auth;
 
+import dev.meak.validation.ValidatorMessages;
 import dev.meak.server.ClientConfig;
 import dev.meak.server.ClientConfigService;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,7 @@ class LoginFormControllerTest {
     void keepsLocalRedirectUriInStateParameter() {
         var controller = controllerWithWelcomePage("/home.html");
 
-        LoginData login = controller.createLoginFormData("/customers.html?tab=open");
+        LoginData login = controller.createLoginFormData("/customers.html?tab=open", null, mock(), new ValidatorMessages());
 
         assertThat(StateParameter.decode(login.getState()).getRedirect()).isEqualTo("/customers.html?tab=open");
     }
@@ -26,7 +27,7 @@ class LoginFormControllerTest {
     void rejectsAbsoluteRedirectUriInStateParameter() {
         var controller = controllerWithWelcomePage("/home.html");
 
-        LoginData login = controller.createLoginFormData("https://evil.example/after-login");
+        LoginData login = controller.createLoginFormData("https://evil.example/after-login", null, mock(), new ValidatorMessages());
 
         assertThat(StateParameter.decode(login.getState()).getRedirect()).isEqualTo("/home.html");
     }
@@ -35,7 +36,7 @@ class LoginFormControllerTest {
     void rejectsSchemeRelativeRedirectUriInStateParameter() {
         var controller = controllerWithWelcomePage("/home.html");
 
-        LoginData login = controller.createLoginFormData("//evil.example/after-login");
+        LoginData login = controller.createLoginFormData("//evil.example/after-login", null, mock(), new ValidatorMessages());
 
         assertThat(StateParameter.decode(login.getState()).getRedirect()).isEqualTo("/home.html");
     }

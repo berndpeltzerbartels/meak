@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Login forms explain expired and invalid sign-in requests in the user’s language after the callback redirects back to login.
 - Frontlets receive refresh events again when a user returns to a cached page through a link.
 - Frontlet actions retain access to enclosing models. Page actions preserve explicit selections and the latest frontlet values. Nested refreshes use the immediate parent model.
 - A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
