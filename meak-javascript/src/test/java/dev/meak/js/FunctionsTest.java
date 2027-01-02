@@ -7,6 +7,7 @@ import org.junit.jupiter.api.TestInstance;
 
 import javax.script.ScriptException;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -133,5 +134,29 @@ class FunctionsTest {
                 shown.join('|');
                 """;
         assertThat(JSUtil.execute(script).asString()).isEqualTo("Connection failed|true|New request failed");
+    }
+
+    @Test
+    void reportsAndRethrowsJavaBackendException() throws ScriptException {
+        var script = functions + """
+                var shown = [];
+                var app = {messageHandler: {addErrorMessage: msg => shown.push(msg)}};
+                var originalPreserved = false;
+                try {
+                    backend.run();
+                } catch (failure) {
+                    try {
+                        handleError(failure);
+                    } catch (reported) {
+                        originalPreserved = reported === failure;
+                    }
+                }
+                originalPreserved + ':' + shown.join('|');
+                """;
+        Runnable backend = () -> {
+            throw new IllegalStateException("Backend unavailable");
+        };
+        var result = JSUtil.execute(script, Map.of("backend", backend)).asString();
+        assertThat(result).startsWith("true:Unhandled error: ").contains("Backend unavailable");
     }
 }

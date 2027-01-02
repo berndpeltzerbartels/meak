@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- The GraalJS integration-test client preserves Java backend exceptions when reporting errors. Previously a secondary `WeakSet` error could hide the original cause.
 - Gradle Boot builds can reuse the configuration cache for component generation, validation, templates, tests and executable JARs.
 - Anonymous requests for pages requiring only authentication now log at DEBUG. Denied role checks still log at WARN.
 - Select controls match enum objects by name so editing and saving a form preserves the selected option.
