@@ -314,8 +314,12 @@ public class SseService {
     }
 
     private void pruneKnownClients() {
-        long now = System.currentTimeMillis();
-        knownClientExpiresAt.entrySet().removeIf(entry -> entry.getValue() < now);
+        pruneKnownClients(System.currentTimeMillis());
+    }
+
+    void pruneKnownClients(long now) {
+        // The reconnect window limits disconnected clients, not the lifetime of a live subscription.
+        knownClientExpiresAt.entrySet().removeIf(entry -> entry.getValue() < now && !hasEmitters(entry.getKey()));
         userIdByClientId.keySet().removeIf(clientId -> !knownClientExpiresAt.containsKey(clientId));
         clientIdsByUserId.entrySet().removeIf(entry -> {
             entry.getValue().removeIf(clientId -> !knownClientExpiresAt.containsKey(clientId));
