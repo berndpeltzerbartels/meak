@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Login forms explain expired and invalid sign-in requests in the user’s language after the callback redirects back to login.
 - Frontlets receive refresh events again when a user returns to a cached page through a link.
 - MEAK ignores a mouse click if a refresh changes its action, target container or action parameters between mouse-down and click. This prevents a reordered list from activating the wrong row.
 - Frontlet actions retain access to enclosing models. Page actions preserve explicit selections and the latest frontlet values. Nested refreshes use the immediate parent model.

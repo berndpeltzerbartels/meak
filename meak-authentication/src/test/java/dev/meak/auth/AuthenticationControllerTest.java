@@ -7,6 +7,7 @@ import dev.meak.context.AppContext;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -16,6 +17,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 class AuthenticationControllerTest {
+
+    @Test
+    void expiredStateRedirectsWithoutExchangingTheCode() {
+        var issuedAt = Instant.now().minus(StateParameter.STATE_PARAMETER_EXPIRATION).minusSeconds(1);
+        var state = StateParameter.create("/protected.html", "local", issuedAt);
+        var codes = mock(CodeStore.class);
+        var tokens = mock(LocalTokenService.class);
+        var controller = new AuthenticationController(null, tokens, null, null, codes);
+
+        var response = controller.authenticationCallback("local", "code", state);
+
+        assertThat(response.getHeader("Location")).isEqualTo("/login.html?error=expired_state_parameter");
+        verifyNoInteractions(codes, tokens);
+    }
 
     @Test
     void logoutRequiresAnExplicitSameOriginRequestAndExpiresBothLocalCookies() {

@@ -68,6 +68,8 @@ class AuthenticationController {
             } else {
                 return handleExternalAuthentication(providerId, code, stateParameterPayload);
             }
+        } catch (ExpiredStateParameterException e) {
+            return ResponseEntity.redirect("/login.html?error=expired_state_parameter");
         } catch (InvalidStateParameterException e) {
             return handleInvalidStateParameterException(e);
         } catch (InvalidTokenException | TokenExpiredException e) {

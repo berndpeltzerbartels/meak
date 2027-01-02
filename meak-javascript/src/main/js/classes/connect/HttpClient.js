@@ -141,11 +141,10 @@ class HttpClient extends Client {
         const request = this.createFormRequest(resolvedURL, frontletId, {}, null, formBindingKey, frontletParameters, modalParameters, load);
         try {
             const response = await this.httpConnector.post(this.resolveFormUri('/meak/form/model', resolvedURL, frontletId), request, {});
-            return this.handleResponse(response);
+            return this.handleResponse(response, { formHandlesMessages: true });
         } catch (error) {
             return this.handleRequestError('Error during HTTP request to /meak/form/model', error);
         }
-        return this.handleResponse(response);
     }
 
     async frontletLinkAction(frontletInstance, frontletState, action, actionParameters, actionArguments) {
@@ -185,7 +184,7 @@ class HttpClient extends Client {
         const request = this.createFormRequest(resolvedURL, frontletId, formData, action, formBindingKey, frontletParameters, modalParameters, undefined, actionParameters);
         try {
             const response = await this.httpConnector.post(this.resolveFormUri('/meak/form/action', resolvedURL, frontletId), request, {}, uploads);
-            const result = await this.handleResponse(response, { formSubmission: true });
+            const result = await this.handleResponse(response, { formHandlesMessages: true });
             result.sourceURL = sourceURL;
             return result;
         } catch (error) {
