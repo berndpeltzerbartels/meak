@@ -16,18 +16,8 @@
 
 ### Fixed
 
-- User-targeted refresh events keep reaching open SSE connections after the 60-second reconnect window.
 - Gradle Boot builds can reuse the configuration cache for component generation, validation, templates, tests and executable JARs.
 - Anonymous requests for pages requiring only authentication now log at DEBUG. Denied role checks still log at WARN.
-
-- Login forms explain expired and invalid sign-in requests in the user’s language after the callback redirects back to login.
-- Frontlets receive refresh events again when a user returns to a cached page through a link.
-- MEAK ignores a mouse click if a refresh changes its action, target container or action parameters between mouse-down and click. This prevents a reordered list from activating the wrong row.
-- Frontlet actions retain access to enclosing models. Page actions preserve explicit selections and the latest frontlet values. Nested refreshes use the immediate parent model.
-- A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
-- A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
-
-- MEAK Boot and Spring isolate HTTP user identities per request, including requests handled on a reused worker thread. Upgrade the framework modules together.
 - Select controls match enum objects by name so editing and saving a form preserves the selected option.
 - The integration test browser preserves existing query parameters and encodes additional values passed to `openPage`.
 - Single and multiple selections now submit the current options in the test browser. DOM assertions check the requested tag name even when an element has children.
@@ -38,11 +28,31 @@
 - Upgrade all MEAK modules together and restart each instance. Review class-level and method-level access annotations on HTTP controllers. Callers must handle HTTP 401 for a missing login and HTTP 403 for insufficient roles.
 - If you customize the theme, check header logos and contrast on small screens. See the [theme guide](docs/user/advanced/theme.md) for overrides and full replacement.
 
+## 0.7.4
+
+### Fixed
+
+- User-targeted refresh events keep reaching open SSE connections after the 60-second reconnect window.
+- Login forms explain expired and invalid sign-in requests in the user’s language after the callback redirects back to login.
+- Frontlets receive refresh events again when a user returns to a cached page through a link.
+- MEAK ignores a mouse click if a refresh changes its action, target container or action parameters between mouse-down and click. This prevents a reordered list from activating the wrong row.
+- Frontlet actions retain access to enclosing models. Page actions preserve explicit selections and the latest frontlet values. Nested refreshes use the immediate parent model.
+- A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
+- A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
+
+### Migration
+
+No application changes are required when upgrading from 0.7.3. Upgrade all MEAK modules together. Pass stable record IDs to actions in sortable lists so MEAK can detect a change of row under the pointer. Custom login forms can display localized feedback with `<m:global-messages/>`.
+
 ## 0.7.3
 
 ### Security
 
-- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint. Upgrade all MEAK modules together and restart the application.
+- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint.
+
+### Migration
+
+Upgrade all MEAK modules together and restart each application instance.
 
 ## 0.7.2
 

@@ -2,7 +2,7 @@
 
 [Documentation map](../../README.md)
 
-This is the user-facing MEAK documentation.
+This branch documents the upcoming 0.8.0 release. For MEAK 0.7.4, use the [published guide](https://meak.dev/docs/guide/) and [build examples](https://meak.dev/docs/gradleplugin.html).
 
 ## Fast Path
 

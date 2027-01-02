@@ -15,6 +15,9 @@ This README is the complete index of the public documentation. Search it with �
 
 ## Releases
 
+**Stable release [0.7.4](https://meak.dev/docs/releases/#v0.7.4)** · [Gradle Plugin Portal](https://plugins.gradle.org/plugin/dev.meak.plugin) · [Published user guide](https://meak.dev/docs/guide/)
+The examples below use 0.7.4. The main branch contains work on 0.8.0, including features that have not yet shipped.
+
 Read the [release notes](https://meak.dev/docs/releases/) and follow the [migration guide](https://meak.dev/docs/releases/migration.html) for each version you cross. The [changelog](CHANGELOG.md) also lists work in progress.
 
 ## Security
@@ -35,7 +38,7 @@ For a standalone Java application, add `build.gradle`. The plugin supplies the t
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.8.0"
+    id "dev.meak.plugin" version "0.7.4"
 }
 
 repositories { mavenCentral() }
@@ -53,7 +56,7 @@ Use Maven 3.9.9+ with JDK 17 or 21. Create `pom.xml` in the application root. Th
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.8.0</meak.version>
+    <meak.version>0.7.4</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
