@@ -65,6 +65,27 @@ class SseServiceTest {
     }
 
     @Test
+    void userTargetsStillReachOpenStreamsAfterTheReconnectWindow() {
+        var service = new SseService(mock(UserSecurityService.class));
+        var active = openEmitter();
+        var disconnected = openEmitter();
+        service.registerEmitter("active", "alice", active);
+        service.registerEmitter("disconnected", "alice", disconnected);
+        service.unregisterEmitter("disconnected", disconnected);
+
+        service.pruneKnownClients(System.currentTimeMillis() + ClientConfigService.PENDING_EVENT_TTL_SECONDS * 1000 + 1);
+        var publisher = new SseRefreshEventPublisher(service);
+        publisher.publishToUser("turn", "alice");
+        publisher.publishToAllUsers("round");
+
+        var lateReturn = openEmitter();
+        service.registerEmitter("disconnected", "alice", lateReturn);
+        verify(lateReturn, never()).send(anyString());
+        verify(active).send("data:turn\n\n");
+        verify(active).send("data:round\n\n");
+    }
+
+    @Test
     void publishToUserSendsEventToAllClientsOfUser() {
         var service = new SseService(mock(UserSecurityService.class));
         var emitter1 = openEmitter();

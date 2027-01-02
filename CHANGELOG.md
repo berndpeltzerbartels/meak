@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- User-targeted refresh events keep reaching open SSE connections after the 60-second reconnect window.
 - Gradle Boot builds can reuse the configuration cache for component generation, validation, templates, tests and executable JARs.
 - Anonymous requests for pages requiring only authentication now log at DEBUG. Denied role checks still log at WARN.
 
