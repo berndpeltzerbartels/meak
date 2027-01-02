@@ -123,6 +123,7 @@ MEAK may need to call the factory to identify the actual implementation. Mock th
 
 ```java
 import dev.meak.boot.test.MeakTest;
+import dev.meak.context.Inject;
 import dev.meak.context.IntegrationTestContext;
 import org.junit.jupiter.api.Test;
 
@@ -133,7 +134,7 @@ class ProductPageTest {
 
     private IntegrationTestContext context;
 
-    @dev.meak.context.Inject
+    @Inject
     private ProductService productService;
 
     @Test
@@ -513,7 +514,7 @@ Use `getSingleton`, not Spring's `getBean`. Each `context.openPage(uri)` returns
 The test publisher ignores events before the first page opens. To test refresh delivery, always open the observing page before the change.
 
 For other signatures use `meak_api` or `POST /api` with `{"symbol":"IntegrationTestContext"}`.
-Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.7.3`.
+Maven Central provides source and Javadoc JARs for `dev.meak:meak-test:0.7.4`.
 
 ## Build The Test Context
 
@@ -633,7 +634,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.7.3"
+    testImplementation "dev.meak:meak-boot-starter-test:0.7.4"
 }
 ```
 

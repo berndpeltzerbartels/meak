@@ -6,12 +6,12 @@ The MEAK Gradle plugin keeps the normal project workflow small. It adds the anno
 that live next to Java controllers into the application resources, configures the MEAK integration-test starter, and
 provides comfortable tools for scaffolding, validation, local runs, and CI pipelines.
 
-Use the plugin when you want the usual MEAK layout:
+Apply [`dev.meak.plugin`](https://plugins.gradle.org/plugin/dev.meak.plugin) from the Gradle Plugin Portal. Use the same version for the plugin and all MEAK modules.
 
 ```groovy
 plugins {
     id "java"
-    id "dev.meak.plugin" version "0.7.3"
+    id "dev.meak.plugin" version "0.7.4"
 }
 ```
 
@@ -354,7 +354,7 @@ Without the plugin, add the dependency that matches the style of test you want:
 
 ```groovy
 dependencies {
-    testImplementation "dev.meak:meak-boot-starter-test:0.7.3"
+    testImplementation "dev.meak:meak-boot-starter-test:0.7.4"
 }
 ```
 
@@ -397,7 +397,7 @@ For an existing application, import the BOM to align MEAK versions. Declare the 
   <artifactId>demo</artifactId>
   <version>1.0</version>
   <properties>
-    <meak.version>0.7.3</meak.version>
+    <meak.version>0.7.4</meak.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

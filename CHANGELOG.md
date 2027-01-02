@@ -12,11 +12,19 @@
 - A parent refresh keeps the current frontlet visible while loading its model, preserving scroll position in lists.
 - A parent refresh preserves explicit frontlet navigation and parameters even when the action targets the current default frontlet.
 
+### Migration
+
+No application changes are required when upgrading from 0.7.3. Upgrade all MEAK modules together. Pass stable record IDs to actions in sortable lists so MEAK can detect a change of row under the pointer. Custom login forms can display localized feedback with `<m:global-messages/>`.
+
 ## 0.7.3
 
 ### Security
 
-- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint. Upgrade all MEAK modules together and restart the application.
+- Boot and Spring now isolate the current user across requests on the same thread. A plain MEAK HTTP controller using `UserContext.getInstance()` could previously see a prior request's identity and roles. This also affected the TOTP QR endpoint.
+
+### Migration
+
+Upgrade all MEAK modules together and restart each application instance.
 
 ## 0.7.2
 

@@ -321,12 +321,12 @@ clients, webhooks, scripts, or integration partners.
 | `@Get`, `@Post`, `@Put`, `@Delete`, `@Head`, `@Options`, `@Trace` | Maps an HTTP method and path. |
 | `@RequestBody` | Injects the request body. |
 | `@RequestHeader`, `@ResponseHeader`, `@CookieValue`, `@BearerToken` | Reads or writes HTTP metadata. |
-| `@UrlParameter`, `dev.meak.http.PathVariable` | Reads URL/query data for plain HTTP controllers. |
+| `@UrlParameter`, `@PathVariable` | Reads URL/query data for plain HTTP controllers. |
 | `@Upload` | Reads a multipart file from a plain HTTP controller request. |
 | `@Produces` | Declares the response content type. |
 | `@PublicResources` | Exposes public static resources. |
 
-In MEAK Boot and MEAK Spring 0.7.3, `UserContext.getInstance()` inside a MEAK HTTP controller
+In MEAK Boot and MEAK Spring 0.7.4, `UserContext.getInstance()` inside a MEAK HTTP controller
 uses only the current request's MEAK session. Without authentication the user is anonymous.
 Check authentication and roles explicitly on this release line. HTTP controller parameters of type
 `UserContext` and declarative HTTP access checks with `@Roles` or `@Authenticated` are not available in 0.7.x.
@@ -390,7 +390,7 @@ class CustomerApi {
 }
 ```
 
-Use `@UrlParameter("name")` for query parameters, `dev.meak.http.PathVariable` for placeholders in the HTTP route, and
+Use `@UrlParameter("name")` for query parameters, `@PathVariable` for placeholders in the HTTP route, and
 `@RequestBody` for JSON-like request bodies. `@CookieValue` and `@BearerToken` are convenience annotations for common
 metadata. Use `ResponseEntity` when the endpoint needs a specific status or dynamic response headers. Use
 `@ResponseHeader(name = "...", value = "...")` only for fixed headers declared on a method. The action/page
@@ -412,12 +412,12 @@ annotation reference; the full behavior belongs in the persistence chapters.
 | `@OptionalColumn` | Maps a reusable property only when the column exists. |
 | `@Repository` | Marks a SQL repository interface. See [SQL repositories](sql.md#repositories). |
 | `@Select` | Executes a query and maps the result. |
-| `@Insert`, `@Update`, `@Save`, `dev.meak.sql.@Delete` | Execute or derive write operations. |
+| `@Insert`, `@Update`, `@Save`, `@Delete` | Execute or derive write operations. |
 | `@Param` | Names a repository method parameter for SQL placeholders. |
 | `@Transactional` | Opens a transaction through MEAK interface advice. See [Transactions](sql.md#transactions). |
 | `@Function`, `@StoredProcedure` | Calls database functions and stored procedures. |
-| `dev.meak.ddl.@ChangeSet` | Defines a stable, persisted DDL migration group and marks the class as a MEAK/Spring component. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
-| `dev.meak.ddl.@Change` | Marks one DDL migration method inside a change set. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
+| `@ChangeSet` | Defines a stable, persisted DDL migration group and marks the class as a MEAK/Spring component. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
+| `@Change` | Marks one DDL migration method inside a change set. See [DDL builder and change sets](sql.md#ddl-builder-and-change-sets). |
 
 ### MongoDB
 
@@ -439,9 +439,9 @@ for complete setup examples.
 | Annotation | Use |
 | --- | --- |
 | `@MeakTest` | Creates a JUnit integration-test context for a MEAK page test. |
-| `dev.meak.test.@Mock` | Supplies a missing dependency or replaces one matching bean with a Mockito mock. |
-| `dev.meak.test.@Spy` | Creates a Mockito-style spy and registers it in the MEAK test context. |
-| `dev.meak.test.@Captor` | Creates a Mockito argument captor for assertions. |
+| `@Mock` | Supplies a missing dependency or replaces one matching bean with a Mockito mock. |
+| `@Spy` | Creates a Mockito-style spy and registers it in the MEAK test context. |
+| `@Captor` | Creates a Mockito argument captor for assertions. |
 
 ## Advanced And Rarely Needed Annotations
 
