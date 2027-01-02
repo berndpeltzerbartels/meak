@@ -15,6 +15,7 @@ import dev.meak.http.HttpResponse;
 import dev.meak.http.RequestContext;
 import dev.meak.utils.lang.ClassUtils;
 import dev.meak.utils.lang.FieldUtil;
+import dev.meak.validation.ValidatorMessages;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -48,6 +49,9 @@ class ControllerMethodParameter {
             return RequestContext.getInstance();
         } else if (parameter.getType().equals(ToastMessages.class)) {
             return new ToastMessages();
+        } else if (parameter.getType().equals(ValidatorMessages.class)
+                && method.isAnnotationPresent(FormData.class) && !method.isAnnotationPresent(Action.class)) {
+            return controllerResult.getValidatorMessages();
         } else if (parameter.isAnnotationPresent(FormData.class)) {
             return deserializeFormDataParameter(parameter, request, postProcessingResults);
         } else if (parameter.isAnnotationPresent(Upload.class)) {

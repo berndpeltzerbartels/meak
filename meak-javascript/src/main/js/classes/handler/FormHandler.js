@@ -157,6 +157,9 @@ class FormHandler extends TagHandler {
                 .then(response => {
                     if (this.pendingModelEdits === edits) {
                         this.applyModel(this.subData(response, formBindingKey), edits);
+                        if (!eventRefresh && response.validatorMessages && !response.validatorMessages.isEmpty()) {
+                            this.refreshValidatorMessages(response.validatorMessages);
+                        }
                     }
                 });
         return Promise.all([descendantPromise, formDataPromise]).finally(() => {
